@@ -61,4 +61,5 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
 
 ## Later (do not start overnight unless everything above is done)
 - Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny).
-- Eye-carriers + suspicion meter, Supervisor boss.
+- [x] Supervisor boss (first version).
+- Eye-carriers + suspicion meter (needs a description from Oscar, see NIGHT-LOG.md).

@@ -1,6 +1,8 @@
 // Third Shift
 
 #include "ShiftManager.h"
+#include "Components/CapsuleComponent.h"
+#include "EnemySpawner.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameModeBase.h"
@@ -11,6 +13,7 @@
 #include "ShiftHUDWidget.h"
 #include "ShiftLight.h"
 #include "ShiftRoom.h"
+#include "Supervisor.h"
 #include "SurfaceGlow.h"
 #include "ThirdShift.h"
 #include "TimerManager.h"
@@ -156,8 +159,42 @@ void AShiftManager::StartBlackout()
 
 void AShiftManager::HandleSupervisorTimer()
 {
-	UE_LOG(LogThirdShift, Display, TEXT("The Supervisor should come now"));
+	SpawnSupervisor();
 	OnSupervisorSpawn.Broadcast();
+}
+
+void AShiftManager::SpawnSupervisor()
+{
+	if (!SupervisorClass)
+	{
+		return;
+	}
+
+	// The farthest spawner, so he never appears in front of the player.
+	const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+	const AEnemySpawner* Best = nullptr;
+	float BestDistance = -1.f;
+	for (TActorIterator<AEnemySpawner> It(GetWorld()); It; ++It)
+	{
+		const float Distance = Player ? It->GetDistanceTo(Player) : 0.f;
+		if (Distance > BestDistance)
+		{
+			Best = *It;
+			BestDistance = Distance;
+		}
+	}
+	if (!Best)
+	{
+		UE_LOG(LogThirdShift, Warning, TEXT("The Supervisor has no place to appear: this level has no enemy spawner."));
+		return;
+	}
+
+	// A spawner stands on the floor, a character's position is its middle.
+	const float HalfHeight = GetDefault<ASupervisor>(SupervisorClass)->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	Supervisor = GetWorld()->SpawnActor<ASupervisor>(SupervisorClass, FTransform(Best->GetActorRotation(), Best->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + 2.f)), Params);
+	UE_LOG(LogThirdShift, Display, TEXT("The Supervisor is here"));
 }
 
 void AShiftManager::TickClock(float DeltaTime)

@@ -71,6 +71,11 @@ bool AShiftEnemy::TryAttack(AActor* Target)
 	return true;
 }
 
+void AShiftEnemy::CancelAttack()
+{
+	GetWorldTimerManager().ClearTimer(AttackTimer);
+}
+
 void AShiftEnemy::LandAttack()
 {
 	// Check the distance again: stepping back in time must save the player.
@@ -117,7 +122,7 @@ float AShiftEnemy::TakeDamage(float Damage, const FDamageEvent& DamageEvent, ACo
 void AShiftEnemy::Die()
 {
 	bIsDead = true;
-	GetWorldTimerManager().ClearTimer(AttackTimer);
+	CancelAttack();
 	ReceiveDied();
 	OnDied.Broadcast(this);
 

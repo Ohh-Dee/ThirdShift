@@ -11,6 +11,9 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "GuardCharacter.h"
+#include "EnemySpawner.h"
+#include "ShiftEnemy.h"
+#include "Supervisor.h"
 #include "ShiftManager.h"
 #include "ShiftRoom.h"
 #include "ThirdShiftPlayerController.h"
@@ -60,6 +63,16 @@ bool FScreenshotTool::RunTest(const FString&)
 				{
 					It->ShowVariant(FCString::Atoi(*View.RightChop(7)));
 				}
+				return true;
+			}
+			// Put an enemy or the Supervisor in front of the player.
+			if (View == TEXT("enemy") || View == TEXT("boss"))
+			{
+				AShiftManager* Manager = AShiftManager::GetShiftManager(World);
+				const TActorIterator<AEnemySpawner> Spawner(World);
+				UClass* Class = View == TEXT("boss") ? Manager->SupervisorClass.Get() : Spawner->EnemyClass.Get();
+				const FVector Side = View == TEXT("boss") ? FVector(300, 70, 12) : FVector(300, -70, 2);
+				World->SpawnActor<AShiftEnemy>(Class, Controller->GetPawn()->GetActorLocation() + Side, FRotator(0, 180, 0));
 				return true;
 			}
 			if (View == TEXT("pause"))

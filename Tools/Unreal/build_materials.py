@@ -38,6 +38,10 @@ SURFACES = {
     "Plastic":     ("Paint", (0.035, 0.035, 0.038), 0.45, 0, 0.20, None, 0),
     "Beige":       ("Paint", (0.52, 0.47, 0.36), 0.50, 0, 0.45, None, 0),
     "PanelDark":   ("Metal", (0.10, 0.11, 0.11), 0.50, 0.4, 0.50, None, 0),
+    "DeadSkin":    ("Concrete", (0.20, 0.23, 0.17), 0.75, 0, 0.80, None, 0),
+    "DeadDark":    ("Fabric", (0.06, 0.06, 0.05), 0.90, 0, 0.60, None, 0),
+    "SuitBlack":   ("Fabric", (0.016, 0.016, 0.020), 0.60, 0, 0.10, None, 0),
+    "SuitGrey":    ("Fabric", (0.30, 0.30, 0.31), 0.60, 0, 0.10, None, 0),
     "Paper":       ("Paint", (0.75, 0.73, 0.65), 0.90, 0, 0.30, None, 0),
     "RedPaint":    ("Paint", (0.35, 0.03, 0.02), 0.50, 0, 0.50, None, 0),
     "Hazard":      ("Hazard", WHITE, 0.60, 0, 0.50, None, 0),
@@ -134,6 +138,7 @@ def build_master():
     ):
         if not edit.connect_material_property(source, "", target):
             ts.fail("could not connect %s" % target)
+    material.set_editor_property("used_with_skeletal_mesh", True)  # Also for characters.
     edit.recompile_material(material)
     ts.save(material)
     return material

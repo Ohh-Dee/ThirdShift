@@ -8,6 +8,7 @@
 #include "ShiftManager.generated.h"
 
 class ARepairPanel;
+class ASupervisor;
 class UShiftHUDWidget;
 class USoundBase;
 
@@ -70,6 +71,13 @@ public:
 	/** Seconds of darkness before the Supervisor comes. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0.1"))
 	float SupervisorDelay = 20.f;
+
+	/** Who comes in a blackout. Appears at the enemy spawner farthest from the player. Empty = nobody. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power")
+	TSubclassOf<ASupervisor> SupervisorClass;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Power")
+	TObjectPtr<ASupervisor> Supervisor;
 
 	// --- Clock ---
 
@@ -135,7 +143,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Power")
 	FOnPowerOut OnPowerOut;
 
-	/** Fires once, some time after the power went out. There is no Supervisor yet: spawn it from this event. */
+	/** Fires once, some time after the power went out. The Supervisor is in the level by then. */
 	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Power")
 	FOnSupervisorSpawn OnSupervisorSpawn;
 
@@ -181,6 +189,7 @@ private:
 	void TickClock(float DeltaTime);
 	void StartBlackout();
 	void HandleSupervisorTimer();
+	void SpawnSupervisor();
 	void ScheduleNextBreak();
 	void HandleBreakTimer();
 	int32 GetHour() const;

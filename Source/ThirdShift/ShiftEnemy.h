@@ -95,6 +95,9 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	/** Stop a swing that has not landed yet. */
+	void CancelAttack();
+
 	/** Runs in Blueprint when the enemy dies. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "ThirdShift|Health", meta = (DisplayName = "On Died"))
 	void ReceiveDied();

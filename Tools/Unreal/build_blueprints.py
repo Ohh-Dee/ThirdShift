@@ -80,11 +80,31 @@ def guard(weapon_classes):
     return bp.generated_class()
 
 
+def attacks():
+    folder = "/Game/Characters/Mannequins/Anims/Unarmed/Attack/MM_Attack_0"
+    return [ts.load(folder + str(i)) for i in (1, 2, 3)]
+
+
+def surfaces(*names):
+    return [ts.load(ts.GENERATED + "/Materials/MI_TS_" + name) for name in names]
+
+
 def enemy():
+    """Grey and dirty, so nobody mistakes it for the white guard."""
     bp, cdo = ts.blueprint("BP_NightEnemy", unreal.ShiftEnemy)
     manny(cdo)
-    attacks = "/Game/Characters/Mannequins/Anims/Unarmed/Attack/MM_Attack_0"
-    cdo.set_editor_property("attack_animations", [ts.load(attacks + str(i)) for i in (1, 2, 3)])
+    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("DeadSkin", "DeadDark"))
+    cdo.set_editor_property("attack_animations", attacks())
+    ts.finish(bp)
+
+
+def supervisor():
+    """Black, and 12% taller: 202 cm. A door is 210."""
+    bp, cdo = ts.blueprint("BP_NightSupervisor", unreal.Supervisor)
+    manny(cdo)
+    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("SuitBlack", "SuitGrey"))
+    cdo.get_editor_property("capsule_component").set_editor_property("relative_scale3d", unreal.Vector(1.12, 1.12, 1.12))
+    cdo.set_editor_property("attack_animations", attacks())
     ts.finish(bp)
     return bp.generated_class()
 
@@ -159,7 +179,7 @@ def exit_sign():
 
 def shift_manager():
     bp, cdo = ts.blueprint("BP_NightShiftManager", unreal.ShiftManager)
-    ts.set_all(cdo, power_out_sound=sound("PowerDown"), win_sound=sound("MorningChime"))
+    ts.set_all(cdo, power_out_sound=sound("PowerDown"), win_sound=sound("MorningChime"), supervisor_class=supervisor())
     ts.finish(bp)
 
 

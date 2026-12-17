@@ -1,13 +1,29 @@
 # Night log
 
 ## Start here
-- **Phase 0 is finished.** The C++ project builds, and the pipeline works from script to Blender to Unreal.
-- The build command in CLAUDE.md is fixed (`-NoUBA` added), so overnight builds no longer hang (see 0.1).
-- **Mesh rule for every Blender script:** Blender +X stays Unreal +X, but Blender +Y becomes Unreal -Y.
-- Claude makes one commit per finished backlog item, and pushes when the overnight run ends.
+**The numbered backlog (1.1 to 4.3) is finished, and so is a first Supervisor.** The game can be played from the menu to
+the end of the night, in C++ and with art, sounds and levels made by our own scripts.
+
+1. Open `Content/ThirdShift/Maps/L_Night_MainMenu`, press Play and click START SHIFT.
+   If Unreal asks to rebuild modules, click Yes.
+2. Keys: WASD, mouse, E at the desk and at panels, A/D to switch cameras, P for pause. The rest are your own keys.
+3. When a panel breaks, its light turns red and an alarm sounds. Repair the one in the shift room, then turn around.
+
+**What only you can judge:** I tested the rules with 17 automatic tests and looked at screenshots. I could not play with
+a real keyboard and mouse, and I cannot hear. So please check the controls, the difficulty and the sounds.
+
+**Your own files:** your Blueprints, `L_Demo` and `L_Test` are unchanged. My Blueprints start with `BP_Night`, and my
+levels start with `L_Night_`.
+
+**Careful:** running `Tools/Unreal/build_*.py` again rebuilds my Blueprints and levels and removes changes made in them
+by hand. Make your own copy or child before you change one.
 
 ## Needs from Oscar
-Nothing right now.
+1. **An Animation Blueprint for the guard.** The arms do not aim or hold the gun yet. The steps are in 2.1.
+2. **Eye-carriers and suspicion meter.** The backlog only has the name. Please write down what an eye-carrier does, what
+   raises and lowers suspicion, and what happens when it is full.
+3. **Wooden mannequin.** Put the .blend with its LICENSE.txt in `SourceArt/ThirdParty/<name>/`.
+4. **Start level.** Do you want the game to start with the menu? The steps are in 4.3.
 
 ---
 
@@ -545,3 +561,26 @@ I looked at screenshots of all four menus.
    `PauseMenuWidget` as the parent. Name the buttons `ResumeButton`, `RestartButton` and `MainMenuButton`, and the texts
    `TitleText` and `InfoText`. Then make a Blueprint child of `ThirdShiftPlayerController`, set your widget as its
    Pause Menu Class, and choose that controller in the game mode.
+
+---
+
+## Later list: Supervisor (2026-12-17)
+**What I did**
+- `ASupervisor`, with the Blueprint `BP_NightSupervisor`: a tall faceless figure in a dark suit. He appears 20 seconds
+  after the power goes out, at the spawner farthest from the player.
+- The normal enemies are now grey and dirty. Before, they looked exactly like the white guard.
+
+**Files:** `Source/ThirdShift/Supervisor.*`, `ShiftManager.*`, `ShiftEnemy.*`, `Tests/EnemyTest.cpp`, `Tests/LevelTest.cpp`,
+`Tools/Unreal/build_blueprints.py`, `Tools/Unreal/build_materials.py`
+
+**Choices (these are my ideas, so change them as you like)**
+- Bullets cannot kill him. After 14 damage he stands still for 6 seconds: three headshots or seven body shots.
+- Gunfire does not attract him, as your rules say. But every 8 seconds he walks to where the player is at that moment.
+- He chases at 330. The guard walks at 400, so you can escape if you keep moving.
+- One hit does 45 damage.
+
+**Tested:** 17 of 17 tests pass. In the real level he comes in the blackout and fits through a doorway.
+
+**Not done from this list:** the mannequin and the eye-carriers, see "Needs from Oscar".
+
+**Oscar, in the editor:** open `BP_NightSupervisor`, click Class Defaults and search for "Supervisor" to change the numbers.

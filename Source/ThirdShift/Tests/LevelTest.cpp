@@ -20,6 +20,7 @@
 #include "ShiftEnemy.h"
 #include "ShiftManager.h"
 #include "ShiftRoom.h"
+#include "Supervisor.h"
 #include "Tests/AutomationCommon.h"
 #include "Components/TextBlock.h"
 #include "MenuWidget.h"
@@ -198,12 +199,37 @@ bool FSystemsLevelTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this]()
 	{
 		UWorld* World = AutomationCommon::GetAnyGameWorld();
-		const AShiftManager* Manager = AShiftManager::GetShiftManager(World);
+		AShiftManager* Manager = AShiftManager::GetShiftManager(World);
 		const AThirdShiftGameMode* GameMode = World->GetAuthGameMode<AThirdShiftGameMode>();
 		if (TestNotNull(TEXT("The level started again"), Manager))
 		{
 			TestEqual(TEXT("The same night again has the same seed"), Manager->ActiveSeed, EndedSeed);
 			TestTrue(TEXT("It is a fresh night"), GameMode && GameMode->Result == ENightResult::Playing && Manager->ElapsedTime < 10.f);
+			Manager->SupervisorDelay = 0.1f;
+			Manager->Power = 0.f;
+		}
+		return true;
+	}));
+	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(1.f));
+
+	// He is tall. Put him in the shift room and see if he fits through its door on his way to the player.
+	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this]()
+	{
+		const AShiftManager* Manager = AShiftManager::GetShiftManager(AutomationCommon::GetAnyGameWorld());
+		if (Manager && TestNotNull(TEXT("The Supervisor comes in the blackout"), Manager->Supervisor.Get()))
+		{
+			Manager->Supervisor->TeleportTo(InShiftRoom + FVector(-100, 0, 104), FRotator(0, 180, 0));
+		}
+		return true;
+	}));
+	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(12.f));
+	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this]()
+	{
+		const AShiftManager* Manager = AShiftManager::GetShiftManager(AutomationCommon::GetAnyGameWorld());
+		if (Manager && Manager->Supervisor)
+		{
+			const float X = Manager->Supervisor->GetActorLocation().X;
+			TestTrue(FString::Printf(TEXT("The Supervisor fits through a door (he is at x = %.0f)"), X), X < 1500.f);
 		}
 		return true;
 	}));

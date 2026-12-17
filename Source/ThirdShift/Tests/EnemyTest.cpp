@@ -10,6 +10,9 @@
 #include "Perception/AISense_Hearing.h"
 #include "ShiftEnemy.h"
 #include "ShiftEnemyController.h"
+#include "EnemySpawner.h"
+#include "ShiftManager.h"
+#include "Supervisor.h"
 #include "TestWorld.h"
 
 static FPointDamageEvent HitOnBone(FName Bone)
@@ -81,6 +84,42 @@ bool FEnemyBrainTest::RunTest(const FString&)
 	TestTrue(TEXT("Keeps attacking until the guard is dead"), Guard->IsDead());
 	World.Advance(1.f);
 	TestTrue(TEXT("Then loses interest"), Brain->State != EEnemyState::Chase);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSupervisorTest, "ThirdShift.Enemy.Supervisor", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSupervisorTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	AShiftManager* Manager = World.Spawn<AShiftManager>();
+	Manager->SupervisorClass = ASupervisor::StaticClass();
+	Manager->SupervisorDelay = 3.f;
+	AEnemySpawner* Spawner = World.Spawn<AEnemySpawner>(FVector(2000, 0, 0));
+	Spawner->bSpawnOnTimer = false;
+	Spawner->PowerOutExtra = 0;
+	World.BeginPlay();
+
+	Manager->Power = 0.f;
+	World.Advance(1.f);
+	TestNull(TEXT("Not right after the blackout"), Manager->Supervisor.Get());
+	World.Advance(3.f);
+	ASupervisor* Boss = Manager->Supervisor;
+	if (!TestNotNull(TEXT("Then he comes"), Boss))
+	{
+		return false;
+	}
+	TestTrue(TEXT("At the spawner"), FVector::Dist2D(Boss->GetActorLocation(), Spawner->GetActorLocation()) < 200.f);
+	const AShiftEnemyController* Brain = Boss->GetController<ASupervisorController>();
+	TestTrue(TEXT("Gunfire does not attract him"), Brain && Brain->IgnoredNoises.Contains(TEXT("Gunfire")));
+
+	for (int32 i = 0; i < 3; ++i)
+	{
+		Boss->TakeDamage(2.f, HitOnBone(TEXT("head")), nullptr, nullptr);
+	}
+	TestTrue(TEXT("Three headshots stun him"), Boss->IsStunned());
+	TestFalse(TEXT("But do not kill him"), Boss->IsDead());
+	World.Advance(Boss->StunTime + 0.5f);
+	TestFalse(TEXT("He gets up again"), Boss->IsStunned());
 	return true;
 }
 
