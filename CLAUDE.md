@@ -124,8 +124,12 @@ NOT alert the Supervisor. Camera: third-person, over the shoulder when aiming (l
 - `USuspicionComponent` on the shift manager: eye-carriers fill it, full = demi-boss, the safe room sends it away.
 - `AMannequin` only moves while the player does not look at it.
 - Lost places (`ALostPlace`): repairing the shift room's panel always leads there (`LostChance` 1). A copy of the room comes
-  along, so only the world behind its door is different: forest, endless office, factory. Zombies hurry, and the demi-boss comes
-  after 20 s. `Tools/Unreal/lost_places.py`. `AScatter` draws many copies; the materials of `BUILDINGS` do not work with it.
+  along, so only the world behind its door is different: forest, endless office, factory, arctic, pines. Mobs are 2.8 times as fast, a new one comes
+  every 9 s (at most 16), and the demi-boss comes after 15 s. `Tools/Unreal/lost_places.py`. `AScatter` draws many copies; the materials of `BUILDINGS` do not work with it.
+- Hills, snow, trees and weather: `Tools/terrain.py` (heights, shared by Blender and Unreal), both `make_nature.py`, `build_nature_materials.py`.
+- Office furniture: `Tools/Blender/make_office.py`; labels, signs and screens: `Tools/Textures/make_products.py`.
+- `Content/UnrealBucket` is a Fab pack too, with the same rules. Only its fire extinguisher is used so far.
+- Models with see-through surfaces must not use Nanite (`SEE_THROUGH` in `import_meshes.py`).
 - Surfaces with a photo from a pack: `PHOTO` in `build_materials.py`. Without the packs they fall back to our own textures.
 - Sensors (`PawnSensor.h`) only overlap pawns. The preset OverlapOnlyPawn blocks sight and bullets, so do not use it.
 - POM: surfaces in `DEPTH` in `build_materials.py`.

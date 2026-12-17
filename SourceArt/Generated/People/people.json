@@ -13,15 +13,20 @@
    "diffuseTexture": "T_P_brown_eye"
   },
   "Skin": {
-   "diffuseTexture": "T_P_middleage_lightskinned_male_diffuse"
+   "diffuseTexture": "T_P_middleage_lightskinned_male_diffuse",
+   "normalmapTexture": "T_P_middleage_lightskinned_male_diffuse_normal"
   }
  },
  "Jimbo": {
   "Brows": {
    "diffuseTexture": "T_P_eyebrow001"
   },
-  "Cloth_shoes03": {
-   "diffuseTexture": "T_P_shoes03_diffuse"
+  "Cloth_toigo_ankle_boots_male": {
+   "diffuseTexture": "T_P_BootsAnkleM",
+   "normalmapTexture": "T_P_BootsAnkle_norm"
+  },
+  "Cloth_toigo_gloves_short": {
+   "diffuseTexture": "T_P_Gloves03UV"
   },
   "Eyes": {
    "diffuseTexture": "T_P_brown_eye"
@@ -38,7 +43,8 @@
    "normalmapTexture": "T_P_male_casualsuit01_normal"
   },
   "Skin": {
-   "diffuseTexture": "T_P_middleage_lightskinned_male_diffuse"
+   "diffuseTexture": "T_P_Jimbo_Skin",
+   "normalmapTexture": "T_P_middleage_lightskinned_male_diffuse_normal"
   },
   "Teeth": {
    "diffuseTexture": "T_P_teeth"
@@ -47,6 +53,9 @@
    "aomapTexture": "T_P_male_casualsuit01_ao",
    "diffuseTexture": "T_P_male_casualsuit01_diffuse",
    "normalmapTexture": "T_P_male_casualsuit01_normal"
+  },
+  "Undershirt": {
+   "diffuseTexture": "T_P_T_shirt_basic"
   }
  },
  "Suit": {
@@ -66,7 +75,8 @@
    "diffuseTexture": "T_P_eyelashes01"
   },
   "Skin": {
-   "diffuseTexture": "T_P_old_lightskinned_male_diffuse"
+   "diffuseTexture": "T_P_old_lightskinned_male_diffuse",
+   "normalmapTexture": "T_P_old_lightskinned_male_diffuse_normal"
   },
   "Teeth": {
    "diffuseTexture": "T_P_teeth"
@@ -83,7 +93,8 @@
    "diffuseTexture": "T_P_brown_eye"
   },
   "Skin": {
-   "diffuseTexture": "T_P_old_lightskinned_male_diffuse"
+   "diffuseTexture": "T_P_old_lightskinned_male_diffuse",
+   "normalmapTexture": "T_P_old_lightskinned_male_diffuse_normal"
   }
  },
  "ZombieA": {
@@ -109,7 +120,8 @@
    "diffuseTexture": "T_P_eyelashes01"
   },
   "Skin": {
-   "diffuseTexture": "T_P_old_lightskinned_male_diffuse"
+   "diffuseTexture": "T_P_old_lightskinned_male_diffuse",
+   "normalmapTexture": "T_P_old_lightskinned_male_diffuse_normal"
   },
   "Teeth": {
    "diffuseTexture": "T_P_teeth"
@@ -135,7 +147,8 @@
    "diffuseTexture": "T_P_eyelashes01"
   },
   "Skin": {
-   "diffuseTexture": "T_P_middleage_lightskinned_male_diffuse"
+   "diffuseTexture": "T_P_middleage_lightskinned_male_diffuse",
+   "normalmapTexture": "T_P_middleage_lightskinned_male_diffuse_normal"
   },
   "Teeth": {
    "diffuseTexture": "T_P_teeth"
@@ -163,7 +176,8 @@
    "diffuseTexture": "T_P_eyelashes01"
   },
   "Skin": {
-   "diffuseTexture": "T_P_middleage_darkskinned_male_diffuse"
+   "diffuseTexture": "T_P_middleage_darkskinned_male_diffuse",
+   "normalmapTexture": "T_P_middleage_darkskinned_male_diffuse_normal"
   },
   "Teeth": {
    "diffuseTexture": "T_P_teeth"

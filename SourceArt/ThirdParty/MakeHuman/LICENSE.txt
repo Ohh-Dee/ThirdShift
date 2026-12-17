@@ -1,14 +1,14 @@
 MakeHuman / MPFB (people: bodies, faces, clothes, hair, shoes)
 
 Source: https://static.makehumancommunity.org/ (asset packs), downloaded 2026-12-17
-Packs used: makehuman_system_assets, skins02, shoes01, and a few more that were only looked at.
+Packs used: makehuman_system_assets, skins02, shoes01, shirts01, gloves01, and a few more that were only looked at.
 Licence: CC0 1.0 (public domain). The page of every pack lists the licence of each item in it; all items used here are CC0.
 MPFB, the Blender add-on that builds the bodies, is GPL. It is only a tool and no part of it is in this project.
 MakeHuman states that the characters you make with it are CC0.
 
 Used: the base body, skins (middleage/old caucasian and african male), eyes, brows, lashes, teeth, hair short01/02/04,
-suits male_casualsuit01/03/05/06, male_elegantsuit01, male_worksuit01, shoes01/03/04/05 and toigo_ankle_boots_male.
-Changes: fitted to Epic's Manny skeleton, recolored, a printed logo wiped off a shirt, our own cap, belt, radio and patches.
+suits male_casualsuit01/03/05/06, male_elegantsuit01, male_worksuit01, shoes01/03/04/05 toigo_ankle_boots_male, toigo_gloves_short and toigo_basic_tucked_t-shirt.
+Changes: fitted to Epic's Manny skeleton, recolored, a printed logo wiped off a shirt, our own cap, vest, belt, radio and patches, painted stubble and skin bumps.
 
 The packs themselves are not in the project. To run Tools/Blender/make_people.py again, install MPFB in Blender and
 unpack the packs in one folder.

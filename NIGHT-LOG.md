@@ -1,9 +1,9 @@
 # Night log
 
 ## Start here
-**New on 2026-12-17: Phase 6, your feedback.** Realistic people (hello Jimbo), your Fab packs in the whole building, real
-server racks and breaker boxes, an alert that names the broken breaker, the ammo counter at the gun, working doors, and the
-room switch the way you described it. The details are at the bottom, in 6.1 to 6.6.
+**New on 2026-12-17: Phase 7, your second feedback.** Breakers buzz louder as you get closer, the flashlight is brighter,
+there are two new lost places (arctic and pines), the mobs there are many and angry, the office furniture is new, and Jimbo has
+a new face and real gear. The details are at the bottom, in 7.1 to 7.6.
 
 1. Open `Content/ThirdShift/Maps/L_Night_MainMenu`, press Play and click START SHIFT.
    If Unreal asks to rebuild modules, click Yes.
@@ -25,7 +25,9 @@ by hand. Make your own copy or child before you change one.
 1. **The pistol's licence.** `Content/M1911` is not on GitHub and I do not know its licence. The game needs it now.
 2. **Play it** and tell me what is too hard, too easy, too dark or too slow.
 3. **Keep the Fab packs on your PC.** They may not be on GitHub, because your repo is public. A fresh download of the project
-   misses them until you add them again in the launcher. The "Misc Props" pack was not in the project, so it is not used.
+   misses them until you add them again in the launcher. You do not need to download
+   anything again. Correction: I wrote that the "Misc Props" pack was missing. It is there, as `Content/UnrealBucket`, and the
+   fire extinguisher in the security office now comes from it.
 4. **Start level.** Do you want the game to start with the menu? The steps are in 4.3.
 
 ---
@@ -707,3 +709,38 @@ All of it is in `L_Night_Systems`.
 3. Not every time a lost place: click `ShiftRoom` in the Outliner and set `Lost Chance` to 0.5.
 4. The counter at the gun: `BP_NightGuard`, Class Defaults, `Ammo Counter Offset`.
 5. More or less blood: `Content/ThirdShift/Generated/People/Materials`, open a `MI_P_Zombie...` and change `Blood`.
+
+## 7.1 to 7.6 Your second feedback (2026-12-17)
+**What I did**
+- **7.1 Breaker.** A broken breaker makes an electric buzz with crackles. You hear it from about 27 metres, and it gets louder as you
+  come closer. Its lamp flickers until you repair it.
+- **7.2 Flashlight.** Much brighter, wider and further. It dims itself close to a wall, or the wall would turn pure white.
+- **7.3 New lost places.** Arctic: snowfall, northern lights, a frozen lake and a small station. Pines: a dark spruce forest in the
+  rain with thunder, lightning and a camp. Both have an ammo box. The forest, the endless office and the factory are still there, so
+  there are five. Every place has several spots for the EXIT door.
+- **7.4 Angrier mobs.** In a lost place they move 2.8 times as fast, attack sooner again and notice you every 3 seconds. A new one
+  arrives every 9 seconds, up to 16 at once. The demi-boss comes after 15 seconds instead of 20.
+- **7.5 Office things.** Two vending machines with a glass front, lit signs and real products on the shelves (cans, bottles, chips, bars,
+  all with invented brands), a keypad and price tags. A water cooler with a see-through bottle, taps and cups. New desks, chair,
+  cabinets, monitors with a readable screen, keyboard, phone, mug, paper tray and bin. The machines light the room, and go dark in a blackout.
+- **7.6 Jimbo.** An older, rougher face with stubble, pores and wrinkles. A duty vest with a zip, pouches and a radio with a microphone and
+  an earpiece. A proper cap with seams, gloves, boots, cargo pockets and a belt with pouches. The zombies got pores and wrinkles too.
+
+**Files:** `RepairPanel`, `GuardCharacter`, `LostPlace`, `Scatter` and `SurfaceGlow` in `Source/ThirdShift/`. New scripts: `Tools/terrain.py`,
+`Tools/Textures/make_nature.py` and `make_products.py`, `Tools/Blender/make_nature.py` and `make_office.py`,
+`Tools/Unreal/build_nature_materials.py`. Jimbo is in `Tools/Blender/make_people.py`.
+
+**Choices**
+- All models keep their old names and sizes, so every level got the new ones by itself.
+- Only shirt that you can see is kept. Under the vest it is cut away, so it cannot poke through when he moves.
+- Models with glass do not use Nanite (Unreal's automatic detail system), because it cannot draw glass.
+
+**Tested:** the project builds, all 22 automatic tests pass, and I looked at screenshots. A picture takes 5 to 11 ms at 1280 x 720 or a bit larger,
+so about 90 to 180 per second on your PC. **Not tested:** playing by hand, how the sounds sound, and how the lightning looks.
+
+**Oscar, in the editor:**
+1. Open `L_Night_MainMenu`, press Play and wait for a breaker to fail. Walk toward it with your sound on.
+2. Too loud or too quiet? Open `Content/ThirdShift/Generated/Audio/SA_TS_Breaker` and change the distances.
+3. Flashlight: open `BP_NightGuard`, click Class Defaults and change Flashlight Brightness.
+4. Lost places too hard? Open `BP_NightLostPlace`, click Class Defaults and change Reinforce Interval, Max Enemies, Hurry Factor
+   and Boss Delay. Higher Reinforce Interval and Boss Delay make it easier.

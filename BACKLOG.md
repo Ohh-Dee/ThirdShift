@@ -84,6 +84,14 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 6.5 The imported Fab packs in the building and the lost places. Detailed servers and breaker boxes.
 - [x] 6.6 The switch happens in the same room: only the world behind the door is different. Chased by mobs and the mini boss.
 
+## Phase 7 — Oscar's second feedback (2026-12-17)
+- [x] 7.1 A broken breaker buzzes and flickers: louder when you are closer.
+- [x] 7.2 Brighter flashlight.
+- [x] 7.3 Two new lost places, arctic and pines. The forest, maze and factory stay.
+- [x] 7.4 More and more aggressive mobs in the lost places.
+- [x] 7.5 Realistic vending machines, water cooler, desks, chair, monitors and small office things.
+- [x] 7.6 A more realistic Jimbo.
+
 ## Later (do not start overnight unless everything above is done)
 - Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny).
 - [x] Supervisor boss (first version).

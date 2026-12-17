@@ -28,7 +28,7 @@ STATE = {"Jimbo": (0.15, 0.0, 0.0), "ZombieA": (0.9, 0.9, 0.85), "ZombieB": (0.9
 WHITE = (1, 1, 1)
 # Slot: (picture or None, tint, roughness, metallic, fine bumps, their strength, see-through edges)
 SLOTS = {
-    "Skin": (None, WHITE, 0.48, 0, "Concrete", 0.16, False),
+    "Skin": (None, WHITE, 0.46, 0, None, 0, False),
     "Eyes": (None, WHITE, 0.06, 0, None, 0, True),
     "Teeth": (None, WHITE, 0.30, 0, None, 0, False),
     "Brows": (None, (0.5, 0.45, 0.4), 0.70, 0, None, 0, True),
@@ -37,6 +37,12 @@ SLOTS = {
     "Shirt": (None, (0.50, 0.56, 0.70), 0.85, 0, "Fabric", 0.35, False),
     "Trousers": (None, (0.24, 0.24, 0.28), 0.85, 0, "Fabric", 0.35, False),
     "Cap": ("T_TS_Paint", (0.022, 0.028, 0.055), 0.88, 0, "Fabric", 0.7, False),
+    "Vest": ("T_TS_Paint", (0.024, 0.026, 0.032), 0.86, 0, "Fabric", 0.9, False),
+    "Webbing": ("T_TS_Paint", (0.034, 0.036, 0.042), 0.80, 0, "Fabric", 1.0, False),
+    "Cargo": ("T_TS_Paint", (0.030, 0.032, 0.042), 0.85, 0, "Fabric", 0.4, False),
+    "Undershirt": (None, (0.05, 0.05, 0.06), 0.90, 0, "Fabric", 0.4, False),
+    "Earpiece": ("T_TS_Paint", (0.62, 0.50, 0.40), 0.22, 0, None, 0, False),
+    "Cloth_toigo_gloves_short": (None, (0.16, 0.16, 0.17), 0.62, 0, "Fabric", 0.5, False),
     "Leather": ("T_TS_Paint", (0.022, 0.019, 0.017), 0.42, 0, "Concrete", 0.5, False),
     "Metal": ("T_TS_Metal", (0.62, 0.60, 0.56), 0.28, 1, None, 0, False),
     "Plastic": ("T_TS_Paint", (0.022, 0.022, 0.024), 0.50, 0, "Concrete", 0.2, False),

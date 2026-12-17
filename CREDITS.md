@@ -14,6 +14,7 @@ Overgrown Factory Environment, Modular Office VOL11, Drop Ceilings VOL7, Free Sh
 Material, Advanced Glass Pack.
 
 ## CC0 models (no credit needed, named here to say thanks)
+- UnrealBucket free pack (`Content/UnrealBucket`): the fire extinguisher. Not on GitHub.
 - People: MakeHuman and its community (https://static.makehumancommunity.org/), CC0. Details: SourceArt/ThirdParty/MakeHuman/.
 - "Muzzle Flashes" by flokkievids, from BlendSwap (blend 19074), CC0.
 - "3D EYE" by wildartworks, from BlendSwap (blend 23142), CC0.
