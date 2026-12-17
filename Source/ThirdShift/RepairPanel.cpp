@@ -1,13 +1,104 @@
 // Third Shift
 
 #include "RepairPanel.h"
+#include "Components/LightComponent.h"
+#include "ShiftRoom.h"
 
 ARepairPanel::ARepairPanel()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	// Tick is only switched on during a repair. The rest of the night this costs nothing.
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+}
+
+void ARepairPanel::BeginPlay()
+{
+	Super::BeginPlay();
+	UpdateStatusLights();
 }
 
 void ARepairPanel::BreakPanel()
 {
+	if (bIsBroken)
+	{
+		return;
+	}
 	bIsBroken = true;
+	RepairProgress = 0.f;
+	UpdateStatusLights();
+	OnPanelStateChanged.Broadcast(true);
+}
+
+bool ARepairPanel::CanInteract_Implementation(const AActor* Interactor) const
+{
+	return bIsBroken && Interactor && GetDistanceTo(Interactor) <= MaxRepairDistance;
+}
+
+void ARepairPanel::Interact_Implementation(AActor* Interactor)
+{
+	if (bIsRepairing || !CanInteract_Implementation(Interactor))
+	{
+		return;
+	}
+	Repairer = Interactor;
+	bIsRepairing = true;
+	SetActorTickEnabled(true);
+}
+
+void ARepairPanel::StopInteract_Implementation(AActor* Interactor)
+{
+	if (Repairer == Interactor)
+	{
+		StopRepair();
+	}
+}
+
+void ARepairPanel::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	// Stop when the player walked off, or no longer exists.
+	if (!bIsRepairing || !CanInteract_Implementation(Repairer.Get()))
+	{
+		StopRepair();
+		return;
+	}
+
+	RepairProgress += DeltaTime;
+	if (RepairProgress >= RepairTime)
+	{
+		FinishRepair();
+	}
+}
+
+void ARepairPanel::StopRepair()
+{
+	// RepairProgress is kept on purpose.
+	bIsRepairing = false;
+	Repairer.Reset();
+	SetActorTickEnabled(false);
+}
+
+void ARepairPanel::FinishRepair()
+{
+	StopRepair();
+	bIsBroken = false;
+	RepairProgress = 0.f;
+	UpdateStatusLights();
+	OnPanelStateChanged.Broadcast(false);
+
+	// Last, while the player is still looking at the panel and not at the room behind them.
+	if (ShiftRoomToTrigger)
+	{
+		ShiftRoomToTrigger->ShiftToRandom();
+	}
+}
+
+void ARepairPanel::UpdateStatusLights()
+{
+	TInlineComponentArray<ULightComponent*> Lights(this);
+	for (ULightComponent* Light : Lights)
+	{
+		Light->SetLightColor(bIsBroken ? BrokenColor : WorkingColor);
+	}
 }

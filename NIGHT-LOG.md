@@ -135,3 +135,27 @@ the same times.
    all. The HUD is connected again in 1.5.
 2. File > Reparent Blueprint > choose `ShiftManager`. Compile and Save.
 3. In the level, select the shift manager. Check that Base Drain is 0.15 and Shift Length Seconds is 480.
+
+---
+
+## 1.3 Interaction interface and repair panel (2026-12-17)
+**What I did**
+- `ISecurityInteractable` has `Interact` (E pressed), `StopInteract` (E released) and `CanInteract`. The new guard can use
+  any object that has it.
+- `ARepairPanel`: hold E for 3 seconds to repair. Letting go keeps the progress, and walking more than 250 cm away stops it.
+  Finishing the repair changes the room set in `ShiftRoomToTrigger`.
+
+**Files:** `SecurityInteractable.h`, `RepairPanel.*`, `Tests/RepairPanelTest.cpp`
+
+**Choices**
+- Every light inside a panel Blueprint becomes a status light (green or red), so your `StatusLight` works without nodes.
+- A panel only uses Tick during a repair, so it costs nothing the rest of the night.
+
+**Tested:** breaking, holding, letting go, walking away, finishing, the light colors and the room change.
+
+**Oscar, in the editor:** wait until the new guard works (2.1). The new panels do not work with the old `BP_Guard`.
+1. Open `BP_RepairPanel`. In Class Settings > Interfaces, remove `BPI_Interactable`. The new C++ interface uses the same
+   function names, so the two would clash.
+2. Delete its functions, everything in the Event Graph, and its variables. Keep the components (the body and StatusLight).
+3. File > Reparent Blueprint > choose `RepairPanel`. Compile and Save.
+4. In the level, select the panel in the Shift room and set `Shift Room To Trigger` again.

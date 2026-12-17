@@ -4,21 +4,82 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "SecurityInteractable.h"
 #include "RepairPanel.generated.h"
 
-/** A power panel on the wall. The shift manager breaks it; a broken panel drains power faster. */
+class AShiftRoom;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPanelStateChanged, bool, bBroken);
+
+/**
+ * A power panel on the wall. The shift manager breaks it; a broken panel drains power faster.
+ * Hold E to repair it. Letting go keeps the progress, so the player can fight and come back.
+ *
+ * Every light in the Blueprint child becomes a status light: green when working, red when broken.
+ */
 UCLASS(Blueprintable)
-class THIRDSHIFT_API ARepairPanel : public AActor
+class THIRDSHIFT_API ARepairPanel : public AActor, public ISecurityInteractable
 {
 	GENERATED_BODY()
 
 public:
 	ARepairPanel();
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Panel")
+	/** Seconds of holding E to repair it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0.1"))
+	float RepairTime = 3.f;
+
+	/** The repair stops when the player is farther away than this, in cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0"))
+	float MaxRepairDistance = 250.f;
+
+	/** The signature moment: finishing this repair changes that room. Leave empty for a normal panel. */
+	UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "ThirdShift|Panel")
+	TObjectPtr<AShiftRoom> ShiftRoomToTrigger;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel")
+	FLinearColor WorkingColor = FLinearColor(0.1f, 1.f, 0.2f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel")
+	FLinearColor BrokenColor = FLinearColor(1.f, 0.05f, 0.02f);
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Panel")
 	bool bIsBroken = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Panel")
+	bool bIsRepairing = false;
+
+	/** Seconds of repair done so far. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Panel")
+	float RepairProgress = 0.f;
+
+	/** Fires when the panel breaks (true) and when it is repaired (false). */
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Panel")
+	FOnPanelStateChanged OnPanelStateChanged;
 
 	/** Break the panel. Does nothing if it is already broken. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Panel")
 	void BreakPanel();
+
+	/** Repair progress from 0 to 1, for a progress bar. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Panel")
+	float GetRepairFraction() const { return FMath::Clamp(RepairProgress / RepairTime, 0.f, 1.f); }
+
+	// ISecurityInteractable
+	virtual void Interact_Implementation(AActor* Interactor) override;
+	virtual void StopInteract_Implementation(AActor* Interactor) override;
+	virtual bool CanInteract_Implementation(const AActor* Interactor) const override;
+
+	virtual void Tick(float DeltaTime) override;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	void StopRepair();
+	void FinishRepair();
+	void UpdateStatusLights();
+
+	/** Who is holding E. "Weak" means it empties itself if that actor is destroyed. */
+	TWeakObjectPtr<AActor> Repairer;
 };
