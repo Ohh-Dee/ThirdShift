@@ -20,7 +20,7 @@ Oscar may reorder or add items. Don't skip ahead unless an item is blocked.
       Delegates: OnPowerChanged, OnPowerOut, OnShiftWon, OnPanelBroken. Same defaults as the BP.
 - [x] 1.3 `ISecurityInteractable` (C++ interface: Interact, StopInteract, CanInteract) and
       `ARepairPanel` (hold to repair, keeps progress, cancel by distance, triggers ShiftRoom).
-- [ ] 1.4 `ASecurityCamera`, `ASecurityDesk` (camera view switching, input context, blocked at power out).
+- [x] 1.4 `ASecurityCamera`, `ASecurityDesk` (camera view switching, input context, blocked at power out).
 - [ ] 1.5 C++ HUD widgets: `UShiftHUDWidget`, `UCameraOverlayWidget` with `BindWidget`
       (Oscar keeps the WBP layouts and reparents them).
 

@@ -159,3 +159,29 @@ the same times.
 2. Delete its functions, everything in the Event Graph, and its variables. Keep the components (the body and StatusLight).
 3. File > Reparent Blueprint > choose `RepairPanel`. Compile and Save.
 4. In the level, select the panel in the Shift room and set `Shift Room To Trigger` again.
+
+---
+
+## 1.4 Security cameras and desk (2026-12-17)
+**What I did**
+- `ASecurityCamera`: a camera with a `CameraName`. Unreal finds the Camera component in the Blueprint by itself.
+- `ASecurityDesk`: E shows the cameras, A/D switches and wraps around, E again stands up. Watching costs extra power.
+  A blackout kicks the player off and the desk stays dead.
+
+**Files:** `SecurityCamera.*`, `SecurityDesk.*`, `Tests/SecurityDeskTest.cpp`, `ThirdShift.Build.cs`
+
+**Choices**
+- The desk listens to A/D itself, so the guard does not need to know about cameras.
+- An empty `Cameras` list means every camera in the level, sorted by name.
+
+**Tested:** sitting down, switching both ways, standing up, getting control back, and the blackout.
+
+**Oscar, in the editor:** do this together with 1.3, after the new guard works.
+1. `BP_SecurityCamera`: delete the variable `CameraName`. File > Reparent Blueprint > `SecurityCamera`. Compile and Save.
+   Keep the components. Then type the Camera Name again on each camera in the level.
+2. `BP_SecurityDesk`: in Class Settings > Interfaces, remove `BPI_Interactable`. Delete its functions, Event Graph nodes
+   and variables. Keep the components.
+3. File > Reparent Blueprint > `SecurityDesk`.
+4. In Class Defaults > ThirdShift > Input, set Camera Mapping Context to `IMC_Cameras`, Next Camera Action to
+   `IA_CameraNext` and Previous Camera Action to `IA_CameraPrev`. Compile and Save.
+5. In the level, select the desk and fill `Cameras` in the order you want.
