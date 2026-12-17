@@ -1,26 +1,59 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Third Shift
 
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Math/RandomStream.h"
 #include "ShiftRoom.generated.h"
 
-UCLASS()
+class ARoomVariant;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRoomShifted, int32, NewVariantIndex);
+
+/**
+ * The room that changes when you are not looking. Place one per changing room, and fill
+ * Variants with the ARoomVariant actors that stand in that spot.
+ */
+UCLASS(Blueprintable)
 class THIRDSHIFT_API AShiftRoom : public AActor
 {
 	GENERATED_BODY()
-	
-public:	
-	// Sets default values for this actor's properties
+
+public:
 	AShiftRoom();
 
+	/** Every version of this room, placed in the level on top of each other. */
+	UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "ThirdShift|Room")
+	TArray<TObjectPtr<ARoomVariant>> Variants;
+
+	/** Which entry of Variants is visible. The value set in the editor is the starting room. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Room", meta = (ClampMin = "0"))
+	int32 CurrentVariantIndex = 0;
+
+	/** Fires after the room has changed. */
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Room")
+	FOnRoomShifted OnRoomShifted;
+
+	/** Make exactly one version visible and solid. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Room")
+	void ShowVariant(int32 Index);
+
+	/** Change to a random version that is never the current one. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Room")
+	void ShiftToRandom();
+
+	/** The shift manager calls this, so the same seed always gives the same order of rooms. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Room")
+	void InitializeSeed(int32 Seed);
+
 protected:
-	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
-public:	
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
+private:
+	/** Ask the navigation system to look at this room again after its walls moved. */
+	void RebuildNavigation() const;
 
+	FRandomStream Stream;
+	bool bSeeded = false;
 };

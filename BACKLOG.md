@@ -13,7 +13,7 @@ Oscar may reorder or add items. Don't skip ahead unless an item is blocked.
       commandlet that imports it to `Content/ThirdShift/Generated/Meshes/SM_TestCube`.
 
 ## Phase 1 — our own systems in C++
-- [ ] 1.1 `ARoomVariant` (SetVariantActive) and `AShiftRoom` (Variants, ShowVariant, ShiftToRandom
+- [x] 1.1 `ARoomVariant` (SetVariantActive) and `AShiftRoom` (Variants, ShowVariant, ShiftToRandom
       with FRandomStream, rebuild navigation after a shift). Set the NavMesh to dynamic generation
       in Config/DefaultEngine.ini. Morning steps: reparent BP_RoomVariant / BP_ShiftRoom.
 - [ ] 1.2 `AShiftManager`: power, clock, seed, panel breaking, HUD updates.

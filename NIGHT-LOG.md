@@ -73,3 +73,36 @@ Nothing right now.
 - `Makefile` and `ThirdShift.code-workspace` are now in git, as Oscar asked.
 - FBX, BLEND, PNG and WAV files in `SourceArt/` now use Git LFS (`.gitattributes`).
 - Epic's Manny files are in `Content/Characters/Mannequins`, so Phase 2 has what it needs.
+
+---
+
+## 1.1 Room variants and shift room (2026-12-17)
+**What I did**
+- `ARoomVariant`: one version of a room. `SetVariantActive` shows it and makes it solid, or hides it and lets things
+  pass through. Separate actors attached to the room (a desk, a panel) switch with it.
+- `AShiftRoom` (your empty C++ class, now filled in): `Variants`, `CurrentVariantIndex`, `ShowVariant`,
+  `ShiftToRandom`, `InitializeSeed` and an `OnRoomShifted` event.
+- The NavMesh (the map enemies walk on) now updates while the game runs, so enemies notice moved walls.
+- `Tools/build.sh` builds the project and `Tools/run_tests.sh` runs our automated tests without opening a window.
+
+**Files:** `RoomVariant.*`, `ShiftRoom.*`, `ThirdShift.*`, `Tests/`, `ThirdShift.Build.cs` (all in `Source/ThirdShift/`),
+`Config/DefaultEngine.ini`, `Tools/build.sh`, `Tools/run_tests.sh`
+
+**Choices**
+- The names match your Blueprints, so reparenting needs as little rewiring as possible.
+- Each room mixes its own name into the seed. Otherwise two shift rooms would always change in the same order.
+
+**Tested:** 60 shifts in a row always change the room, only one variant is ever visible and solid, and the same seed
+gives the same order. The NavMesh update needs a real level, so I test that in 2.5.
+
+**Oscar, in the editor:**
+1. Open `BP_RoomVariant`. Under My Blueprint > Functions, delete `SetVariantActive`. C++ has it now, and two
+   functions with the same name give an error.
+2. File > Reparent Blueprint > choose `RoomVariant`. Compile and Save.
+3. Open `BP_Variant_Normal` and `BP_Variant_WrongOffice`, and Compile and Save each one.
+4. Open `BP_ShiftRoom`. Delete the variables `Variants`, `CurrentVariantIndex` and `Stream`, the functions
+   `ShowVariant` and `ShiftToRandom`, and the nodes connected to Event BeginPlay. C++ does all of that now.
+5. File > Reparent Blueprint > choose `ShiftRoom`. Compile and Save.
+6. In your level, select the shift room. In Details > ThirdShift > Room, fill `Variants` again with the room
+   variants placed in the level. The old list is lost when its variable is deleted.
+7. If a node in another Blueprint shows an error, right-click it > Refresh Nodes, then Compile.

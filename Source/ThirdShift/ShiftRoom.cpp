@@ -1,27 +1,105 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
+// Third Shift
 
 #include "ShiftRoom.h"
+#include "NavigationSystem.h"
+#include "RoomVariant.h"
+#include "ThirdShift.h"
 
-// Sets default values
 AShiftRoom::AShiftRoom()
 {
- 	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
-	PrimaryActorTick.bCanEverTick = true;
-
+	PrimaryActorTick.bCanEverTick = false;
 }
 
-// Called when the game starts or when spawned
 void AShiftRoom::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
+	// The shift manager normally sets the seed. This keeps the room working in a level without one.
+	if (!bSeeded)
+	{
+		Stream.GenerateNewSeed();
+		bSeeded = true;
+	}
+
+	if (Variants.Num() > 0)
+	{
+		ShowVariant(CurrentVariantIndex);
+	}
 }
 
-// Called every frame
-void AShiftRoom::Tick(float DeltaTime)
+void AShiftRoom::InitializeSeed(int32 Seed)
 {
-	Super::Tick(DeltaTime);
-
+	// Mix in this room's name. Otherwise two shift rooms would change in exactly the same order.
+	Stream.Initialize(static_cast<int32>(HashCombine(GetTypeHash(Seed), GetTypeHash(GetName()))));
+	bSeeded = true;
 }
 
+void AShiftRoom::ShowVariant(int32 Index)
+{
+	if (!Variants.IsValidIndex(Index))
+	{
+		UE_LOG(LogThirdShift, Warning, TEXT("%s: there is no variant %d (it has %d)."), *GetName(), Index, Variants.Num());
+		return;
+	}
+
+	CurrentVariantIndex = Index;
+
+	// Hide the old rooms first and show the new one last, so two sets of walls are never solid together.
+	for (int32 i = 0; i < Variants.Num(); ++i)
+	{
+		if (i != Index && IsValid(Variants[i]))
+		{
+			Variants[i]->SetVariantActive(false);
+		}
+	}
+	if (IsValid(Variants[Index]))
+	{
+		Variants[Index]->SetVariantActive(true);
+	}
+
+	RebuildNavigation();
+	OnRoomShifted.Broadcast(Index);
+}
+
+void AShiftRoom::ShiftToRandom()
+{
+	if (Variants.Num() < 2)
+	{
+		return; // Nothing to change to.
+	}
+
+	// Pick from one number fewer than we have, then step over the current room.
+	// That way every other room is equally likely, and the room always changes.
+	int32 Next = Stream.RandRange(0, Variants.Num() - 2);
+	if (Next >= CurrentVariantIndex)
+	{
+		++Next;
+	}
+	ShowVariant(Next);
+}
+
+void AShiftRoom::RebuildNavigation() const
+{
+	UNavigationSystemV1* NavSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	if (!NavSystem)
+	{
+		return;
+	}
+
+	FBox RoomBounds(ForceInit);
+	for (const ARoomVariant* Variant : Variants)
+	{
+		if (IsValid(Variant))
+		{
+			// "true" includes parts without collision, because the hidden rooms have theirs turned off.
+			RoomBounds += Variant->GetComponentsBoundingBox(/*bNonColliding=*/true);
+		}
+	}
+
+	// Only this room is rebuilt, not the whole level. This needs RuntimeGeneration=Dynamic,
+	// which is set in Config/DefaultEngine.ini.
+	if (RoomBounds.IsValid)
+	{
+		NavSystem->AddDirtyArea(RoomBounds, ENavigationDirtyFlag::All, TEXT("ShiftRoom"));
+	}
+}
