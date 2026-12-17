@@ -1,4 +1,4 @@
-"""Build L_Night_Systems: a small level that uses every system, made of plain boxes.
+"""Build L_Night_Systems: a small level that uses every system, made of our room kit.
 
 Seen from above (numbers in cm, X to the right, Y down):
 
@@ -21,56 +21,51 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ts_common as ts
+import ts_kit as kit
 
 LEVEL = "/Game/ThirdShift/Maps/L_Night_Systems"
 BLUEPRINTS = ts.GENERATED + "/Blueprints/"
-HEIGHT = 300
-DOOR_WIDTH, DOOR_HEIGHT = 100, 210
-THICK = 20
+HEIGHT = kit.HEIGHT
 
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
-
-
-def wall_boxes(x1, y1, x2, y2, door=None):
-    """Boxes (center, size) for a straight wall. With a door position, leave a gap there."""
-    along_x = y1 == y2
-    start, end = (x1, x2) if along_x else (y1, y2)
-
-    def box(a, b, bottom, top):
-        middle, length = (a + b) / 2.0, b - a
-        z, tall = (bottom + top) / 2.0, top - bottom
-        if along_x:
-            return (middle, y1, z), (length, THICK, tall)
-        return (x1, middle, z), (THICK, length, tall)
-
-    if door is None:
-        return [box(start, end, 0, HEIGHT)]
-    left, right = door - DOOR_WIDTH / 2.0, door + DOOR_WIDTH / 2.0
-    return [box(start, left, 0, HEIGHT), box(right, end, 0, HEIGHT), box(left, right, DOOR_HEIGHT, HEIGHT)]
 
 
 def variant(name, west_door, north_door, extras):
     """A version of the shift room. Its pivot is the middle of the floor; the room is 800 x 800."""
     bp, _ = ts.blueprint(name, unreal.RoomVariant)
     ts.clear_components(bp)
-    boxes = wall_boxes(-400, -400, -400, 400, west_door) + wall_boxes(-400, 400, 400, 400, north_door)
-    for i, (center, size) in enumerate(boxes):
-        ts.add_box(bp, "Wall%d" % i, center, size)
+    pieces = kit.wall(-400, -400, -400, 400, doors=[0], blocked=not west_door) + \
+        kit.wall(-400, 400, 400, 400, doors=[0] if north_door else [])
+    for i, (mesh, spot, yaw) in enumerate(pieces):
+        ts.add_mesh(bp, "Wall%d" % i, kit.MESHES + mesh, spot, yaw)
     extras(bp)
     ts.finish(bp)
     return bp
 
 
 def normal_room(bp):
-    ts.add_box(bp, "Table", (150, -250, 37.5), (160, 70, 75))
-    ts.add_box(bp, "Cabinet", (-330, 330, 65), (60, 45, 130))
+    """A boring office. The wrong room must be recognisable as this one."""
+    ts.add_mesh(bp, "Desk", kit.MESHES + "SM_OfficeDesk", (120, -250, 0), 90)
+    ts.add_mesh(bp, "Monitor", kit.MESHES + "SM_CRTMonitor", (105, -255, 75), 80)
+    ts.add_mesh(bp, "Keyboard", kit.MESHES + "SM_Keyboard", (115, -226, 75), 92, collision="NoCollision")
+    ts.add_mesh(bp, "Chair", kit.MESHES + "SM_OfficeChair", (100, -165, 0), -70)
+    ts.add_mesh(bp, "Cabinet1", kit.MESHES + "SM_FilingCabinet", (-300, 355, 0), -90)
+    ts.add_mesh(bp, "Cabinet2", kit.MESHES + "SM_FilingCabinet", (-250, 355, 0), -90)
+    ts.add_mesh(bp, "Cooler", kit.MESHES + "SM_WaterCooler", (340, 350, 0), 180)
 
 
 def wrong_room(bp):
-    ts.add_box(bp, "CeilingTable", (150, -250, HEIGHT - 37.5), (160, 70, 75))
-    ts.add_box(bp, "CeilingCabinet", (-330, 330, HEIGHT - 65), (60, 45, 130))
-    ts.add_component(bp, unreal.PointLightComponent, "ExitLight", (0, 360, 240), intensity=2500.0,
+    """The same furniture, hanging from the ceiling. The way out has moved: follow the red light."""
+    top = HEIGHT
+    ts.add_mesh(bp, "Desk", kit.MESHES + "SM_OfficeDesk", (120, -250, top), 90, roll=180)
+    ts.add_mesh(bp, "Monitor", kit.MESHES + "SM_CRTMonitor", (105, -255, top - 75), 80, roll=180)
+    ts.add_mesh(bp, "Chair", kit.MESHES + "SM_OfficeChair", (100, -165, top), -70, roll=180)
+    ts.add_mesh(bp, "Cabinet1", kit.MESHES + "SM_FilingCabinet", (-300, 355, top), -90, roll=180)
+    ts.add_mesh(bp, "Cabinet2", kit.MESHES + "SM_FilingCabinet", (-250, 355, top), -90, roll=180)
+    ts.add_mesh(bp, "Cooler", kit.MESHES + "SM_WaterCooler", (340, 350, top), 180, roll=180)
+    ts.add_mesh(bp, "ExitSign", kit.MESHES + "SM_ExitLight", (0, 390, 240), -90, collision="NoCollision")
+    ts.add_component(bp, unreal.PointLightComponent, "ExitLight", (0, 345, 235), intensity=2500.0,
                      attenuation_radius=600.0, light_color=unreal.Color(r=255, g=20, b=10))
 
 
@@ -96,11 +91,11 @@ def place(what, label, location=(0, 0, 0), yaw=0, **properties):
     return actor
 
 
-def box(label, center, size):
-    actor = place(unreal.StaticMeshActor, label, center)
-    actor.static_mesh_component.set_static_mesh(ts.load(ts.CUBE))
-    actor.set_actor_scale3d(unreal.Vector(*[s / 100.0 for s in size]))
-    actor.set_folder_path("Walls")
+def piece(label, mesh, location, yaw=0, folder="Walls"):
+    actor = place(unreal.StaticMeshActor, label, location, yaw)
+    actor.static_mesh_component.set_static_mesh(ts.load(kit.MESHES + mesh))
+    actor.set_folder_path(folder)
+    return actor
 
 
 def darkness():
@@ -117,43 +112,51 @@ def darkness():
     ts.set_all(volume, settings=settings, unbound=True)
 
 
-def light(label, location, intensity=130.0):
-    actor = place(unreal.PointLight, label, location)
-    ts.set_all(actor.point_light_component, intensity=intensity, attenuation_radius=1200.0,
-               mobility=unreal.ComponentMobility.MOVABLE, light_color=unreal.Color(r=215, g=255, b=225))
-    actor.tags = ["ShiftLight"]  # 4.1 turns these off in a blackout.
-    actor.set_folder_path("Lights")
-
-
 def main():
-    variant("BP_NightVariant_Normal", 0, None, normal_room)
-    variant("BP_NightVariant_Wrong", None, 0, wrong_room)
+    variant("BP_NightVariant_Normal", True, False, normal_room)
+    variant("BP_NightVariant_Wrong", False, True, wrong_room)
     open_level()
 
-    box("Floor", (1200, 750, -10), (2460, 1560, 20))
-    box("Ceiling", (1200, 750, HEIGHT + 10), (2460, 1560, 20))
+    for x in range(100, 2400, 200):
+        for y in range(100, 1600, 200):
+            piece("Floor_%d_%d" % (x, y), "SM_Floor_200", (x, y, 0), folder="Floor")
+            piece("Ceiling_%d_%d" % (x, y), "SM_Ceiling_200", (x, y, HEIGHT), folder="Ceiling")
     walls = [
         (0, 0, 0, 1200), (0, 0, 1600, 0), (1600, 0, 1600, 400),                # hub: left, back, right
         (0, 1200, 1000, 1200), (1200, 1200, 1600, 1200),                       # hub: front, with a way to the corridor
         (1600, 400, 2400, 400), (2400, 400, 2400, 1500),                       # shift room: back and right
         (800, 1200, 800, 1500), (800, 1500, 2400, 1500),                       # corridor
     ]
-    for i, line in enumerate(walls):
-        for j, (center, size) in enumerate(wall_boxes(*line)):
-            box("Wall_%d_%d" % (i, j), center, size)
+    count = 0
+    for line in walls:
+        for mesh, spot, yaw in kit.wall(*line):
+            piece("Wall_%d" % count, mesh, spot, yaw)
+            count += 1
+
+    piece("Desk_A", "SM_OfficeDesk", (900, 250, 0), 180, "Props")
+    piece("Desk_A_Monitor", "SM_CRTMonitor", (905, 235, 75), 170, "Props")
+    piece("Desk_A_Chair", "SM_OfficeChair", (810, 260, 0), 20, "Props")
+    piece("Desk_B", "SM_OfficeDesk", (900, 950, 0), 180, "Props")
+    piece("Desk_B_Chair", "SM_OfficeChair", (800, 930, 0), -35, "Props")
+    for i in range(3):
+        piece("Cabinet_%d" % i, "SM_FilingCabinet", (1400 + i * 48, 42, 0), 90, "Props")
+    piece("Cooler", "SM_WaterCooler", (1560, 330, 0), 180, "Props")
+    piece("Clock", "SM_WallClock", (10, 300, 220), 0, "Props")
+    piece("GuardChair", "SM_OfficeChair", (235, 300, 0), 180, "Props")
 
     darkness()
-    for i, spot in enumerate([(400, 600, 270), (1200, 600, 270), (2000, 800, 270), (1200, 1350, 270), (2000, 1350, 270)]):
-        light("Light_%d" % i, spot)
+    lamps = [(350, 350), (350, 900), (950, 600), (1400, 350), (1400, 950), (2000, 800), (1000, 1350), (1700, 1350), (2250, 1350)]
+    for i, (x, y) in enumerate(lamps):
+        place("BP_NightCeilingLight", "Light_%d" % i, (x, y, HEIGHT), flickers=i in (3, 7)).set_folder_path("Lights")
 
     place(unreal.PlayerStart, "PlayerStart", (700, 600, 92), 0)
     place(unreal.ShiftManager, "ShiftManager", (100, 100, 100))
 
     cameras = [
-        place("BP_NightCamera", "Camera_Hub", (40, 1150, 270), -45, camera_name="CAM 01 - OFFICE"),
-        place("BP_NightCamera", "Camera_Corridor", (2360, 1450, 270), 190, camera_name="CAM 02 - CORRIDOR"),
+        place("BP_NightCamera", "Camera_Hub", (14, 1120, 270), -35, camera_name="CAM 01 - OFFICE"),
+        place("BP_NightCamera", "Camera_Corridor", (2388, 1350, 270), 180, camera_name="CAM 02 - CORRIDOR"),
     ]
-    place("BP_NightDesk", "SecurityDesk", (250, 300, 0), 0, cameras=cameras)
+    place("BP_NightDesk", "SecurityDesk", (120, 300, 0), 0, cameras=cameras)
 
     middle = (2000, 800, 0)
     variants = [place("BP_NightVariant_Normal", "Variant_Normal", middle), place("BP_NightVariant_Wrong", "Variant_Wrong", middle)]

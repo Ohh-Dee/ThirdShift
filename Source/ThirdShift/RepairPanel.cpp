@@ -3,6 +3,7 @@
 #include "RepairPanel.h"
 #include "Components/LightComponent.h"
 #include "ShiftRoom.h"
+#include "SurfaceGlow.h"
 
 ARepairPanel::ARepairPanel()
 {
@@ -101,4 +102,6 @@ void ARepairPanel::UpdateStatusLights()
 	{
 		Light->SetLightColor(bIsBroken ? BrokenColor : WorkingColor);
 	}
+	// The lamp in the model itself, so it glows in the same color as its light.
+	SurfaceGlow::Set(this, TEXT("LightStatus"), 3.f, bIsBroken ? &BrokenColor : &WorkingColor);
 }

@@ -45,7 +45,7 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
       door, door blocker, ceiling tile, ceiling light panel, red exit light, baseboard.
 - [x] 3.2 Props: security desk, office chair, CRT monitor, keyboard, filing cabinet, office desk,
       water cooler, wall clock, security camera (body + mount), repair panel (with status light).
-- [ ] 3.3 Textures + `M_TS_Surface` master material + instances for every kit piece and prop.
+- [x] 3.3 Textures + `M_TS_Surface` master material + instances for every kit piece and prop.
 - [ ] 3.4 Sounds (list in CLAUDE.md) + import + Sound Cues/attenuation where useful.
 - [ ] 3.5 Low-poly pistol and shotgun meshes with a `Muzzle` socket and grip at the origin.
 - [ ] 3.6 Variant rooms built from the kit: Normal, Wrong Office (furniture on ceiling, door moved),

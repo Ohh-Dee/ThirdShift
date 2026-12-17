@@ -372,3 +372,33 @@ wall and that there is still a way back, and that an enemy walks to a noise. It 
 - The clock has stopped at two minutes to three.
 
 **Oscar, in the editor:** nothing to do. To change a model, edit the script, run it, then run `import_meshes.py`.
+
+---
+
+## 3.3 Textures and materials (2026-12-17)
+**What I did**
+- A Python script draws 16 textures from math: paint, concrete, carpet, ceiling tiles, metal, wood, fabric, warning
+  stripes and grime. It also checks that they repeat without a visible edge.
+- `M_TS_Surface` is the master material: one recipe with open settings (texture, tint, roughness, grime, glow).
+  27 material instances (`MI_TS_Wall`, `MI_TS_Metal` and so on) fill in those settings.
+- New C++ class `AShiftLight`: a ceiling lamp that can be switched off and can flicker. `BP_NightCeilingLight` uses it.
+- The lamp on a repair panel now glows green or red itself, not only the light next to it.
+- The test level `L_Night_Systems` is now built from the room kit and the props instead of grey boxes.
+
+**Files:** `Tools/Textures/make_textures.py`, `Tools/Unreal/build_materials.py`, `Tools/Unreal/ts_kit.py`,
+`Tools/Unreal/build_blueprints.py`, `Tools/Unreal/build_systems_level.py`, `Source/ThirdShift/ShiftLight.*`,
+`Source/ThirdShift/SurfaceGlow.h`, `Source/ThirdShift/RepairPanel.cpp`, `SourceArt/Generated/Textures`,
+`Content/ThirdShift/Generated/{Textures,Materials,Blueprints}`
+
+**Choices**
+- The textures are almost grey on purpose. The color comes from the tint, so one paint texture serves many surfaces.
+- A surface named `Wall` in Blender gets `MI_TS_Wall` in Unreal automatically.
+- I fixed two mistakes in my models from 3.1 and 3.2: the EXIT letters were inside out, and the clock ran backwards.
+
+**Tested:** all 15 tests pass, and I looked at screenshots of the level.
+
+**Oscar, in the editor:**
+1. Open `Content/ThirdShift/Maps/L_Night_Systems` and press Play.
+2. Too dark or too bright? Open `BP_NightCeilingLight`, click the `Light` component and change Intensity (now 4000).
+3. To change a color, open an instance such as `MI_TS_Wall` and change Tint. If you run `build_materials.py` again it
+   puts my values back, so copy a color you like into that script.

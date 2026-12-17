@@ -122,11 +122,12 @@ def wall_clock():
     m = Model("SM_WallClock")
     m.cylinder((2, 0, 0), 17, 4, "Plastic", axis="x", sides=24)
     m.cylinder((4.1, 0, 0), 15, 0.6, "Paper", axis="x", sides=24)
+    # Someone looking at the clock has +Y on their left, so clockwise is a negative angle.
     for hour in range(12):
-        a = math.radians(hour * 30)
-        m.box((4.6, math.sin(a) * 12.5, math.cos(a) * 12.5), (0.6, 1, 3), "Plastic", turn=(hour * 30, 0, 0))
+        a = math.radians(-hour * 30)
+        m.box((4.6, math.sin(a) * 12.5, math.cos(a) * 12.5), (0.6, 1, 3), "Plastic", turn=(-hour * 30, 0, 0))
     # Two minutes to three. It never moves; nobody has changed the battery.
-    for degrees, length, width in ((89, 7.5, 1.3), (348, 11, 0.9)):
+    for degrees, length, width in ((-89, 7.5, 1.3), (-348, 11, 0.9)):
         a = math.radians(degrees)
         m.box((5.1, math.sin(a) * length / 2, math.cos(a) * length / 2), (0.5, width, length), "Plastic", turn=(degrees, 0, 0))
     m.cylinder((5.2, 0, 0), 1, 1, "Plastic", axis="x", sides=10)

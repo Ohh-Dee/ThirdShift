@@ -90,7 +90,9 @@ class Model:
         for layer in list(piece.loops.layers.uv):
             piece.loops.layers.uv.remove(layer)
         # Letters lie flat and read along X. Stand them up, and mirror them because Y gets flipped at the end.
+        # Mirroring turns the faces inside out, so turn them back.
         piece.transform(Matrix(((0, 0, 1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+        bmesh.ops.reverse_faces(piece, faces=piece.faces[:])
         bpy.data.objects.remove(obj)
         self._add(piece, center, (0, 0, yaw), slot)
 

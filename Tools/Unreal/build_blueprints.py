@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ts_common as ts
 
 MANNY = "/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple"
+MESHES = ts.GENERATED + "/Meshes/"
 UNARMED = "/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed"
 
 
@@ -88,8 +89,8 @@ def panel():
     """Pivot on the wall, 140 cm above the floor. The front looks along +X."""
     bp, _ = ts.blueprint("BP_NightPanel", unreal.RepairPanel)
     ts.clear_components(bp)
-    ts.add_box(bp, "PanelBody", (7, 0, 0), (14, 60, 80))
-    ts.add_component(bp, unreal.PointLightComponent, "StatusLight", (35, 0, 25),
+    ts.add_mesh(bp, "PanelBody", MESHES + "SM_RepairPanel")
+    ts.add_component(bp, unreal.PointLightComponent, "StatusLight", (32, 0, 33),
                      intensity=500.0, attenuation_radius=250.0, cast_shadows=False)
     ts.finish(bp)
 
@@ -98,17 +99,19 @@ def camera():
     """Pivot on the wall near the ceiling. It looks along +X and a little down."""
     bp, _ = ts.blueprint("BP_NightCamera", unreal.SecurityCamera)
     ts.clear_components(bp)
-    ts.add_box(bp, "CameraBody", (15, 0, 0), (30, 12, 12), collision="NoCollision")
-    ts.add_component(bp, unreal.CameraComponent, "View", (34, 0, 0), (0, -25, 0), field_of_view=95.0)
+    ts.add_mesh(bp, "CameraBody", MESHES + "SM_SecurityCamera", collision="NoCollision")
+    ts.add_component(bp, unreal.CameraComponent, "View", (39, 0, -16), (0, -25, 0), field_of_view=95.0)
     ts.finish(bp)
 
 
 def desk():
     bp, cdo = ts.blueprint("BP_NightDesk", unreal.SecurityDesk)
     ts.clear_components(bp)
-    ts.add_box(bp, "DeskBody", (0, 0, 37.5), (70, 160, 75))
-    ts.add_box(bp, "Monitor", (-10, 0, 98), (30, 45, 40))
-    ts.add_component(bp, unreal.PointLightComponent, "ScreenLight", (35, 0, 105), intensity=300.0,
+    ts.add_mesh(bp, "DeskBody", MESHES + "SM_SecurityDesk")
+    ts.add_mesh(bp, "MonitorLeft", MESHES + "SM_CRTMonitor", (0, -26, 75), yaw=14)
+    ts.add_mesh(bp, "MonitorRight", MESHES + "SM_CRTMonitor", (0, 26, 75), yaw=-14)
+    ts.add_mesh(bp, "Keyboard", MESHES + "SM_Keyboard", (29, 0, 75), collision="NoCollision")
+    ts.add_component(bp, unreal.PointLightComponent, "ScreenLight", (45, 0, 105), intensity=300.0,
                      attenuation_radius=250.0, light_color=unreal.Color(r=150, g=255, b=200), cast_shadows=False)
     ts.set_all(
         cdo,
@@ -116,6 +119,13 @@ def desk():
         next_camera_action=ts.load(ts.INPUT + "/IA_CameraNext"),
         previous_camera_action=ts.load(ts.INPUT + "/IA_CameraPrev"),
     )
+    ts.finish(bp)
+
+
+def ceiling_light():
+    bp, cdo = ts.blueprint("BP_NightCeilingLight", unreal.ShiftLight)
+    cdo.get_editor_property("mesh").set_editor_property("static_mesh", ts.load(MESHES + "SM_CeilingLight"))
+    cdo.get_editor_property("light").set_editor_property("intensity", 4000.0)
     ts.finish(bp)
 
 
@@ -130,4 +140,5 @@ enemy()
 panel()
 camera()
 desk()
+ceiling_light()
 unreal.log("BLUEPRINTS OK")
