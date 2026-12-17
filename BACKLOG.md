@@ -26,7 +26,7 @@ Oscar may reorder or add items. Don't skip ahead unless an item is blocked.
 
 ## Phase 2 — replace Epic's Combat template, `Content/Variant_Combat/` (guard, weapons, enemies)
 Needs Epic's Third Person content pack in the project (Oscar adds it once).
-- [ ] 2.1 `AGuardCharacter`: Enhanced Input in C++ (input actions/contexts created by an import script
+- [x] 2.1 `AGuardCharacter`: Enhanced Input in C++ (input actions/contexts created by an import script
       in `Content/ThirdShift/Input/`), walk, sprint (makes noise), third-person camera with
       over-shoulder aim, interact trace using ISecurityInteractable, health, death → lose.
       `UGuardAnimInstance` exposes Speed, bIsAiming, bIsSprinting, bAtDesk, bIsDead.

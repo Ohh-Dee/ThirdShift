@@ -208,3 +208,35 @@ the same times.
 3. Open `WBP_CameraOverlay` and reparent it to `CameraOverlayWidget`. It needs a text named `CameraNameText`. Keep your
    Blink animation and the node that plays it. Compile and Save.
 4. Open `BP_SecurityDesk` > Class Defaults > ThirdShift > Desk and set Overlay Class to `WBP_CameraOverlay`.
+
+---
+
+## 2.1 The guard in C++ (2026-12-17)
+**What I did**
+- `AGuardCharacter`: walk, sprint, over-the-shoulder aim, use things with E, health and dying. It copies the speeds,
+  field of view and camera distances from your `BP_Guard` (400 / 650 / 150, 90 / 70, 100 / 75).
+- Sprinting makes a noise every 0.4 seconds that enemies hear up to 9 meters away.
+- `UGuardAnimInstance`: gives an Animation Blueprint the variables `Speed`, `Direction`, `AimPitch`, `bIsAiming`,
+  `bIsSprinting`, `bAtDesk` and `bIsDead`.
+- `BP_NightGuard` in `Content/ThirdShift/Generated/Blueprints`: the guard with Manny's body and Epic's basic walk.
+
+**Files:** `GuardCharacter.*`, `GuardAnimInstance.*`, `Tests/GuardTest.cpp`, `Tools/Unreal/create_input.py`,
+`Tools/Unreal/build_blueprints.py`, `Tools/Unreal/ts_common.py`, `Tools/unreal_py.sh`
+
+**Choices**
+- It uses your existing `IMC_Guard` and `IA_` assets without changing them. I only added `IA_GuardMove`, `IA_GuardLook`
+  and `IMC_GuardMove`, because your walking keys came from the template.
+- Being hit while watching the cameras throws you out of them, so you can fight back.
+- On death the body falls with physics.
+- `BP_NightGuard` is generated: running the script again resets it. Make your own child of it before changing things.
+
+**Tested:** using a panel and the desk, aim and sprint speeds, damage and dying. Not tested: how it feels to play.
+
+**Oscar, in the editor:** the new guard needs an Animation Blueprint for aiming poses. Until then it only walks.
+1. Content Browser > right-click > Animation > Animation Blueprint. Choose the skeleton `SK_Mannequin`, and choose
+   `GuardAnimInstance` as the parent class. Name it `ABP_NightGuard`.
+2. Open it. In My Blueprint, click the gear and turn on Show Inherited Variables, so you can see `Speed` and the others.
+3. In the AnimGraph, drag in `BS_Idle_Walk_Run`. Drag `Speed` into the graph, choose **Get Speed**, and connect it.
+4. Add a Blend Poses by Bool node. Connect **Get bIsAiming** to Active Value, `MF_Pistol_Idle_ADS` to True Pose and the
+   walk to False Pose. Connect the result to Output Pose. Compile and Save.
+5. Make a Blueprint child of `BP_NightGuard` named `BP_MyGuard`. Select Mesh and set Anim Class to `ABP_NightGuard`.

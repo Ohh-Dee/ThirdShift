@@ -6,7 +6,9 @@
 
 #include "CoreMinimal.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/WorldSettings.h"
 
 /** A small, empty game world that exists only during one test. */
@@ -15,9 +17,15 @@ class FTestWorld
 public:
 	FTestWorld()
 	{
-		World = UWorld::CreateWorld(EWorldType::Game, false);
-		FWorldContext& Context = GEngine->CreateNewWorldContext(EWorldType::Game);
-		Context.SetCurrentWorld(World);
+		// A game instance makes its own world, connected the same way as in the real game.
+		GameInstance = NewObject<UGameInstance>(GEngine);
+		GameInstance->AddToRoot(); // Keeps garbage collection away from it during the test.
+		GameInstance->InitializeStandalone();
+		World = GameInstance->GetWorld();
+
+		// Unreal ignores damage in a world without a game mode, so use the plainest one there is.
+		World->GetWorldSettings()->DefaultGameMode = AGameModeBase::StaticClass();
+		World->SetGameMode(FURL());
 		World->InitializeActorsForPlay(FURL());
 	}
 
@@ -25,8 +33,10 @@ public:
 	{
 		// End every actor first, as the engine does. Skipping this crashes a later garbage collection.
 		World->EndPlay(EEndPlayReason::Quit);
+		GameInstance->Shutdown();
 		GEngine->DestroyWorldContext(World);
 		World->DestroyWorld(false);
+		GameInstance->RemoveFromRoot();
 		CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS); // Clean up now, not halfway through the next test.
 	}
 
@@ -34,8 +44,6 @@ public:
 	void BeginPlay()
 	{
 		World->BeginPlay();
-		// Normally the game mode starts every actor. This world has none, so do it directly.
-		World->GetWorldSettings()->NotifyBeginPlay();
 	}
 
 	/** Let game time pass in small steps, like real frames. */
@@ -60,6 +68,7 @@ public:
 	UWorld* Get() const { return World; }
 
 private:
+	UGameInstance* GameInstance = nullptr;
 	UWorld* World = nullptr;
 };
 

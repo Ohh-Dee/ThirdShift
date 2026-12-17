@@ -26,3 +26,6 @@ Plugins/
 
 # Unfinished overnight work that did not build (see CLAUDE.md)
 Parked/
+
+# Python leftovers
+__pycache__/
