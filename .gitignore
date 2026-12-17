@@ -21,6 +21,10 @@ Content/*
 !Content/__ExternalActors__/
 !Content/__ExternalObjects__/
 
+# Actors of levels from Fab packs. The packs themselves are blocked above: their licence does not allow sharing them.
+Content/__ExternalActors__/OvergrownFactoryENV/
+Content/__ExternalObjects__/OvergrownFactoryENV/
+
 # Keep third-party plugins out
 Plugins/
 
