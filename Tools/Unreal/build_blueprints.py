@@ -72,6 +72,7 @@ def guard(weapon_classes):
         weapon_classes=weapon_classes,
     )
     ts.finish(bp)
+    return bp.generated_class()
 
 
 def enemy():
@@ -83,6 +84,50 @@ def enemy():
     return bp.generated_class()
 
 
-guard(weapons())
+def panel():
+    """Pivot on the wall, 140 cm above the floor. The front looks along +X."""
+    bp, _ = ts.blueprint("BP_NightPanel", unreal.RepairPanel)
+    ts.clear_components(bp)
+    ts.add_box(bp, "PanelBody", (7, 0, 0), (14, 60, 80))
+    ts.add_component(bp, unreal.PointLightComponent, "StatusLight", (35, 0, 25),
+                     intensity=500.0, attenuation_radius=250.0, cast_shadows=False)
+    ts.finish(bp)
+
+
+def camera():
+    """Pivot on the wall near the ceiling. It looks along +X and a little down."""
+    bp, _ = ts.blueprint("BP_NightCamera", unreal.SecurityCamera)
+    ts.clear_components(bp)
+    ts.add_box(bp, "CameraBody", (15, 0, 0), (30, 12, 12), collision="NoCollision")
+    ts.add_component(bp, unreal.CameraComponent, "View", (34, 0, 0), (0, -25, 0), field_of_view=95.0)
+    ts.finish(bp)
+
+
+def desk():
+    bp, cdo = ts.blueprint("BP_NightDesk", unreal.SecurityDesk)
+    ts.clear_components(bp)
+    ts.add_box(bp, "DeskBody", (0, 0, 37.5), (70, 160, 75))
+    ts.add_box(bp, "Monitor", (-10, 0, 98), (30, 45, 40))
+    ts.add_component(bp, unreal.PointLightComponent, "ScreenLight", (35, 0, 105), intensity=300.0,
+                     attenuation_radius=250.0, light_color=unreal.Color(r=150, g=255, b=200), cast_shadows=False)
+    ts.set_all(
+        cdo,
+        camera_mapping_context=ts.load(ts.INPUT + "/IMC_Cameras"),
+        next_camera_action=ts.load(ts.INPUT + "/IA_CameraNext"),
+        previous_camera_action=ts.load(ts.INPUT + "/IA_CameraPrev"),
+    )
+    ts.finish(bp)
+
+
+def game_mode(guard_class):
+    bp, cdo = ts.blueprint("BP_NightGameMode", unreal.ThirdShiftGameMode)
+    cdo.set_editor_property("default_pawn_class", guard_class)
+    ts.finish(bp)
+
+
+game_mode(guard(weapons()))
 enemy()
+panel()
+camera()
+desk()
 unreal.log("BLUEPRINTS OK")

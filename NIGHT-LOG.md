@@ -306,3 +306,33 @@ the same times.
 
 **Oscar, in the editor:** to place one, drag `EnemySpawner` from Place Actors (search for it) onto the floor and set
 Enemy Class to `BP_NightEnemy`. For a trigger, place a Trigger Box and choose it in the spawner's `Trigger` field.
+
+---
+
+## 2.5 Game mode and the first playable level (2026-12-17)
+**What I did**
+- `AThirdShiftGameMode`: 6 AM wins, dying loses, and the night starts again after 6 seconds.
+- `L_Night_Systems`: a playable level made of plain boxes, with a desk, 2 cameras, 3 panels, a shift room with 2 variants
+  and an enemy spawner.
+- More Blueprints in `Generated/Blueprints`: `BP_NightPanel`, `BP_NightCamera`, `BP_NightDesk`, `BP_NightGameMode`,
+  `BP_NightVariant_Normal` and `BP_NightVariant_Wrong`.
+- `Tools/screenshot.sh` takes pictures of a level without opening a window. I use it to check how things look.
+
+**Files:** `ThirdShiftGameMode.*`, `Tests/LevelTest.cpp`, `Tests/ScreenshotTool.cpp`, `Tools/Unreal/build_systems_level.py`,
+`Tools/screenshot.sh`, `Tools/contact_sheet.py`, `Config/DefaultEngine.ini`, `Content/ThirdShift/Maps/L_Night_Systems`
+
+**A real bug I found this way:** enemies could not walk through doors. Unreal's NavMesh grid is too coarse for a 100 cm
+doorway, so it treated every door as a wall. I made the grid finer in `Config/DefaultEngine.ini`. Your own levels get
+this too, after Build > Build Paths.
+
+**Choices**
+- The camera's exposure is fixed in this level. Otherwise Unreal brightens dark rooms, and night looks like day.
+- Ceiling lights have the tag `ShiftLight`, so the blackout (4.1) can find them.
+
+**Tested:** an automated test plays the level. It repairs the panel, sees the room change, checks that the old door is a
+wall and that there is still a way back, and that an enemy walks to a noise. It cannot tell whether the game is fun.
+
+**Oscar, in the editor:**
+1. Open `Content/ThirdShift/Maps/L_Night_Systems` and press Play.
+2. Keys: WASD, mouse, Shift to sprint, E to use, right mouse to aim, left mouse to shoot, R, 1 and 2. At the desk: A/D.
+3. To see the room change, wait until the panel in the far room turns red (up to 70 seconds), then hold E on it.

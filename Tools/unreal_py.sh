@@ -7,6 +7,6 @@ timeout 1500 ~/Unreal/5.8.1/Engine/Binaries/Linux/UnrealEditor-Cmd "$PWD/ThirdSh
   -run=pythonscript -script="$(realpath "$1")" -unattended -nosplash -nop4 >/dev/null 2>&1
 CODE=$?
 grep -hE 'LogPython: |LogPythonScriptCommandlet|Fatal error|Assertion failed|LogBlueprint: (Error|Warning)' Saved/Logs/ThirdShift.log \
-  | grep -vE 'start-up script|pip-enabled|registering <class|Python enabled via|Using Python|externally referenced' | sed -E 's/^\[[^]]*\]\[ *[0-9]*\]//' | cut -c1-900
+  | grep -vE 'start-up script|pip-enabled|registering <class|Python enabled via|Using Python|externally referenced|LogInit' | sed -E 's/^\[[^]]*\]\[ *[0-9]*\]//' | cut -c1-900
 echo "exit $CODE"
 exit $CODE

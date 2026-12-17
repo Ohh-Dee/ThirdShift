@@ -1,0 +1,76 @@
+// Third Shift
+
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "ShiftRoom.h"
+#include "EngineUtils.h"
+#include "Tests/AutomationCommon.h"
+#include "UnrealClient.h"
+
+// Not a real test: it takes pictures of a level. Use it through Tools/screenshot.sh.
+// It only runs in the game itself (ClientContext), so the normal test run skips it.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FScreenshotTool, "ThirdShift.Screenshots", EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+bool FScreenshotTool::RunTest(const FString&)
+{
+	FString Map, Views;
+	FParse::Value(FCommandLine::Get(), TEXT("ShotMap="), Map);
+	FParse::Value(FCommandLine::Get(), TEXT("ShotViews="), Views, false);
+
+	AutomationOpenMap(Map);
+	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(8.f)); // Shaders and textures need time to load.
+
+	TArray<FString> List;
+	Views.ParseIntoArray(List, TEXT(";"));
+	for (int32 i = 0; i < List.Num(); ++i)
+	{
+		const FString View = List[i];
+		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([View]()
+		{
+			UWorld* World = AutomationCommon::GetAnyGameWorld();
+			APlayerController* Controller = World->GetFirstPlayerController();
+			if (View == TEXT("player"))
+			{
+				Controller->SetViewTarget(Controller->GetPawn());
+				return true;
+			}
+			if (View == TEXT("shift"))
+			{
+				for (TActorIterator<AShiftRoom> It(World); It; ++It)
+				{
+					It->ShiftToRandom();
+				}
+				return true;
+			}
+			// x,y,z,pitch,yaw
+			TArray<FString> N;
+			View.ParseIntoArray(N, TEXT(","));
+			if (N.Num() == 5)
+			{
+				const FVector Location(FCString::Atof(*N[0]), FCString::Atof(*N[1]), FCString::Atof(*N[2]));
+				const FRotator Rotation(FCString::Atof(*N[3]), FCString::Atof(*N[4]), 0.f);
+				ACameraActor* Camera = World->SpawnActor<ACameraActor>(Location, Rotation);
+				Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
+				Controller->SetViewTarget(Camera);
+			}
+			return true;
+		}));
+		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.f)); // Lumen's light needs a moment to settle.
+		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([i]()
+		{
+			FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("NightShots/shot%d.png"), i), true, false);
+			return true;
+		}));
+		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(1.f));
+	}
+	return true;
+}
+
+#endif
