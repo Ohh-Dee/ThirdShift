@@ -13,11 +13,12 @@ Oscar deletes it at the end. The work queue is BACKLOG.md.
 - "The template" in these notes means Epic's `Content/Variant_Combat/`. Never modify it, and do not
   reference its assets from new C++ or new assets. Build replacements instead.
 - Never read or edit `Content/Mixamo/` (git-ignored, not ours to redistribute).
-- Never run `git push`, `git reset --hard`, `git clean`, or delete branches. Oscar pushes.
+- Never run `git reset --hard`, `git clean`, a force push, or delete branches.
+  Run `git push` only when an overnight run ends (see "Ending the night").
 - Make one local `git commit` after each finished backlog item, so Oscar can go back to any step.
   Only commit when the project builds. Stage files by name, and never amend or rewrite old commits.
-- Never run `sudo`, `pacman`, `shutdown`, `poweroff`, `reboot`, or `systemctl` power commands.
-  The PC is powered off by Oscar's status line script, not by you. If a tool is missing,
+- Never run `sudo`, `pacman`, `poweroff`, `reboot`, or `systemctl` power commands.
+  Run `shutdown` only as the last step of "Ending the night". If a tool is missing,
   write it under "Needs from Oscar" in NIGHT-LOG.md and move on.
 - Never edit `L_Demo` or any existing level. Make new test levels named `L_Night_<Thing>`.
 - Never delete anything Oscar made. If something should go, list it in NIGHT-LOG.md.
@@ -42,6 +43,22 @@ Oscar deletes it at the end. The work queue is BACKLOG.md.
 - NIGHT-LOG.md entry for each item: what you made, files touched, design choices you made,
   and a numbered "Oscar, in the editor:" list with click-by-click steps (say Get or Set
   explicitly for Blueprint nodes). Put a short "Start here" summary at the top for the morning.
+
+- If Oscar gives you a specific task for the night, do it first. If it is done and usage is still
+  under the limit, keep going with BACKLOG.md.
+- Before each new item, and between the steps of a long one, run `cat ~/.claude/overnight-usage`.
+  `wrap_up=YES` means usage is at 90% or more: finish the current item, start nothing new, then end
+  the night. Going a little past 90% is fine. If the item is too big to finish soon, stop at a point
+  that builds and write what is left in NIGHT-LOG.md. At 98% the status line script powers the PC off.
+
+### Ending the night
+Do this when usage says `wrap_up=YES`, or when every backlog item is `[x]` or `[!] BLOCKED`:
+1. Make sure the project builds, NIGHT-LOG.md is up to date, and the work is committed.
+2. Run `git push origin main`. If it is rejected, never force it.
+3. If the push failed, try once more, then write the reason in NIGHT-LOG.md and commit that.
+   If it still has not worked, leave the PC on.
+4. If the push worked and `~/.claude/overnight-armed` exists, remove that file and run `shutdown -h +2`.
+   If the file does not exist, Oscar did not ask for a power-off: leave the PC on.
 
 ## Code conventions
 - C++ base class holds logic; a Blueprint child holds meshes, materials, sounds and tuning.

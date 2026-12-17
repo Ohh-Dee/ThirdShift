@@ -4,7 +4,7 @@
 - **Phase 0 is finished.** The C++ project builds, and the pipeline works from script to Blender to Unreal.
 - The build command in CLAUDE.md is fixed (`-NoUBA` added), so overnight builds no longer hang (see 0.1).
 - **Mesh rule for every Blender script:** Blender +X stays Unreal +X, but Blender +Y becomes Unreal -Y.
-- Claude now makes one local commit per finished backlog item. Oscar pushes.
+- Claude makes one commit per finished backlog item, and pushes when the overnight run ends.
 
 ## Needs from Oscar
 Nothing right now.
