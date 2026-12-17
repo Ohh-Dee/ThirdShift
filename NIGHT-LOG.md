@@ -336,3 +336,23 @@ wall and that there is still a way back, and that an enemy walks to a noise. It 
 1. Open `Content/ThirdShift/Maps/L_Night_Systems` and press Play.
 2. Keys: WASD, mouse, Shift to sprint, E to use, right mouse to aim, left mouse to shoot, R, 1 and 2. At the desk: A/D.
 3. To see the room change, wait until the panel in the far room turns red (up to 70 seconds), then hold E on it.
+
+---
+
+## 3.1 Room kit (2026-12-17)
+**What I did**
+- A Blender script makes the pieces of a room: `SM_Wall_100`, `_200` and `_400`, `SM_WallDoor_200`, `SM_Door`,
+  `SM_DoorBlocker`, `SM_Floor_200`, `SM_Ceiling_200`, `SM_CeilingLight`, `SM_ExitLight` and `SM_Baseboard_200`.
+- `Tools/Unreal/import_meshes.py` imports every model and checks its size, position, surfaces and collision.
+
+**Files:** `Tools/Blender/ts_blender.py`, `Tools/Blender/make_room_kit.py`, `Tools/Unreal/import_meshes.py`,
+`SourceArt/Generated/Meshes`, `Content/ThirdShift/Generated/Meshes`
+
+**Choices**
+- Everything fits a 100 cm grid. In the editor, set the grid snap to 100 and the pieces click together.
+- The pivot is at the bottom center, with two exceptions that are easier to place: a floor's pivot is on top, and ceiling
+  pieces have theirs where they touch the ceiling.
+- `SM_DoorBlocker` also hides the metal door frame, so it looks as if there never was a door.
+- The Blender scripts use Unreal's directions, and one shared file does the mirroring. No script has to think about it.
+
+**Oscar, in the editor:** look at the pieces in `Content/ThirdShift/Generated/Meshes`. Their materials come in 3.3.

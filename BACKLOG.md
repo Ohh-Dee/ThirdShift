@@ -41,7 +41,7 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
       a shift room with 2 variants, 1 spawner.
 
 ## Phase 3 — make the assets
-- [ ] 3.1 Room kit (Blender scripts): floor tile, wall 100/200/400 cm, wall with door frame,
+- [x] 3.1 Room kit (Blender scripts): floor tile, wall 100/200/400 cm, wall with door frame,
       door, door blocker, ceiling tile, ceiling light panel, red exit light, baseboard.
 - [ ] 3.2 Props: security desk, office chair, CRT monitor, keyboard, filing cabinet, office desk,
       water cooler, wall clock, security camera (body + mount), repair panel (with status light).
