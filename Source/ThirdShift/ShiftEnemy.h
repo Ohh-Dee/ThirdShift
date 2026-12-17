@@ -1,0 +1,110 @@
+// Third Shift
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "ShiftEnemy.generated.h"
+
+class UAnimSequenceBase;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnEnemyDied, AShiftEnemy*, Enemy);
+
+/**
+ * The body of an enemy: health, headshots, attacking and dying.
+ * The thinking (wander, listen, chase) is in AShiftEnemyController.
+ */
+UCLASS(Blueprintable)
+class THIRDSHIFT_API AShiftEnemy : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	AShiftEnemy();
+
+	// --- Movement ---
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float WalkSpeed = 75.f;
+
+	/** Speed while chasing the player. The same as walking by default: slow, but it never stops. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float ChaseSpeed = 75.f;
+
+	// --- Health ---
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Health", meta = (ClampMin = "0.1"))
+	float MaxHealth = 6.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Health")
+	float Health = 6.f;
+
+	/** Hits on these bones count as headshots. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Health")
+	TArray<FName> HeadBones = { TEXT("head"), TEXT("neck_01"), TEXT("neck_02") };
+
+	/** Damage is multiplied by this for a headshot. The default kills at once. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Health", meta = (ClampMin = "1"))
+	float HeadshotMultiplier = 100.f;
+
+	/** Seconds until the body disappears. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Health")
+	float CorpseTime = 20.f;
+
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Health")
+	FOnEnemyDied OnDied;
+
+	// --- Attack ---
+
+	/** How close the player must be, in cm, measured between the middles of both bodies. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Attack")
+	float AttackRange = 130.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Attack")
+	float AttackDamage = 20.f;
+
+	/** Seconds between the start of a swing and the hit. The player can step away in this time. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Attack", meta = (ClampMin = "0.01"))
+	float AttackWindup = 0.5f;
+
+	/** Seconds from one attack to the next. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Attack", meta = (ClampMin = "0.1"))
+	float AttackInterval = 1.6f;
+
+	/** One of these plays at random. The Animation Blueprint needs a Slot named DefaultSlot. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Attack")
+	TArray<TObjectPtr<UAnimSequenceBase>> AttackAnimations;
+
+	// --- Functions ---
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Health")
+	bool IsDead() const { return bIsDead; }
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Attack")
+	bool IsInAttackRange(const AActor* Target) const;
+
+	/** Swing at the target. Does nothing when too soon after the last attack. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Attack")
+	bool TryAttack(AActor* Target);
+
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Movement")
+	void SetChasing(bool bChasing);
+
+	virtual float TakeDamage(float Damage, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+protected:
+	virtual void BeginPlay() override;
+
+	/** Runs in Blueprint when the enemy dies. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "ThirdShift|Health", meta = (DisplayName = "On Died"))
+	void ReceiveDied();
+
+private:
+	void LandAttack();
+	void Die();
+
+	bool bIsDead = false;
+	double NextAttackTime = 0.0;
+	TWeakObjectPtr<AActor> AttackTarget;
+	FTimerHandle AttackTimer;
+};

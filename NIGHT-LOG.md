@@ -265,3 +265,27 @@ the same times.
 **Oscar, in the editor:** optional, once you have `ABP_NightGuard` from 2.1.
 1. In its AnimGraph, add a Slot 'DefaultSlot' node just before Output Pose. Compile and Save.
 2. Open your pistol Blueprint > Class Defaults > ThirdShift > Weapon and set Fire Montage to `MM_Pistol_Fire_Montage`.
+
+---
+
+## 2.3 Enemy and its AI (2026-12-17)
+**What I did**
+- `AShiftEnemy` is the body: health, headshots, a swing with a short warning, dying with physics.
+- `AShiftEnemyController` is the brain. It is always in one of three states:
+  - Wander: strolls near its starting place.
+  - Investigate: walks to a noise, or to where it last saw the player, and searches for 4 seconds.
+  - Chase: walks to the player and attacks in range.
+- `BP_NightEnemy` is the enemy with Manny's body and Epic's attack animations.
+
+**Files:** `ShiftEnemy.*`, `ShiftEnemyController.*`, `Tests/EnemyTest.cpp`, `Tools/Unreal/build_blueprints.py`
+
+**Choices**
+- Walking and chasing are both at 75, like your zombie. `ChaseSpeed` is separate, so you can make chases faster.
+- 6 health: three pistol shots to the body, or one headshot. I could not read your zombie's health from the template.
+- An attack hits for 20, half a second after the swing starts. Stepping back in time saves the player.
+- `IgnoredNoises` makes an enemy deaf to certain noises. The Supervisor will get `Gunfire` there.
+- I wrote the AI in C++ instead of a StateTree, because a StateTree is an asset that only you can edit in the editor.
+
+**Tested:** hearing, hearing range, ignored noises, seeing, chasing, attacking, headshots, and stopping when the guard dies.
+
+**Oscar, in the editor:** nothing needed. To tune it, make a Blueprint child of `BP_NightEnemy` and change Class Defaults.

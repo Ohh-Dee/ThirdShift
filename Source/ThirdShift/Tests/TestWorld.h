@@ -26,6 +26,10 @@ public:
 		// Unreal ignores damage in a world without a game mode, so use the plainest one there is.
 		World->GetWorldSettings()->DefaultGameMode = AGameModeBase::StaticClass();
 		World->SetGameMode(FURL());
+		if (!World->GetAISystem())
+		{
+			World->CreateAISystem(); // Enemies cannot see or hear without it.
+		}
 		World->InitializeActorsForPlay(FURL());
 	}
 

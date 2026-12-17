@@ -74,5 +74,15 @@ def guard(weapon_classes):
     ts.finish(bp)
 
 
+def enemy():
+    bp, cdo = ts.blueprint("BP_NightEnemy", unreal.ShiftEnemy)
+    manny(cdo)
+    attacks = "/Game/Characters/Mannequins/Anims/Unarmed/Attack/MM_Attack_0"
+    cdo.set_editor_property("attack_animations", [ts.load(attacks + str(i)) for i in (1, 2, 3)])
+    ts.finish(bp)
+    return bp.generated_class()
+
+
 guard(weapons())
+enemy()
 unreal.log("BLUEPRINTS OK")

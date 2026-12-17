@@ -1,0 +1,87 @@
+// Third Shift
+
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Engine/DamageEvents.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GuardCharacter.h"
+#include "Perception/AISense_Hearing.h"
+#include "ShiftEnemy.h"
+#include "ShiftEnemyController.h"
+#include "TestWorld.h"
+
+static FPointDamageEvent HitOnBone(FName Bone)
+{
+	FPointDamageEvent Event;
+	Event.HitInfo.BoneName = Bone;
+	return Event;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEnemyHealthTest, "ThirdShift.Enemy.Health", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FEnemyHealthTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	World.BeginPlay();
+
+	AShiftEnemy* Enemy = World.Spawn<AShiftEnemy>();
+	Enemy->TakeDamage(2.f, HitOnBone(TEXT("spine_03")), nullptr, nullptr);
+	TestEqual(TEXT("A body shot does normal damage"), Enemy->Health, 4.f);
+	TestFalse(TEXT("Still alive"), Enemy->IsDead());
+	Enemy->TakeDamage(2.f, HitOnBone(TEXT("head")), nullptr, nullptr);
+	TestTrue(TEXT("A headshot kills"), Enemy->IsDead());
+	TestNull(TEXT("A dead enemy stops thinking"), Enemy->GetController());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEnemyBrainTest, "ThirdShift.Enemy.Brain", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FEnemyBrainTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	World.BeginPlay();
+
+	// The guard stands behind the enemy, out of sight.
+	AGuardCharacter* Guard = World.Spawn<AGuardCharacter>(FVector(-600, 0, 0));
+	Guard->GetCharacterMovement()->GravityScale = 0.f;
+	AShiftEnemy* Enemy = World.Spawn<AShiftEnemy>();
+	Enemy->GetCharacterMovement()->GravityScale = 0.f;
+	AShiftEnemyController* Brain = Enemy->GetController<AShiftEnemyController>();
+	if (!TestNotNull(TEXT("Has a brain"), Brain))
+	{
+		return false;
+	}
+
+	World.Advance(1.f);
+	TestTrue(TEXT("Wanders when nothing happens"), Brain->State == EEnemyState::Wander);
+
+	Brain->IgnoredNoises = { TEXT("Gunfire") };
+	UAISense_Hearing::ReportNoiseEvent(World.Get(), Guard->GetActorLocation(), 1.f, Guard, 3500.f, TEXT("Gunfire"));
+	World.Advance(0.5f);
+	TestTrue(TEXT("Ignored noises do nothing (the Supervisor)"), Brain->State == EEnemyState::Wander);
+
+	UAISense_Hearing::ReportNoiseEvent(World.Get(), Guard->GetActorLocation(), 1.f, Guard, 300.f, TEXT("Sprint"));
+	World.Advance(0.5f);
+	TestTrue(TEXT("Too far away to hear"), Brain->State == EEnemyState::Wander);
+
+	UAISense_Hearing::ReportNoiseEvent(World.Get(), Guard->GetActorLocation(), 1.f, Guard, 900.f, TEXT("Sprint"));
+	World.Advance(0.5f);
+	TestTrue(TEXT("Hears sprinting and goes to look"), Brain->State == EEnemyState::Investigate);
+
+	Guard->SetActorLocation(FVector(600, 0, 0));
+	World.Advance(2.f);
+	TestTrue(TEXT("Sees the guard and chases"), Brain->State == EEnemyState::Chase);
+
+	Guard->SetActorLocation(FVector(100, 0, 0));
+	World.Advance(0.3f);
+	TestEqual(TEXT("The first swing has not landed yet"), Guard->Health, 100.f);
+	World.Advance(0.6f);
+	TestEqual(TEXT("The first hit"), Guard->Health, 80.f);
+	World.Advance(10.f);
+	TestTrue(TEXT("Keeps attacking until the guard is dead"), Guard->IsDead());
+	World.Advance(1.f);
+	TestTrue(TEXT("Then loses interest"), Brain->State != EEnemyState::Chase);
+	return true;
+}
+
+#endif
