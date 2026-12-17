@@ -1,17 +1,18 @@
 # Night log
 
 ## Start here
-**New on 2026-12-17: Phase 5 is finished.** Your aiming and animations, a uniformed guard, a safe room with doors,
-eye-carriers with a suspicion meter, the skull demi-boss, a mannequin, a bigger building and three lost places.
-The details are at the bottom, in 5.1 to 5.10.
+**New on 2026-12-17: Phase 6, your feedback.** Realistic people (hello Jimbo), your Fab packs in the whole building, real
+server racks and breaker boxes, an alert that names the broken breaker, the ammo counter at the gun, working doors, and the
+room switch the way you described it. The details are at the bottom, in 6.1 to 6.6.
 
 1. Open `Content/ThirdShift/Maps/L_Night_MainMenu`, press Play and click START SHIFT.
    If Unreal asks to rebuild modules, click Yes.
 2. Keys: WASD, mouse, E to use things, Q for the other shoulder, F for the flashlight, A/D to switch cameras, P for pause.
    The rest are your own keys.
-3. When a panel breaks, its light turns red and an alarm sounds. Repair the one in the shift room, then turn around.
+3. When a breaker fails, its name appears in red at the top, its lamp turns red and its door hangs open. Repair the one in
+   THE MOVING ROOM, then look at the door behind you. And run.
 
-**What only you can judge:** I tested the rules with 21 automatic tests and looked at screenshots. I could not play with
+**What only you can judge:** I tested the rules with 22 automatic tests and looked at screenshots. I could not play with
 a real keyboard and mouse, and I cannot hear. So please check the controls, the difficulty and the sounds.
 
 **Your own files:** your Blueprints, `L_Demo` and `L_Test` are unchanged. My Blueprints start with `BP_Night`, and my
@@ -25,7 +26,9 @@ by hand. Make your own copy or child before you change one.
    web pages in `SourceArt/ThirdParty/Eye/LICENSE.txt` and `SourceArt/ThirdParty/Skull/LICENSE.txt`.
 2. **The pistol's licence.** `Content/M1911` is not on GitHub and I do not know its licence. The game needs it now.
 3. **Play it** and tell me what is too hard, too easy, too dark or too slow.
-4. **Start level.** Do you want the game to start with the menu? The steps are in 4.3.
+4. **Keep the Fab packs on your PC.** They may not be on GitHub, because your repo is public. A fresh download of the project
+   misses them until you add them again in the launcher. The "Misc Props" pack was not in the project, so it is not used.
+5. **Start level.** Do you want the game to start with the menu? The steps are in 4.3.
 
 ---
 
@@ -662,3 +665,47 @@ now. If it is slow, tell me and I will measure it.
 4. Eye-carrier speed of suspicion: `BP_NightEyeCarrier`, `Suspicion Per Second`.
 5. Want to change the level by hand? First save it under another name: running the level script again rebuilds it.
 
+## 6.1 to 6.6 Your feedback (2026-12-17)
+All of it is in `L_Night_Systems`.
+
+**6.1 The doors**
+- Why enemies stayed outside: each door has an invisible box that checks if somebody stands under it. That box also blocked
+  sight and bullets, so they could not see you in the office. Eye-carriers also stopped in the doorway and blocked it.
+- The bump was the camera, not your body: it hangs 40 cm over the shoulder and hit the door frame. Now it moves in behind your
+  back when there is little room, and slides out again after it.
+- A new test walks you and zombies through both doors and measures the camera.
+
+**6.2 Realistic people**
+- Jimbo, three kinds of zombies, the Supervisor, the skull boss and the eye-carrier are real bodies that bend with the bones.
+  They come from MakeHuman (free, CC0). Cap, belt, radio and patches are ours.
+- Two new materials: `M_TS_Skin` lets light shine into the skin, and `M_TS_Person` is for clothes. Both have the settings
+  Dirt, Blood and Dead.
+- The wooden mannequin kept its own model. It is supposed to look like wood.
+
+**6.3 and 6.4 The screen**
+- Alert at the top: BREAKER DOWN - REPAIR, with the place and the camera number. It blinks when it is new.
+- The ammo counter hangs 35 pixels next to the barrel, on the side where you look past Jimbo (also after Q).
+
+**6.5 The building**
+- Suspended ceilings, cracked floor tiles, plaster, worn metal, cubicle walls and things in the corridors from your packs.
+- Breaker boxes: the MAIN SUPPLY cabinet. The door hangs open while it is broken, so you see the switches and the wires.
+- Servers: three kinds of racks from our own script, with drives, switches, patch cables and lamps. Cable trays above them.
+- Windows between the hub, the office, the break room and the meeting room. You can see through the glass, but zombies do not,
+  and it stops bullets.
+
+**6.6 The switch**
+- You repair the panel and nothing seems to happen: it is the same room. But behind the door is a forest, an endless office
+  or an old factory. Zombies there walk twice as fast and keep getting your position, and the skull boss comes after 20 seconds.
+- The red EXIT door brings you to the hub. It stands in one of four spots. After that the real room has changed as well.
+- The factory replaces the parking garage.
+
+**Tested:** 22 of 22 tests pass, including a walkable path to every exit. I looked at pictures of every place, and measured
+8 to 10 milliseconds per frame on your PC at 1920 x 1080 (about 100 frames per second).
+**Not tested:** playing it by hand, and the sound. The chase may be too hard or too easy.
+
+**Oscar, in the editor:** (numbers you may want to change)
+1. Open `Content/ThirdShift/Maps/L_Night_Systems` and press Play. The first start takes a while: Unreal prepares the materials.
+2. The chase: open `BP_NightLostPlace`, Class Defaults, `Boss Delay`, `Hurry Factor` and `Hunt Interval`.
+3. Not every time a lost place: click `ShiftRoom` in the Outliner and set `Lost Chance` to 0.5.
+4. The counter at the gun: `BP_NightGuard`, Class Defaults, `Ammo Counter Offset`.
+5. More or less blood: `Content/ThirdShift/Generated/People/Materials`, open a `MI_P_Zombie...` and change `Blood`.

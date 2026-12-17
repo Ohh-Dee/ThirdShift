@@ -1,6 +1,6 @@
 """The wooden mannequin: an artist's figure with ball joints, in stiff parts that hang on Manny's bones.
 
-Manny's own body is hidden, see mannequin() in build_blueprints.py. The places are the same as in make_guard.py.
+Manny's own body is hidden, see mannequin() in build_blueprints.py. The places are those of his bones.
 Run: blender -b --factory-startup --python-exit-code 1 -P Tools/Blender/make_mannequin.py
 """
 import math

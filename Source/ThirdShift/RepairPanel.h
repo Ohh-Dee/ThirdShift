@@ -34,6 +34,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0"))
 	float MaxRepairDistance = 250.f;
 
+	/** Where it hangs, for the alert on the screen. For example "ARCHIVE (CAM 04)". */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel")
+	FText PanelName;
+
+	/** The door of the cabinet swings this far while the panel is broken. It is the component with the tag "Gate". */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel")
+	float GateAngle = -115.f;
+
 	/** The signature moment: finishing this repair changes that room. Leave empty for a normal panel. */
 	UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "ThirdShift|Panel")
 	TObjectPtr<AShiftRoom> ShiftRoomToTrigger;
@@ -96,6 +104,9 @@ private:
 	void StopRepair();
 	void FinishRepair();
 	void UpdateStatusLights();
+
+	/** How the cabinet door hangs when it is shut. */
+	FRotator ShutGate = FRotator::ZeroRotator;
 
 	/** Who is holding E. "Weak" means it empties itself if that actor is destroyed. */
 	TWeakObjectPtr<AActor> Repairer;

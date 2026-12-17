@@ -104,6 +104,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera")
 	float CameraHeight = 70.f;
 
+	/** The camera slides toward the guard's back when something is closer to it than this, in cm. Doorways are narrow. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera", meta = (ClampMin = "0"))
+	float CameraMargin = 10.f;
+
+	/** How far the ammo counter hangs beside the muzzle of the gun, in pixels on a 1080p screen. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera")
+	FVector2D AmmoCounterOffset = FVector2D(35.f, -15.f);
+
 	/** Seconds to move from one shoulder to the other. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera", meta = (ClampMin = "0.01"))
 	float ShoulderSwitchTime = 0.5f;
@@ -293,6 +301,11 @@ private:
 	void UpdateSprintNoise(float DeltaTime);
 	void UpdateCamera(float DeltaTime);
 	void UpdateAmmoWidget();
+
+	/** The largest shoulder offset that fits between the walls here. Side: 1 = right, -1 = left. */
+	float FindShoulderRoom(float Side, float ArmLength) const;
+
+	float ShoulderRoom = 0.f;
 	void AttachWeapons();
 	void SpawnWeapons();
 	void SetHolstered(bool bNewHolstered);

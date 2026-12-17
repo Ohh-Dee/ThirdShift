@@ -20,13 +20,42 @@ edit = unreal.MaterialEditingLibrary
 # Depth of surfaces with a height map, in cm. This is POM (parallax occlusion mapping): for every pixel the material
 # walks along your line of sight until it hits the height map. Bricks then really hide the joint behind them, while
 # the wall stays one flat polygon. It costs more than a normal map, so only these surfaces use it.
-DEPTH = {"WallLower": 2.5, "Block": 2.5, "Brick": 2.5, "Bark": 4.0, "ForestFloor": 6.0, "Asphalt": 2.0}
+DEPTH = {"WallLower": 2.5, "Block": 2.5, "Brick": 2.5, "Asphalt": 2.0}
 
 # How strong the small bumps are, 0 to 1. Clothes and skin would look like knitted rope with the full strength.
 BUMPS = {"Uniform": 0.3, "Trousers": 0.3, "Vest": 0.35, "VestTrim": 0.35, "Glove": 0.3, "Hair": 0.6, "Skin": 0.12, "Lips": 0.1,
          "EyeBall": 0, "EyeWhite": 0.1, "EyeIris": 0, "Teeth": 0.15, "Bone": 0.5, "SuitBlack": 0.35, "SuitGrey": 0.35, "DeadDark": 0.5}
 
 GREY, WHITE = (0.5, 0.5, 0.5), (1, 1, 1)
+
+# Photos of real surfaces, from the Fab packs in the project. Surface: (color, normal, ORM or None, tint, roughness, sizes
+# per 200 cm). An "ORM" picture holds three black and white ones: shadow in the corners (red), roughness (green), metal (blue).
+# The packs are not on GitHub. Without them a surface keeps our own drawn texture from SURFACES.
+OF = "/Game/OvergrownFactoryENV/Textures/Tilable/T_"
+AL = "/Game/Advanced_Auto_Material/Textures/"
+
+
+def of(name):
+    return OF + name + "_BC", OF + name + "_N", OF + name + "_ORM"
+
+
+PHOTO = {
+    "Wall":        (*of("ConcreteGrunge"), (0.95, 1.0, 0.78), 1.0, 0.6),
+    "Concrete":    (*of("ConcreteGrunge"), (0.62, 0.62, 0.60), 1.0, 0.6),
+    "Floor":       (*of("TileGround"), (2.3, 2.5, 2.6), 0.85, 1.0),
+    "Metal":       (*of("PlainMetal"), (0.62, 0.66, 0.64), 1.0, 1.0),
+    "Door":        (*of("PlainMetal"), (0.30, 0.38, 0.37), 1.0, 1.0),
+    "PanelDark":   (*of("PlainMetal"), (0.085, 0.09, 0.095), 1.0, 1.0),
+    "Trim":        (*of("PlainMetal"), (0.12, 0.14, 0.13), 1.0, 1.0),
+    "Rust":        (*of("OldRust"), WHITE, 1.0, 1.0),
+    "RoofSheet":   (*of("FactoryRoof"), (0.45, 0.42, 0.40), 1.0, 1.0),
+    "Bark":        (*of("OakBark"), (0.55, 0.50, 0.45), 1.0, 1.5),
+    "ForestFloor": (AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_diff_4k", AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_nor_dx_4k", None, (0.60, 0.56, 0.48), 0.95, 0.7),
+    "Soil":        (AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_diff_4k", AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_nor_dx_4k", None, (0.60, 0.50, 0.42), 0.95, 1.0),
+    "Rock":        (AL + "Rocks/Jagged_Granite_Cliff_Face/T_Jagged_Granite_Cliff_Face_BaseColor", AL + "Rocks/Jagged_Granite_Cliff_Face/T_Jagged_Granite_Cliff_Face_Normal", None, (0.7, 0.7, 0.7), 0.9, 1.0),
+    "Cardboard":   (OF + "ConcreteGrunge_BC", OF + "cardboard_N", OF + "cardboard_ORM", (0.50, 0.34, 0.20), 1.0, 1.0),
+}
+
 # Surface: (texture, tint, roughness, metallic, grime 0..1, glow color, glow strength)
 SURFACES = {
     "Wall":        ("Paint", (0.50, 0.52, 0.42), 0.75, 0, 0.55, None, 0),
@@ -68,6 +97,10 @@ SURFACES = {
     "Leaves":      ("Fabric", (0.05, 0.075, 0.035), 0.95, 0, 0.40, None, 0),
     "CarPaint":    ("Paint", (0.10, 0.13, 0.17), 0.28, 0.4, 0.60, None, 0),
     "Rubber":      ("Paint", (0.02, 0.02, 0.02), 0.90, 0, 0.40, None, 0),
+    "RoofSheet":   ("Metal", (0.20, 0.19, 0.18), 0.60, 0.3, 0.60, None, 0),
+    "CableBlue":   ("Paint", (0.03, 0.09, 0.30), 0.50, 0, 0.15, None, 0),
+    "CableYellow": ("Paint", (0.55, 0.38, 0.04), 0.50, 0, 0.15, None, 0),
+    "CableGrey":   ("Paint", (0.30, 0.31, 0.32), 0.50, 0, 0.15, None, 0),
     "Void":        ("Paint", (0, 0, 0), 1.0, 0, 0, None, 0),
     "Cardboard":   ("Paint", (0.38, 0.26, 0.15), 0.90, 0, 0.45, None, 0),
     "AmmoGreen":   ("Metal", (0.12, 0.15, 0.07), 0.60, 0.1, 0.45, None, 0),
@@ -193,8 +226,18 @@ def build_master():
     uv = depth_uv(material, node, link, number)
     base_picture = picture("BaseTexture", "T_TS_Paint", sampler.SAMPLERTYPE_COLOR, -1200, -400)
     normal_picture = picture("NormalMap", "T_TS_Paint_N", sampler.SAMPLERTYPE_NORMAL, -350, 600)
+    uv = multiply(uv, number("Tiling", 1.0, -1600, -150), -1400, -400)
     link(uv, base_picture, "UVs")
     link(uv, normal_picture, "UVs")
+    orm = picture("OrmMap", "T_TS_Grime", sampler.SAMPLERTYPE_MASKS, -1200, 600)
+    link(uv, orm, "UVs")
+
+    def from_photo(output, otherwise, x, y):
+        """One part of the ORM picture, or a plain number for surfaces without one."""
+        switch = node(unreal.MaterialExpressionStaticSwitchParameter, x, y, parameter_name="UseOrm", default_value=False)
+        link(orm, switch, "True", output)
+        link(node(unreal.MaterialExpressionConstant, x - 150, y + 100, r=otherwise), switch, "False")
+        return switch
     base = multiply(base_picture, color("Tint", WHITE, -1200, -150), -850, -300)
 
     # The grime picture is stretched over a larger area than the base texture, so the two never repeat together.
@@ -213,7 +256,7 @@ def build_master():
 
     # Dirt is never shiny.
     rough = node(unreal.MaterialExpressionLinearInterpolate, -350, 100, const_b=0.95)
-    link(number("Roughness", 0.7, -600, 80), rough, "A")
+    link(multiply(number("Roughness", 0.7, -850, 400), from_photo("G", 1.0, -850, 550), -600, 80), rough, "A")
     link(amount, rough, "Alpha")
 
     glow = multiply(color("EmissiveColor", WHITE, -600, 300), number("EmissiveStrength", 0.0, -600, 500), -350, 350)
@@ -230,10 +273,13 @@ def build_master():
         (number("Metallic", 0.0, -350, 0), outputs.MP_METALLIC),
         (glow, outputs.MP_EMISSIVE_COLOR),
         (bumps, outputs.MP_NORMAL),
+        (from_photo("R", 1.0, -600, 900), outputs.MP_AMBIENT_OCCLUSION),
     ):
         if not edit.connect_material_property(source, "", target):
             ts.fail("could not connect %s" % target)
     material.set_editor_property("used_with_skeletal_mesh", True)  # Also for characters.
+    material.set_editor_property("used_with_nanite", True)         # And for models with many triangles,
+    material.set_editor_property("used_with_instanced_static_meshes", True)   # and for AScatter.
     edit.recompile_material(material)
     ts.save(material)
     return material
@@ -315,6 +361,17 @@ def build_instance(master, name, settings):
         edit.set_material_instance_texture_parameter_value(instance, "HeightMap", ts.load(TEXTURES + "/T_TS_" + texture + "_H"))
         edit.set_material_instance_scalar_parameter_value(instance, "Depth", DEPTH[name] / 200.0)  # One repeat is 200 cm.
     edit.set_material_instance_static_switch_parameter_value(instance, "UseDepth", name in DEPTH)
+    photo = PHOTO.get(name)
+    found = bool(photo) and all(ts.assets.does_asset_exist(path) for path in photo[:3] if path)
+    if found:
+        color_map, normal_map, orm_map, photo_tint, photo_rough, tiling = photo
+        for parameter, path in (("BaseTexture", color_map), ("NormalMap", normal_map), ("OrmMap", orm_map)):
+            if path:
+                edit.set_material_instance_texture_parameter_value(instance, parameter, ts.load(path))
+        edit.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*photo_tint, 1))
+        edit.set_material_instance_scalar_parameter_value(instance, "Roughness", photo_rough)
+    edit.set_material_instance_scalar_parameter_value(instance, "Tiling", photo[5] if found else 1.0)
+    edit.set_material_instance_static_switch_parameter_value(instance, "UseOrm", bool(found and photo[2]))
     edit.update_material_instance(instance)
     ts.save(instance)
 

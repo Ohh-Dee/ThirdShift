@@ -7,6 +7,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/DamageEvents.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "ShiftEnemyController.h"
@@ -34,9 +35,37 @@ AShiftEnemy::AShiftEnemy()
 
 void AShiftEnemy::BeginPlay()
 {
+	if (Bodies.Num() > 0)
+	{
+		// All bodies use Manny's skeleton, so the animation goes on as if nothing happened.
+		static int32 Next = FMath::Rand(); // "static": all enemies share this one number, and it is kept.
+		if (USkeletalMesh* Body = Bodies[(Next++ & MAX_int32) % Bodies.Num()])
+		{
+			GetMesh()->SetSkeletalMeshAsset(Body);
+		}
+	}
 	Super::BeginPlay();
 	Health = MaxHealth;
 	SetChasing(false);
+
+	// Enemies can squeeze past each other. If they were solid to each other, one that stands still in a doorway
+	// would lock out all the others. Avoidance (see the constructor) still keeps them apart where there is room.
+	for (TActorIterator<AShiftEnemy> It(GetWorld()); It; ++It)
+	{
+		if (*It != this)
+		{
+			GetCapsuleComponent()->IgnoreActorWhenMoving(*It, true);
+			It->GetCapsuleComponent()->IgnoreActorWhenMoving(this, true);
+		}
+	}
+}
+
+void AShiftEnemy::Hurry(float Factor)
+{
+	WalkSpeed *= Factor;
+	ChaseSpeed *= Factor;
+	GetCharacterMovement()->MaxWalkSpeed *= Factor;
+	GetMesh()->GlobalAnimRateScale = Factor;
 }
 
 void AShiftEnemy::SetChasing(bool bChasing)

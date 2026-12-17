@@ -17,6 +17,10 @@ ARepairPanel::ARepairPanel()
 void ARepairPanel::BeginPlay()
 {
 	Super::BeginPlay();
+	if (const USceneComponent* Gate = FindComponentByTag<USceneComponent>(TEXT("Gate")))
+	{
+		ShutGate = Gate->GetRelativeRotation();
+	}
 	UpdateStatusLights();
 }
 
@@ -115,4 +119,8 @@ void ARepairPanel::UpdateStatusLights()
 	}
 	// The lamp in the model itself, so it glows in the same color as its light.
 	SurfaceGlow::Set(this, TEXT("LightStatus"), 3.f, bIsBroken ? &BrokenColor : &WorkingColor);
+	if (USceneComponent* Gate = FindComponentByTag<USceneComponent>(TEXT("Gate")))
+	{
+		Gate->SetRelativeRotation(ShutGate + FRotator(0.f, bIsBroken ? GateAngle : 0.f, 0.f));
+	}
 }

@@ -122,5 +122,5 @@ def add_box(bp, name, center, size, **properties):
                          static_mesh=load(CUBE), **properties)
 
 
-def add_mesh(bp, name, mesh, location=(0, 0, 0), yaw=0, roll=0, **properties):
-    return add_component(bp, unreal.StaticMeshComponent, name, location, (roll, 0, yaw), static_mesh=load(mesh), **properties)
+def add_mesh(bp, name, mesh, location=(0, 0, 0), yaw=0, roll=0, size=1.0, **properties):
+    return add_component(bp, unreal.StaticMeshComponent, name, location, (roll, 0, yaw), (size, size, size), static_mesh=load(mesh), **properties)

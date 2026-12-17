@@ -78,6 +78,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Spawner")
 	int32 GetAliveCount() const;
 
+	/** The living enemies from this spawner. */
+	TArray<AShiftEnemy*> GetAliveEnemies() const;
+
 protected:
 	virtual void BeginPlay() override;
 

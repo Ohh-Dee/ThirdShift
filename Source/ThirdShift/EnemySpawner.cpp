@@ -88,14 +88,22 @@ void AEnemySpawner::RemoveEnemies()
 	Spawned.Reset();
 }
 
-int32 AEnemySpawner::GetAliveCount() const
+TArray<AShiftEnemy*> AEnemySpawner::GetAliveEnemies() const
 {
-	int32 Count = 0;
+	TArray<AShiftEnemy*> Alive;
 	for (const TWeakObjectPtr<AShiftEnemy>& Enemy : Spawned)
 	{
-		Count += Enemy.IsValid() && !Enemy->IsDead() ? 1 : 0;
+		if (Enemy.IsValid() && !Enemy->IsDead())
+		{
+			Alive.Add(Enemy.Get());
+		}
 	}
-	return Count;
+	return Alive;
+}
+
+int32 AEnemySpawner::GetAliveCount() const
+{
+	return GetAliveEnemies().Num();
 }
 
 bool AEnemySpawner::IsPlayerTooClose() const

@@ -15,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LostPlace.h"
 #include "SafeDoor.h"
+#include "SecurityDesk.h"
 #include "GameFramework/Character.h"
 #include "ShiftEnemy.h"
 #include "Supervisor.h"
@@ -24,7 +25,10 @@
 #include "Engine/DamageEvents.h"
 #include "EngineUtils.h"
 #include "Tests/AutomationCommon.h"
+#include "ShaderCompiler.h"
 #include "UnrealClient.h"
+
+extern ENGINE_API float GAverageMS; // The engine keeps it, but lists it in no header.
 
 // Not a real test: it takes pictures of a level. Use it through Tools/screenshot.sh.
 // It only runs in the game itself (ClientContext), so the normal test run skips it.
@@ -148,7 +152,7 @@ bool FScreenshotTool::RunTest(const FString&)
 					{
 						Controller->GetPawn()->SetActorLocation(FVector(2000, 540, 92));
 						Controller->SetControlRotation(FRotator(0, -90, 0));
-						It->Enter(Cast<AGuardCharacter>(Controller->GetPawn()), FTransform(FRotator(0, 90, 0), FVector(2000, 410, 140)), 0);
+						It->Enter(Cast<AGuardCharacter>(Controller->GetPawn()), FTransform(FRotator(0, 90, 0), FVector(2000, 410, 140)), 0, TActorIterator<AShiftRoom>(World)->Variants[0]);
 						break;
 					}
 				}
@@ -189,6 +193,19 @@ bool FScreenshotTool::RunTest(const FString&)
 				Controller->SetControlRotation(FRotator(FCString::Atof(*Pitch), FCString::Atof(*Yaw), 0.f));
 				return true;
 			}
+			if (View == TEXT("break"))
+			{
+				AShiftManager::GetShiftManager(World)->BreakRandomPanel();
+				return true;
+			}
+			if (View == TEXT("desk"))
+			{
+				for (TActorIterator<ASecurityDesk> It(World); It; ++It)
+				{
+					ISecurityInteractable::Execute_Interact(*It, Controller->GetPawn());
+				}
+				return true;
+			}
 			if (View == TEXT("blackout"))
 			{
 				AShiftManager::GetShiftManager(World)->Power = 0.f;
@@ -207,9 +224,22 @@ bool FScreenshotTool::RunTest(const FString&)
 			}
 			return true;
 		}));
+		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.5f));
+		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([]()
+		{
+#if WITH_EDITOR
+			// New materials are grey checkers until their shaders are ready.
+			if (GShaderCompilingManager)
+			{
+				GShaderCompilingManager->FinishAllCompilation();
+			}
+#endif
+			return true;
+		}));
 		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.f)); // Lumen's light needs a moment to settle.
 		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([i]()
 		{
+			UE_LOG(LogTemp, Display, TEXT("SPEED shot%d: %.1f ms per frame"), i, GAverageMS);
 			FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("NightShots/shot%d.png"), i), true, false);
 			return true;
 		}));

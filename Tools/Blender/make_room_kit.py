@@ -49,6 +49,23 @@ def wall_door():
     m.export()
 
 
+def wall_window():
+    """200 wide, with a window of 160 x 120. The glass stops bullets and zombies, but not the view."""
+    m = Model("SM_WallWindow_200")
+    half, low, high = 80, 100, 220
+    for side in (-1, 1):
+        wall_part(m, min(side * half, side * 100), max(side * half, side * 100), 0, HEIGHT)
+        m.box((0, side * (half - 2), (low + high) / 2), (THICK + 5, 5, high - low), "Metal", bevel=0.6)
+    wall_part(m, -half, half, 0, low)
+    wall_part(m, -half, half, high, HEIGHT)
+    for z in (low + 1, high - 1):
+        m.box((0, 0, z), (THICK + (9 if z < 150 else 5), half * 2 + 10, 5), "Metal", bevel=0.6)
+    m.box((0, 0, (low + high) / 2), (5, 4, high - low), "Metal")
+    m.box((0, 0, (low + high) / 2), (1, half * 2 - 6, high - low - 6), "WindowGlass")
+    m.collide((0, 0, HEIGHT / 2), (THICK, 200, HEIGHT))
+    m.export()
+
+
 def door():
     m = Model("SM_Door")
     m.box((0, 0, 104), (5, 94, 206), "Door", bevel=0.6)
@@ -119,6 +136,7 @@ start()
 for size in (100, 200, 400):
     wall(size)
 wall_door()
+wall_window()
 door()
 door_blocker()
 floor()

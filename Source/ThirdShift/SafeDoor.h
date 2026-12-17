@@ -62,6 +62,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Door")
 	bool IsShut() const { return Shut >= 1.f; }
 
+	/** Is this character standing in the opening of any safe door? */
+	static bool IsInAnyDoorway(const AActor* Actor);
+
 	// ISecurityInteractable
 	virtual void Interact_Implementation(AActor* Interactor) override;
 	virtual void StopInteract_Implementation(AActor* Interactor) override {}

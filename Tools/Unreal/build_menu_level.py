@@ -4,6 +4,7 @@ It also tells both game modes about each other's level. Run build_blueprints.py 
 Safe to re-run.
 """
 import os
+import random
 import sys
 
 import unreal
@@ -16,10 +17,12 @@ from ts_level import BLUEPRINTS, MAPS, darkness, finish, open_level, piece, plac
 NAME = "L_Night_MainMenu"
 
 open_level(NAME)
+rng = random.Random(3)
 for x in (100, 300, 500):
     for y in (-300, -100, 100, 300):
         piece("Floor_%d_%d" % (x, y), "SM_Floor_200", (x, y, 0), folder="Floor")
-        piece("Ceiling_%d_%d" % (x, y), "SM_Ceiling_200", (x, y, kit.HEIGHT), folder="Ceiling")
+        mesh, spot, yaw = kit.ceiling(x, y, rng)
+        piece("Ceiling_%d_%d" % (x, y), mesh, (*spot, kit.HEIGHT), yaw, "Ceiling")
 count = 0
 for line in ((0, -400, 0, 400, [200]), (0, -400, 600, -400), (0, 400, 600, 400), (600, -400, 600, 400)):
     for mesh, spot, yaw in kit.wall(*line):

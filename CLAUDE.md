@@ -9,6 +9,10 @@ Combat template (`Content/Variant_Combat/`). It stays in the project until nothi
 Oscar deletes it at the end. The work queue is BACKLOG.md.
 
 ## Hard rules
+- Fab packs: Oscar allowed the five that are in the project since 2026-12-17 (`Content/OvergrownFactoryENV`, `BUILDINGS`,
+  `AdvancedGlassPack`, `GV_FreeShrubsPack`, `Advanced_Auto_Material`). Like the pistol `M1911` (licence unknown) they are git-ignored, because the GitHub repo is
+  public and their licence forbids sharing the files. Point to them from levels, Blueprints and materials. Never commit
+  them, never copy or duplicate them into `Content/ThirdShift/`, and never change them.
 - The Fab "Resident Horror V1" template is not used in this game. Never add it or reference it.
 - "The template" in these notes means Epic's `Content/Variant_Combat/`. Never modify it, and do not
   reference its assets from new C++ or new assets. Build replacements instead.
@@ -90,10 +94,10 @@ Pipeline: script → source file in `SourceArt/` → import script → `Content/
   emissive) built with Python `MaterialEditingLibrary`, then material instances per surface.
 - Names: `SM_`, `SK_`, `M_`, `MI_`, `T_`, `SFX_`, `BP_`, `WBP_`, `L_`. Folders under
   `Content/ThirdShift/Generated/{Meshes,Materials,Textures,Audio}`.
-- Look: low-poly, dim 1990s office/security building at night, fluorescent green-white light,
-  red emergency light for the "follow the red light" rule. Readable silhouettes over detail.
+- Look (changed 2026-12-17): realistic, like a modern game, no low-poly. A dim 1990s office/security building at night, fluorescent green-white light,
+  red emergency light for the "follow the red light" rule. Keep things readable in the dark.
 - Third-party art: only from `SourceArt/ThirdParty/<name>/`, which Oscar fills with CC0 or CC-BY
-  files plus a LICENSE.txt. Add every CC-BY asset to CREDITS.md. Nothing from Fab, nothing from Mixamo.
+  files plus a LICENSE.txt. Add every CC-BY asset to CREDITS.md. From Fab only the packs named under "Hard rules". Nothing from Mixamo.
 - You cannot make good character animation. For characters use Epic's Third Person content pack
   (Manny and its animations) that Oscar adds to the project. Animation Blueprint graphs are
   Oscar's job: give him C++ `UAnimInstance` variables and the steps in NIGHT-LOG.md.
@@ -102,22 +106,28 @@ Pipeline: script → source file in `SourceArt/` → import script → `Content/
 1. Sit at the security desk, flip through cameras (A/D), E to leave.
 2. Power drains over the shift; cameras and broken panels drain faster.
 3. Panels break on a timer; walk there (zombies/mannequins on the way), hold E 3 s to repair.
-4. Signature moment: finishing a repair in the Shift room swaps the room to another variant
-   while the player faces the panel. The door they came through becomes wall, and a new door
-   with a red light appears elsewhere. Rule: follow the red light. There is always a way back.
+4. Signature moment: after the repair in the Shift room the player stands in the same room, but behind the door is another
+   world (forest, endless office, factory). Run from the mobs and the mini boss and find the red EXIT door. It leads back
+   to the hub, and by then the Shift room has changed to another variant. There is always a way back.
 5. Survive until 6 AM to win. Power out = blackout (no cameras, lights off, zombies roam,
    Supervisor spawns) but you can still win. Lose only on death.
 Noise rules: gunfire and sprinting alert nearby enemies (they walk toward the sound). Gunfire does
 NOT alert the Supervisor. Camera: third-person, over the shoulder when aiming (like the old guard).
 
-## The game since 2026-12-17 (details: 5.1 to 5.10 in NIGHT-LOG.md)
+## The game since 2026-12-17 (details: 5.1 to 6.6 in NIGHT-LOG.md)
 - The player is `BP_NightGuard` (C++ `AGuardCharacter`). Its `ABP_NightGuard` is a copy of Oscar's `ABP_Guard`, made by
   `Tools/build_guard_anim.sh`. Keys: Q shoulder, F flashlight.
-- `UBodyPartsComponent` hangs stiff models on bones (uniform, eye, skull, mannequin). Model them on Manny's standard pose.
+- People are real skinned bodies on Manny's skeleton: `make_people.py` (MakeHuman, CC0) → `make_patches.py` → `import_people.py`.
+  The player is called Jimbo. `AShiftEnemy::Bodies` is the list of zombie bodies.
+- `UBodyPartsComponent` hangs stiff models on bones (eye, skull, mannequin). Model them on Manny's standard pose.
 - Safe room = security office: two `ASafeDoor` (0.1 power per second each), `ASafeRoom` calms all enemies after 5 s.
 - `USuspicionComponent` on the shift manager: eye-carriers fill it, full = demi-boss, the safe room sends it away.
 - `AMannequin` only moves while the player does not look at it.
-- Lost places (`ALostPlace`): repairing the shift room's panel leads there half of the time. `Tools/Unreal/lost_places.py`.
+- Lost places (`ALostPlace`): repairing the shift room's panel always leads there (`LostChance` 1). A copy of the room comes
+  along, so only the world behind its door is different: forest, endless office, factory. Zombies hurry, and the demi-boss comes
+  after 20 s. `Tools/Unreal/lost_places.py`. `AScatter` draws many copies; the materials of `BUILDINGS` do not work with it.
+- Surfaces with a photo from a pack: `PHOTO` in `build_materials.py`. Without the packs they fall back to our own textures.
+- Sensors (`PawnSensor.h`) only overlap pawns. The preset OverlapOnlyPawn blocks sight and bullets, so do not use it.
 - POM: surfaces in `DEPTH` in `build_materials.py`.
 
 ## Existing Blueprints (what to port, and how they work)

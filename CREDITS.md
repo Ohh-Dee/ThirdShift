@@ -9,7 +9,12 @@ Modified for Third Shift: rescaled, joined with its ammo rack, rigged with
 pump and trigger bones, animated, and textures converted (normal maps
 adjusted, roughness made from the specular maps).
 
+## Fab packs (bought or claimed by Oscar; not on GitHub, only used in the game)
+Overgrown Factory Environment, Modular Office VOL11, Drop Ceilings VOL7, Free Shrubs Pack, Advanced Landscape Auto
+Material, Advanced Glass Pack.
+
 ## CC0 models (no credit needed, named here to say thanks)
+- People: MakeHuman and its community (https://static.makehumancommunity.org/), CC0. Details: SourceArt/ThirdParty/MakeHuman/.
 - "Muzzle Flashes" by flokkievids, from BlendSwap (blend 19074), CC0.
 - The eye ("3D EYE.blend") and the skull ("Human skull male.blend"): CC0 according to Oscar. Their downloads had no
   licence file. TODO Oscar: add the pages they came from here and in SourceArt/ThirdParty/.

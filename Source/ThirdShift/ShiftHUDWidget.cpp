@@ -2,6 +2,7 @@
 
 #include "ShiftHUDWidget.h"
 #include "Components/ProgressBar.h"
+#include "RepairPanel.h"
 #include "ShiftManager.h"
 #include "SuspicionComponent.h"
 #include "WidgetLayout.h"
@@ -27,6 +28,9 @@ TSharedRef<SWidget> UShiftHUDWidget::RebuildWidget()
 		UCanvasPanelSlot* SuspicionSlot = WidgetLayout::Place(Canvas, SuspicionBar, FVector2D(0, 0), FVector2D(32, 122));
 		SuspicionSlot->SetAutoSize(false);
 		SuspicionSlot->SetSize(FVector2D(260, 14));
+
+		AlertText = WidgetLayout::AddText(WidgetTree, Canvas, TEXT("AlertText"), FVector2D(0.5, 0), FVector2D(0, 24), 22, FLinearColor(1.f, 0.12f, 0.05f));
+		AlertText->SetJustification(ETextJustify::Center);
 	}
 	return Super::RebuildWidget();
 }
@@ -49,6 +53,36 @@ void UShiftHUDWidget::NativeConstruct()
 		HandleSuspicionChanged(Suspicion->Suspicion, Suspicion->MaxSuspicion);
 		HandleDemiBossChanged(Suspicion->DemiBoss != nullptr);
 	}
+}
+
+void UShiftHUDWidget::NativeTick(const FGeometry& MyGeometry, float DeltaTime)
+{
+	Super::NativeTick(MyGeometry, DeltaTime);
+
+	const AShiftManager* Manager = AShiftManager::GetShiftManager(this);
+	if (!AlertText || !Manager)
+	{
+		return;
+	}
+	FString Places;
+	int32 Broken = 0;
+	for (const ARepairPanel* Panel : Manager->RepairPanels)
+	{
+		if (IsValid(Panel) && Panel->bIsBroken)
+		{
+			++Broken;
+			Places += TEXT("\n") + (Panel->PanelName.IsEmpty() ? Panel->GetName() : Panel->PanelName.ToString());
+		}
+	}
+	AlertAge = Broken > ShownBreakers ? 0.f : AlertAge + DeltaTime;
+	if (Places != ShownPlaces)
+	{
+		ShownBreakers = Broken;
+		ShownPlaces = Places;
+		AlertText->SetText(Broken == 0 ? FText::GetEmpty() : FText::Format(NSLOCTEXT("ShiftHUD", "Breakers", "BREAKER DOWN - REPAIR{0}"), FText::FromString(Places)));
+	}
+	// Blink for the first seconds, to catch the eye. After that it stays, a little dimmer.
+	AlertText->SetRenderOpacity(AlertAge < 5.f ? (FMath::Frac(AlertAge * 2.f) < 0.6f ? 1.f : 0.15f) : 0.75f);
 }
 
 void UShiftHUDWidget::NativeDestruct()

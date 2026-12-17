@@ -14,6 +14,7 @@
 #include "GuardCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LostPlace.h"
+#include "RoomVariant.h"
 #include "SafeDoor.h"
 #include "SafeRoom.h"
 #include "ShiftEnemyController.h"
@@ -148,19 +149,29 @@ bool FLostPlaceTest::RunTest(const FString&)
 	Place->ExitDoor = Exit;
 	Place->ExitSpots = { Spot };
 	Place->ReturnPoint = Back;
+	Place->Spawners = { Back };
+	Place->BossClass = ASupervisor::StaticClass();
+	Place->BossDelay = 1.f;
+	ARoomVariant* Room = World.Spawn<ARoomVariant>(FVector(390, 0, 0));
 	World.BeginPlay();
 
 	// The guard stands 150 cm in front of a panel that looks along +X.
 	AGuardCharacter* Guard = SpawnPlayer(World, FVector(150, 20, 90));
-	Place->Enter(Guard, FTransform(FVector(0, 0, 140)), 7);
+	Place->Enter(Guard, FTransform(FVector(0, 0, 140)), 7, Room);
+	TestNotNull(TEXT("The room came along"), Place->RoomCopy.Get());
 	TestTrue(TEXT("Same spot in front of the other panel"), Guard->GetActorLocation().Equals(FVector(20000 - 150, -20, 90), 1.f));
 	TestTrue(TEXT("The exit moved to its spot"), Exit->GetActorLocation().Equals(Spot->GetActorLocation(), 1.f));
 	World.Advance(0.2f);
 	TestTrue(TEXT("Still lost"), Place->Visitor == Guard);
+	TestNull(TEXT("No boss yet"), Place->Boss.Get());
+	World.Advance(1.2f);
+	TestNotNull(TEXT("Now he comes"), Place->Boss.Get());
 
 	Guard->SetActorLocation(Exit->GetActorLocation() + FVector(0, 0, 90));
 	World.Advance(0.2f);
 	TestNull(TEXT("Through the door, and out"), Place->Visitor.Get());
+	TestNull(TEXT("The boss stays behind"), Place->Boss.Get());
+	TestNull(TEXT("So does the copy of the room"), Place->RoomCopy.Get());
 	TestTrue(TEXT("Back in the building"), Guard->GetActorLocation().Equals(Back->GetActorLocation(), 5.f));
 	return true;
 }

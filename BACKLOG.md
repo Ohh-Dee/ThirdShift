@@ -76,6 +76,14 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 5.9 Security guard model for the player.
 - [x] 5.10 Use Oscar's other CC0 files: the eye (eye-carriers), the skull (demi-boss) and the muzzle flashes.
 
+## Phase 6 — Oscar's feedback after playing (2026-12-17)
+- [x] 6.1 Enemies can enter the security office, and no bump when you walk through its doors.
+- [x] 6.2 Realistic people instead of low-poly ones. The guard is called Jimbo.
+- [x] 6.3 Alert on the screen: which breaker is down and on which camera, while walking and on the cameras.
+- [x] 6.4 Ammo counter right next to the gun.
+- [x] 6.5 The imported Fab packs in the building and the lost places. Detailed servers and breaker boxes.
+- [x] 6.6 The switch happens in the same room: only the world behind the door is different. Chased by mobs and the mini boss.
+
 ## Later (do not start overnight unless everything above is done)
 - Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny).
 - [x] Supervisor boss (first version).

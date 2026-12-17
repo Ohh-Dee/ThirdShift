@@ -37,12 +37,21 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> SuspicionText;
 
+	/** Which breakers are down. On screen while walking and while watching the cameras. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> AlertText;
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float DeltaTime) override;
 
 private:
+	int32 ShownBreakers = 0;
+	FString ShownPlaces;
+	float AlertAge = 0.f; // Seconds since the last breaker went down.
+
 	UFUNCTION()
 	void HandlePowerChanged(float Power, float MaxPower);
 

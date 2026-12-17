@@ -13,6 +13,7 @@ While the player repairs the panel they look at the south wall, so they cannot s
 Keep the floor in front of the panel empty in every version.
 """
 import os
+import random
 import sys
 
 import unreal
@@ -32,17 +33,31 @@ class Room:
         self.name, self.way_out, self.count, self.swap = name, way_out, 0, swap or {}
         self.bp, _ = ts.blueprint("BP_NightVariant_" + name, unreal.RoomVariant)
         ts.clear_components(self.bp)
+        rng = random.Random(name)
 
         for x in (-300, -100, 100, 300):
             for y in (-300, -100, 100, 300):
-                self.add("SM_Floor_200", (x, y, 0), swap=self.swap)
-                self.add("SM_Ceiling_200", (x, y, kit.HEIGHT), swap=self.swap)
+                if self.swap.get("Floor") == "Ceiling":
+                    mesh, spot, yaw = kit.ceiling(x, y, rng, upside_down=True)
+                    self.add(mesh, (*spot, 0), yaw, roll=180)
+                else:
+                    self.add("SM_Floor_200", (x, y, 0), swap=self.swap)
+                if "Ceiling" in self.swap:
+                    self.add("SM_Ceiling_200", (x, y, kit.HEIGHT), swap=self.swap)
+                else:
+                    mesh, spot, yaw = kit.ceiling(x, y, rng)
+                    self.add(mesh, (*spot, kit.HEIGHT), yaw)
         north = {NORTH_LEFT: [-200], NORTH_RIGHT: [200]}.get(way_out, [])
         walls = kit.wall(-400, -400, 400, -400) + kit.wall(-400, 400, 400, 400, doors=north) \
             + kit.wall(-400, -400, -400, 400, doors=[0] if way_out == WEST else []) \
             + kit.wall(400, -400, 400, 400, doors=[0] if way_out == EAST else [])
         for mesh, spot, yaw in walls:
             self.add(mesh, spot, yaw, swap=self.swap)
+
+        # A lid. In a lost place this room stands on its own, and light would shine out between the ceiling tiles.
+        ts.add_box(self.bp, "Lid", (0, 0, kit.HEIGHT + 14), (822, 822, 8), override_materials=[ts.load(ts.GENERATED + "/Materials/MI_TS_Concrete")])
+        for i, (x, y, sx, sy) in enumerate(((406, 0, 10, 822), (-406, 0, 10, 822), (0, 406, 822, 10), (0, -406, 822, 10))):
+            ts.add_box(self.bp, "LidEdge_%d" % i, (x, y, kit.HEIGHT + 7), (sx, sy, 16), override_materials=[ts.load(ts.GENERATED + "/Materials/MI_TS_Concrete")])
 
         x, y, yaw = self.door()
         self.actor("BP_NightExitSign", (x * 0.975, y * 0.975 if yaw == -90 else y, 240), yaw=yaw)
@@ -55,13 +70,14 @@ class Room:
 
     def add(self, mesh, spot, yaw=0, roll=0, swap=None, **properties):
         self.count += 1
-        asset = ts.load(kit.MESHES + mesh)
+        path = mesh if mesh.startswith("/") else kit.MESHES + mesh
+        asset = ts.load(path)
         if swap:
             slots = [str(m.get_editor_property("material_slot_name")) for m in asset.get_editor_property("static_materials")]
             if set(slots) & set(swap):
                 properties["override_materials"] = [
                     ts.load(ts.GENERATED + "/Materials/MI_TS_" + swap[s]) if s in swap else None for s in slots]
-        ts.add_mesh(self.bp, "%s_%d" % (mesh[3:], self.count), kit.MESHES + mesh, spot, yaw, roll, **properties)
+        ts.add_mesh(self.bp, "%s_%d" % (mesh.split("/")[-1][3:], self.count), path, spot, yaw, roll, **properties)
 
     def actor(self, blueprint, spot, yaw=0, roll=0):
         """Put a whole other Blueprint in the room, such as a lamp."""

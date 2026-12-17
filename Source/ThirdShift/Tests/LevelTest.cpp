@@ -6,7 +6,7 @@
 
 #include "Engine/DamageEvents.h"
 #include "EngineUtils.h"
-#include "BodyPartsComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "GuardCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "NavMesh/RecastNavMesh.h"
@@ -84,7 +84,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 
 		TestEqual(TEXT("Three lost places"), Room->LostPlaces.Num(), 3);
 		Room->LostChance = 0.f; // Not yet. They get their own test below.
-		TestTrue(TEXT("The guard wears the uniform"), Guard->BodyParts->Pieces.Num() > 10);
+		TestEqual(TEXT("The guard is Jimbo"), GetNameSafe(Guard->GetMesh()->GetSkeletalMeshAsset()), FString(TEXT("SKM_Jimbo")));
 		TestTrue(TEXT("From the office to the hub"), CanWalk(World, Guard->GetActorLocation(), Hub));
 		TestTrue(TEXT("To the archive"), CanWalk(World, Hub, FVector(-300, 800, 0)));
 		TestTrue(TEXT("To the break room"), CanWalk(World, Hub, FVector(400, -150, 0)));
@@ -155,10 +155,10 @@ bool FSystemsLevelTest::RunTest(const FString&)
 			const AShiftRoom* Room = FindFirst<AShiftRoom>(World);
 			AGuardCharacter* Guard = Cast<AGuardCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 			Guard->TeleportTo(AtShiftPanel + FVector(0, 40, 92), FRotator(0, -90, 0), false, true);
-			Room->LostPlaces[Number]->Enter(Guard, FTransform(FRotator(0, 90, 0), FVector(2000, 410, 140)), Number);
+			Room->LostPlaces[Number]->Enter(Guard, FTransform(FRotator(0, 90, 0), FVector(2000, 410, 140)), Number, Room->Variants[Number]);
 			return true;
 		}));
-		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(1.f));
+		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.f)); // The copied room changes the NavMesh.
 		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Number]()
 		{
 			UWorld* World = AutomationCommon::GetAnyGameWorld();
@@ -166,6 +166,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 			AGuardCharacter* Guard = Cast<AGuardCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 			const FString Name = Place->GetName();
 			TestTrue(Name + TEXT(": the guard stands in front of the panel"), Place->Visitor == Guard && FVector::Dist(Guard->GetActorLocation(), Place->GetActorLocation()) < 200.f);
+			TestNotNull(Name + TEXT(": the room came along"), Place->RoomCopy.Get());
 			for (const AActor* Spot : Place->ExitSpots)
 			{
 				const FVector InFront = Spot->GetActorLocation() + Spot->GetActorForwardVector() * 110.f;

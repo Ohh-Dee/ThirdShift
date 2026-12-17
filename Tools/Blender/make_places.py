@@ -70,19 +70,6 @@ def shelf():
     m.export()
 
 
-def server_rack():
-    rng = random.Random(8)
-    m = Model("SM_ServerRack")
-    m.box((-2, 0, 105), (86, 60, 210), "Plastic", bevel=1)
-    for i in range(14):
-        z = 18 + i * 13.4
-        m.box((41.5, 0, z), (2, 52, 11.5), "PanelDark", bevel=0.5)
-        for k in range(rng.randint(2, 6)):
-            m.box((42.8, -20 + k * 4, z + 2), (0.8, 1.6, 1.6), "LightGreen" if rng.random() < 0.8 else "LightRed")
-    m.collide((-2, 0, 105), (86, 60, 210))
-    m.export()
-
-
 def table():
     m = Model("SM_MeetingTable")                              # 320 long along Y.
     m.box((0, 0, 73), (120, 320, 5), "Laminate", bevel=1.5)
@@ -241,7 +228,7 @@ def garage_things():
 
 
 start()
-for make in (safe_door, ammo_box, shelf, server_rack, table, vending, note, forest_things, exit_door, garage_things):
+for make in (safe_door, ammo_box, shelf, table, vending, note, forest_things, exit_door, garage_things):
     make()
 tall_tree("SM_ForestTree_A", 21, 1300, 26)
 tall_tree("SM_ForestTree_B", 34, 1500, 34)

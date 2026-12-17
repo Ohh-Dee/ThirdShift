@@ -20,12 +20,19 @@ def sound(name):
     return ts.load(ts.GENERATED + "/Audio/SFX_" + name)
 
 
-def manny(character, animation=UNARMED):
-    """Give a character Manny's body and an Animation Blueprint (Epic's basic walk by default)."""
+PEOPLE = ts.GENERATED + "/People/SKM_"      # Made by import_people.py, all on Manny's skeleton.
+
+
+FACTORY = "/Game/OvergrownFactoryENV/Meshes/"           # Fab pack, not on GitHub. We only point to it.
+
+
+def manny(character, animation=UNARMED, body=None):
+    """Give a character a body (one of our people, or Manny) and an Animation Blueprint (Epic's basic walk by default)."""
     mesh = character.get_editor_property("mesh")
     ts.set_all(
         mesh,
-        skeletal_mesh_asset=ts.load(MANNY),
+        skeletal_mesh_asset=ts.load(PEOPLE + body if body else MANNY),
+        override_materials=[],
         anim_class=ts.load(animation).generated_class(),
         relative_location=unreal.Vector(0, 0, -90),       # The capsule's center is 90 cm above the feet.
         relative_rotation=unreal.Rotator(roll=0, pitch=0, yaw=-90),  # Manny's mesh faces sideways.
@@ -83,19 +90,10 @@ def dress(character, parts, hidden=("head",), hide_body=False):
     ts.set_all(character.get_editor_property("body_parts"), parts=made, hidden_bones=list(hidden), hide_body=hide_body)
 
 
-def guard_parts():
-    parts = {"SM_Guard_Head": "neck_02", "SM_Guard_Chest": "spine_04", "SM_Guard_Belly": "spine_02", "SM_Guard_Hips": "pelvis"}
-    for side in "LR":
-        for name, bone in (("UpperArm", "upperarm"), ("ForeArm", "lowerarm"), ("Thigh", "thigh"), ("Shin", "calf"), ("Foot", "foot"), ("Toe", "ball")):
-            parts["SM_Guard_%s_%s" % (name, side)] = "%s_%s" % (bone, side.lower())
-    return parts
-
-
 def guard(weapon_classes):
     bp, cdo = ts.blueprint("BP_NightGuard", unreal.GuardCharacter)
-    dress(cdo, guard_parts())
-    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("Glove", "Glove"))
-    manny(cdo, ts.GENERATED + "/Animation/ABP_NightGuard")  # Run build_guard_anim.py first.
+    dress(cdo, {}, hidden=())
+    manny(cdo, ts.GENERATED + "/Animation/ABP_NightGuard", "Jimbo")  # Run build_guard_anim.py first.
     cdo.get_editor_property("ammo_widget").set_editor_property("widget_class", ts.load("/Game/ThirdShift/UI/WBP_AmmoHUD").generated_class())
     ts.set_all(
         cdo,
@@ -128,23 +126,21 @@ def surfaces(*names):
 
 
 def enemy():
-    """Oscar's zombie: the animation and numbers of BP_Zombie. Grey and dirty, so nobody mistakes it for the guard.
+    """Oscar's zombie: the animation and numbers of BP_Zombie. Three different people, picked at random.
 
     ABP_Zombie plays animations from Content/Mixamo, which is not on GitHub. Without that folder the zombie slides.
     """
     bp, cdo = ts.blueprint("BP_NightEnemy", unreal.ShiftEnemy)
-    manny(cdo, "/Game/ThirdShift/Animation/ABP_Zombie")
-    ts.set_all(cdo, max_health=5.0, walk_speed=75.0, chase_speed=75.0)
-    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("DeadSkin", "DeadDark"))
+    manny(cdo, "/Game/ThirdShift/Animation/ABP_Zombie", "ZombieA")
+    ts.set_all(cdo, max_health=5.0, walk_speed=75.0, chase_speed=75.0, bodies=[ts.load(PEOPLE + "Zombie" + letter) for letter in "ABC"])
     cdo.set_editor_property("attack_animations", attacks())
     ts.finish(bp)
 
 
 def supervisor():
-    """Black, and 12% taller: 202 cm. A door is 210."""
+    """An old man in a suit, 12% taller than a person. A door is 210 cm."""
     bp, cdo = ts.blueprint("BP_NightSupervisor", unreal.Supervisor)
-    manny(cdo)
-    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("SuitBlack", "SuitGrey"))
+    manny(cdo, body="Suit")
     cdo.get_editor_property("capsule_component").set_editor_property("relative_scale3d", unreal.Vector(1.12, 1.12, 1.12))
     cdo.set_editor_property("attack_animations", attacks())
     ts.finish(bp)
@@ -154,9 +150,8 @@ def supervisor():
 def eye_carrier():
     """Walks like the zombie, but with Oscar's eye instead of a head."""
     bp, cdo = ts.blueprint("BP_NightEyeCarrier", unreal.EyeCarrier)
-    manny(cdo, "/Game/ThirdShift/Animation/ABP_Zombie")
-    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("SuitGrey", "DeadDark"))
-    dress(cdo, {"SM_EyeHead": "neck_01"})
+    manny(cdo, "/Game/ThirdShift/Animation/ABP_Zombie", "CoatHeadless")
+    dress(cdo, {"SM_EyeHead": "neck_01"}, hidden=())
     ts.finish(bp)
 
 
@@ -176,11 +171,10 @@ def mannequin():
 def demi_boss():
     """Comes when the suspicion is full. A skull on a black body."""
     bp, cdo = ts.blueprint("BP_NightDemiBoss", unreal.Supervisor)
-    manny(cdo)
-    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("DeadDark", "SuitBlack"))
+    manny(cdo, body="SuitHeadless")
     cdo.get_editor_property("capsule_component").set_editor_property("relative_scale3d", unreal.Vector(1.1, 1.1, 1.1))
     cdo.set_editor_property("attack_animations", attacks())
-    dress(cdo, {"SM_SkullHead": "neck_01"})
+    dress(cdo, {"SM_SkullHead": "neck_01"}, hidden=())
     ts.finish(bp)
     return bp.generated_class()
 
@@ -207,26 +201,40 @@ def small_things():
     ts.finish(bp)
 
 
+def breaker_box(bp, **light):
+    """The cabinet with real switches inside, its door (which hangs open while it is broken), and our status lamp on top."""
+    size = 1.25
+    movable = unreal.ComponentMobility.MOVABLE
+    ts.add_mesh(bp, "PanelBody", FACTORY + "Props/SM_ElectricalPanel_01_Box", (9, 0, -51), -90, size=size)
+    gate = ts.add_mesh(bp, "PanelGate", FACTORY + "Props/SM_ElectricalPanel_01_Gate", (9 + 9 * size, -26 * size, -51 + 7.5 * size), -90,
+                       collision="NoCollision", size=size, mobility=movable)
+    gate.set_editor_property("component_tags", ["Gate"])
+    ts.add_mesh(bp, "PanelLamp", MESHES + "SM_PanelLamp", collision="NoCollision")
+    ts.add_component(bp, unreal.PointLightComponent, "StatusLight", (34, 0, 57), intensity=500.0, attenuation_radius=250.0, cast_shadows=False, **light)
+
+
 def lost_places():
     """What every lost place needs: the copy of the panel, and the door back. Both look like the real ones."""
     bp, _ = ts.blueprint("BP_NightPanelCopy", unreal.Actor)
     ts.clear_components(bp)
-    ts.add_mesh(bp, "PanelBody", MESHES + "SM_RepairPanel")
-    ts.add_component(bp, unreal.PointLightComponent, "StatusLight", (32, 0, 33), intensity=500.0, attenuation_radius=250.0,
-                     light_color=unreal.Color(r=89, g=255, b=124), cast_shadows=False)
+    breaker_box(bp, light_color=unreal.Color(r=89, g=255, b=124))
     ts.finish(bp)
 
     bp, _ = ts.blueprint("BP_NightExitDoor", unreal.ExitDoor)
     ts.clear_components(bp)
-    ts.add_mesh(bp, "Frame", MESHES + "SM_ExitDoor", mobility=unreal.ComponentMobility.MOVABLE)
-    ts.add_mesh(bp, "Sign", MESHES + "SM_ExitLight", (12, 0, 246), collision="NoCollision", mobility=unreal.ComponentMobility.MOVABLE)
+    movable = unreal.ComponentMobility.MOVABLE
+    ts.add_mesh(bp, "Frame", FACTORY + "Props/SM_DoorExit_Frame_01", (9, 53.5, 0), collision="NoCollision", mobility=movable)
+    ts.add_mesh(bp, "Leaf", FACTORY + "Props/SM_DoorExit_01", (12, 53, 0), 108, collision="NoCollision", mobility=movable)   # Stands open.
+    dark = ts.load(ts.GENERATED + "/Materials/MI_TS_Void")
+    ts.add_box(bp, "Darkness", (-9, 0, 121), (4, 112, 242), override_materials=[dark], mobility=movable)     # Nothing behind it.
+    ts.add_mesh(bp, "Sign", MESHES + "SM_ExitLight", (12, 0, 266), collision="NoCollision", mobility=unreal.ComponentMobility.MOVABLE)
     # Strong, so the red glow shows the way from far off through the fog.
-    ts.add_component(bp, unreal.PointLightComponent, "RedLight", (70, 0, 250), intensity=14000.0, attenuation_radius=1500.0,
+    ts.add_component(bp, unreal.PointLightComponent, "RedLight", (70, 0, 268), intensity=14000.0, attenuation_radius=1500.0,
                      light_color=unreal.Color(r=255, g=20, b=10), volumetric_scattering_intensity=4.0)
     ts.finish(bp)
 
     bp, cdo = ts.blueprint("BP_NightLostPlace", unreal.LostPlace)
-    cdo.set_editor_property("leave_sound", sound("LeavePlace"))
+    ts.set_all(cdo, leave_sound=sound("LeavePlace"), boss_class=ts.load(ts.GENERATED + "/Blueprints/BP_NightDemiBoss").generated_class(), boss_sound=sound("ItKnows"))
     ts.finish(bp)
 
 
@@ -234,9 +242,7 @@ def panel():
     """Pivot on the wall, 140 cm above the floor. The front looks along +X."""
     bp, cdo = ts.blueprint("BP_NightPanel", unreal.RepairPanel)
     ts.clear_components(bp)
-    ts.add_mesh(bp, "PanelBody", MESHES + "SM_RepairPanel")
-    ts.add_component(bp, unreal.PointLightComponent, "StatusLight", (32, 0, 33),
-                     intensity=500.0, attenuation_radius=250.0, cast_shadows=False)
+    breaker_box(bp)
     ts.set_all(cdo, break_sound=sound("PanelAlarm"), repair_beep=sound("RepairBeep"), repaired_sound=sound("RepairDone"))
     ts.finish(bp)
 
@@ -330,6 +336,7 @@ eye_carrier()
 mannequin()
 safe_door()
 small_things()
+shift_manager()      # Also makes the bosses, which the lost places need.
 lost_places()
 panel()
 camera()
@@ -338,6 +345,5 @@ ceiling_light("BP_NightCeilingLight", False)
 ceiling_light("BP_NightCeilingLight_Broken", True)
 exit_sign()
 emergency_light()
-shift_manager()
 shift_room()
 unreal.log("BLUEPRINTS OK")

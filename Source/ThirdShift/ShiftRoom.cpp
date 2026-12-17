@@ -91,16 +91,16 @@ void AShiftRoom::ShiftToRandom()
 
 void AShiftRoom::ShiftAround(AGuardCharacter* Guard, const FTransform& Panel)
 {
-	// The room always changes, so it is also different when the player comes back from a lost place.
-	ShiftToRandom();
-
 	if (Guard && LostPlaces.Num() > 0 && Stream.FRand() < LostChance)
 	{
 		if (ALostPlace* Place = LostPlaces[Stream.RandRange(0, LostPlaces.Num() - 1)])
 		{
-			Place->Enter(Guard, Panel, Stream.RandRange(0, MAX_int32 - 1));
+			// The lost place gets a copy of the room as it is now, so the player notices nothing yet.
+			Place->Enter(Guard, Panel, Stream.RandRange(0, MAX_int32 - 1), Variants.IsValidIndex(CurrentVariantIndex) ? Variants[CurrentVariantIndex].Get() : nullptr);
 		}
 	}
+	// The real room always changes, so it is also different when the player comes back.
+	ShiftToRandom();
 }
 
 void AShiftRoom::PlayDoorSound()

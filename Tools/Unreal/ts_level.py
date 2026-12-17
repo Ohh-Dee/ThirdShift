@@ -42,7 +42,20 @@ def place(what, label, location=(0, 0, 0), yaw=0, folder=None, **properties):
 
 def piece(label, mesh, location, yaw=0, folder="Walls"):
     actor = place(unreal.StaticMeshActor, label, location, yaw, folder)
-    actor.static_mesh_component.set_static_mesh(ts.load(kit.MESHES + mesh))
+    actor.static_mesh_component.set_static_mesh(ts.load(mesh if mesh.startswith("/") else kit.MESHES + mesh))
+    glass = actor.static_mesh_component.get_material_index("WindowGlass")
+    if glass >= 0:
+        actor.static_mesh_component.set_material(glass, ts.load("/Game/AdvancedGlassPack/Materials/02_Dirty/_Examples/M_Glass_Dirty_03"))
+    return actor
+
+
+def scatter(label, location, groups, folder):
+    """Many copies in one actor. groups: (mesh path, [(x, y, z, yaw, size)], solid, shadow, distance from where it is not drawn)."""
+    actor = place(unreal.Scatter, label, location, folder=folder)
+    for mesh, spots, solid, shadow, cull in groups:
+        places = [unreal.Transform(location=unreal.Vector(x, y, z), rotation=unreal.Rotator(roll=0, pitch=0, yaw=yaw), scale=unreal.Vector(size, size, size))
+                  for x, y, z, yaw, size in spots]
+        actor.add_copies(ts.load(mesh), places, solid, shadow, float(cull))
     return actor
 
 

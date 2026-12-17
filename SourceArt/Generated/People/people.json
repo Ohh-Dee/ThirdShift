@@ -1,0 +1,172 @@
+{
+ "CoatHeadless": {
+  "Cloth_male_casualsuit05": {
+   "aomapTexture": "T_P_male_casualsuit05_ao",
+   "diffuseTexture": "T_P_male_casualsuit05_diffuse",
+   "normalmapTexture": "T_P_male_casualsuit05_normal"
+  },
+  "Cloth_shoes04": {
+   "diffuseTexture": "T_P_shoes04_diffuse",
+   "normalmapTexture": "T_P_shoes04_normal"
+  },
+  "Eyes": {
+   "diffuseTexture": "T_P_brown_eye"
+  },
+  "Skin": {
+   "diffuseTexture": "T_P_middleage_lightskinned_male_diffuse"
+  }
+ },
+ "Jimbo": {
+  "Brows": {
+   "diffuseTexture": "T_P_eyebrow001"
+  },
+  "Cloth_shoes03": {
+   "diffuseTexture": "T_P_shoes03_diffuse"
+  },
+  "Eyes": {
+   "diffuseTexture": "T_P_brown_eye"
+  },
+  "Hair": {
+   "diffuseTexture": "T_P_short02_diffuse"
+  },
+  "Lashes": {
+   "diffuseTexture": "T_P_eyelashes01"
+  },
+  "Shirt": {
+   "aomapTexture": "T_P_male_casualsuit01_ao",
+   "diffuseTexture": "T_P_male_casualsuit01_diffuse",
+   "normalmapTexture": "T_P_male_casualsuit01_normal"
+  },
+  "Skin": {
+   "diffuseTexture": "T_P_middleage_lightskinned_male_diffuse"
+  },
+  "Teeth": {
+   "diffuseTexture": "T_P_teeth"
+  },
+  "Trousers": {
+   "aomapTexture": "T_P_male_casualsuit01_ao",
+   "diffuseTexture": "T_P_male_casualsuit01_diffuse",
+   "normalmapTexture": "T_P_male_casualsuit01_normal"
+  }
+ },
+ "Suit": {
+  "Brows": {
+   "diffuseTexture": "T_P_eyebrow001"
+  },
+  "Cloth_male_elegantsuit01": {
+   "diffuseTexture": "T_P_male_elegantsuit01_diffuse"
+  },
+  "Cloth_shoes03": {
+   "diffuseTexture": "T_P_shoes03_diffuse"
+  },
+  "Eyes": {
+   "diffuseTexture": "T_P_brown_eye"
+  },
+  "Lashes": {
+   "diffuseTexture": "T_P_eyelashes01"
+  },
+  "Skin": {
+   "diffuseTexture": "T_P_old_lightskinned_male_diffuse"
+  },
+  "Teeth": {
+   "diffuseTexture": "T_P_teeth"
+  }
+ },
+ "SuitHeadless": {
+  "Cloth_male_elegantsuit01": {
+   "diffuseTexture": "T_P_male_elegantsuit01_diffuse"
+  },
+  "Cloth_shoes03": {
+   "diffuseTexture": "T_P_shoes03_diffuse"
+  },
+  "Eyes": {
+   "diffuseTexture": "T_P_brown_eye"
+  },
+  "Skin": {
+   "diffuseTexture": "T_P_old_lightskinned_male_diffuse"
+  }
+ },
+ "ZombieA": {
+  "Brows": {
+   "diffuseTexture": "T_P_eyebrow001"
+  },
+  "Cloth_male_casualsuit03": {
+   "aomapTexture": "T_P_male_casualsuit03_ao",
+   "diffuseTexture": "T_P_male_casualsuit03_diffuse",
+   "normalmapTexture": "T_P_male_casualsuit03_normal"
+  },
+  "Cloth_shoes01": {
+   "diffuseTexture": "T_P_shoes01_diffuse",
+   "normalmapTexture": "T_P_shoes01_normal"
+  },
+  "Eyes": {
+   "diffuseTexture": "T_P_brown_eye"
+  },
+  "Hair": {
+   "diffuseTexture": "T_P_short01_diffuse"
+  },
+  "Lashes": {
+   "diffuseTexture": "T_P_eyelashes01"
+  },
+  "Skin": {
+   "diffuseTexture": "T_P_old_lightskinned_male_diffuse"
+  },
+  "Teeth": {
+   "diffuseTexture": "T_P_teeth"
+  }
+ },
+ "ZombieB": {
+  "Brows": {
+   "diffuseTexture": "T_P_eyebrow001"
+  },
+  "Cloth_male_worksuit01": {
+   "aomapTexture": "T_P_male_worksuit01_ao",
+   "diffuseTexture": "T_P_male_worksuit01_diffuse",
+   "normalmapTexture": "T_P_male_worksuit01_normal"
+  },
+  "Cloth_toigo_ankle_boots_male": {
+   "diffuseTexture": "T_P_BootsAnkleM",
+   "normalmapTexture": "T_P_BootsAnkle_norm"
+  },
+  "Eyes": {
+   "diffuseTexture": "T_P_brown_eye"
+  },
+  "Lashes": {
+   "diffuseTexture": "T_P_eyelashes01"
+  },
+  "Skin": {
+   "diffuseTexture": "T_P_middleage_lightskinned_male_diffuse"
+  },
+  "Teeth": {
+   "diffuseTexture": "T_P_teeth"
+  }
+ },
+ "ZombieC": {
+  "Brows": {
+   "diffuseTexture": "T_P_eyebrow001"
+  },
+  "Cloth_male_casualsuit06": {
+   "aomapTexture": "T_P_male_casualsuit06_ao",
+   "diffuseTexture": "T_P_male_casualsuit06_diffuse",
+   "normalmapTexture": "T_P_male_casualsuit06_normal"
+  },
+  "Cloth_shoes05": {
+   "diffuseTexture": "T_P_shoes05_diffuse"
+  },
+  "Eyes": {
+   "diffuseTexture": "T_P_brown_eye"
+  },
+  "Hair": {
+   "diffuseTexture": "T_P_short04_diffuse"
+  },
+  "Lashes": {
+   "diffuseTexture": "T_P_eyelashes01"
+  },
+  "Skin": {
+   "diffuseTexture": "T_P_middleage_darkskinned_male_diffuse"
+  },
+  "Teeth": {
+   "diffuseTexture": "T_P_teeth"
+  }
+ }
+}

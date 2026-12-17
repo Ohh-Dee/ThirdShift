@@ -4,6 +4,7 @@
 #include "Components/BoxComponent.h"
 #include "GuardCharacter.h"
 #include "LostPlace.h"
+#include "PawnSensor.h"
 
 AExitDoor::AExitDoor()
 {
@@ -15,8 +16,7 @@ AExitDoor::AExitDoor()
 	Threshold->SetupAttachment(RootComponent);
 	Threshold->SetBoxExtent(FVector(20.f, 48.f, 100.f));
 	Threshold->SetRelativeLocation(FVector(0.f, 0.f, 105.f));
-	Threshold->SetCollisionProfileName(TEXT("OverlapOnlyPawn"));
-	Threshold->SetCanEverAffectNavigation(false);
+	MakePawnSensor(Threshold);
 	Threshold->OnComponentBeginOverlap.AddDynamic(this, &AExitDoor::HandleOverlap);
 }
 

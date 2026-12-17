@@ -8,6 +8,7 @@
 
 class UAnimSequenceBase;
 class UBodyPartsComponent;
+class USkeletalMesh;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnEnemyDied, AShiftEnemy*, Enemy);
 
@@ -26,6 +27,10 @@ public:
 	/** Uniform, head or other models that hang on the bones. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Body")
 	TObjectPtr<UBodyPartsComponent> BodyParts;
+
+	/** Every new enemy gets the next body of this list, so no two in a row look the same. Empty = always the body of the Mesh component. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Body")
+	TArray<TObjectPtr<USkeletalMesh>> Bodies;
 
 	// --- Movement ---
 
@@ -94,6 +99,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Movement")
 	virtual void SetChasing(bool bChasing);
+
+	/** Walk this many times faster, with the steps of the animation to match. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Movement")
+	void Hurry(float Factor);
 
 	virtual float TakeDamage(float Damage, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 

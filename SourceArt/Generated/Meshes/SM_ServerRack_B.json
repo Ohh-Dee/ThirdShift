@@ -1,0 +1,28 @@
+{
+ "min": [
+  -45.0,
+  -29.999998092651367,
+  -0.10000001639127731
+ ],
+ "max": [
+  42.279998779296875,
+  29.999998092651367,
+  210.1999969482422
+ ],
+ "slots": [
+  "PanelDark",
+  "Metal",
+  "Void",
+  "Rubber",
+  "Plastic",
+  "Screen",
+  "LightGreen",
+  "Paper",
+  "LightRed",
+  "CableYellow",
+  "CableGrey",
+  "CableBlue"
+ ],
+ "colliders": 1,
+ "sockets": {}
+}

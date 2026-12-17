@@ -4,6 +4,7 @@
 #include "Components/SpotLightComponent.h"
 #include "GuardCharacter.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "SafeDoor.h"
 #include "ShiftManager.h"
 #include "SuspicionComponent.h"
 
@@ -53,11 +54,12 @@ void AEyeCarrierController::TickChase(float DeltaTime)
 		Manager->Suspicion->AddSuspicion(Carrier->SuspicionPerSecond * DeltaTime);
 	}
 
-	if (Carrier->GetDistanceTo(Guard) > Carrier->StareDistance)
+	// Never stop and stare in a doorway: it would be a cork in the bottle for everyone behind it.
+	if (Carrier->GetDistanceTo(Guard) > Carrier->StareDistance || (ASafeDoor::IsInAnyDoorway(Carrier) && Carrier->GetDistanceTo(Guard) > 150.f))
 	{
 		if (GetMoveStatus() == EPathFollowingStatus::Idle)
 		{
-			MoveToActor(Target.Get(), Carrier->StareDistance * 0.8f);
+			MoveToActor(Target.Get(), ASafeDoor::IsInAnyDoorway(Carrier) ? 120.f : Carrier->StareDistance * 0.8f);
 		}
 		return;
 	}

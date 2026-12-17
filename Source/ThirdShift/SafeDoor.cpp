@@ -4,7 +4,9 @@
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/Pawn.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
+#include "PawnSensor.h"
 #include "ShiftManager.h"
 #include "SurfaceGlow.h"
 
@@ -30,8 +32,7 @@ ASafeDoor::ASafeDoor()
 	Doorway->SetupAttachment(RootComponent);
 	Doorway->SetBoxExtent(FVector(25.f, 50.f, 100.f));
 	Doorway->SetRelativeLocation(FVector(0.f, 0.f, 105.f));
-	Doorway->SetCollisionProfileName(TEXT("OverlapOnlyPawn"));
-	Doorway->SetCanEverAffectNavigation(false);
+	MakePawnSensor(Doorway);
 }
 
 void ASafeDoor::BeginPlay()
@@ -87,6 +88,20 @@ bool ASafeDoor::IsBlocked() const
 	TArray<AActor*> Inside;
 	Doorway->GetOverlappingActors(Inside, APawn::StaticClass());
 	return Inside.Num() > 0;
+}
+
+bool ASafeDoor::IsInAnyDoorway(const AActor* Actor)
+{
+	for (TActorIterator<ASafeDoor> It(Actor->GetWorld()); It; ++It)
+	{
+		// A little wider than the box itself: the wall is 26 cm thick and a body sticks out.
+		const FVector Local = It->GetActorTransform().InverseTransformPosition(Actor->GetActorLocation());
+		if (FMath::Abs(Local.X) < 90.f && FMath::Abs(Local.Y) < 90.f)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 void ASafeDoor::Tick(float DeltaTime)

@@ -40,7 +40,7 @@ public:
 
 	/** How often a repair leads to a lost place. 0 = never, 1 = always. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Room", meta = (ClampMin = "0", ClampMax = "1"))
-	float LostChance = 0.5f;
+	float LostChance = 1.f;
 
 	/** The rumble while the room changes. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")

@@ -203,11 +203,16 @@ ASupervisor* AShiftManager::SpawnBoss(TSubclassOf<ASupervisor> BossClass)
 		return nullptr;
 	}
 
+	return SpawnBossAt(Best, BossClass);
+}
+
+ASupervisor* AShiftManager::SpawnBossAt(const AEnemySpawner* Spawner, TSubclassOf<ASupervisor> BossClass)
+{
 	// A spawner stands on the floor, a character's position is its middle.
 	const float HalfHeight = GetDefault<ASupervisor>(BossClass)->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	ASupervisor* Boss = GetWorld()->SpawnActor<ASupervisor>(BossClass, FTransform(Best->GetActorRotation(), Best->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + 2.f)), Params);
+	ASupervisor* Boss = Spawner->GetWorld()->SpawnActor<ASupervisor>(BossClass, FTransform(Spawner->GetActorRotation(), Spawner->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + 2.f)), Params);
 	UE_LOG(LogThirdShift, Display, TEXT("%s is here"), *GetNameSafe(Boss));
 	return Boss;
 }

@@ -81,6 +81,7 @@ void AGuardCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	Health = MaxHealth;
+	ShoulderRoom = ShoulderOffset;
 	UpdateMoveSpeed();
 	SpawnWeapons();
 }
@@ -289,7 +290,35 @@ void AGuardCharacter::UpdateCamera(float DeltaTime)
 	// SmoothStep starts and ends slowly, so the camera does not jerk.
 	const float Side = FMath::Lerp(1.f, -1.f, FMath::SmoothStep(0.f, 1.f, ShoulderAlpha));
 	CameraArm->TargetOffset = FVector(0.f, 0.f, CameraHeight);
-	CameraArm->SocketOffset = FVector(0.f, Side * ShoulderOffset, 0.f);
+	// Make room quickly, go back slowly. Without this the camera hits every door frame and jumps forward.
+	const float Room = FindShoulderRoom(Side < 0.f ? -1.f : 1.f, CameraArm->TargetArmLength);
+	ShoulderRoom = FMath::FInterpConstantTo(ShoulderRoom, Room, DeltaTime, Room < ShoulderRoom ? 220.f : 90.f);
+	CameraArm->SocketOffset = FVector(0.f, Side * ShoulderRoom, 0.f);
+}
+
+float AGuardCharacter::FindShoulderRoom(float Side, float ArmLength) const
+{
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(ShoulderRoom), false, this);
+	const FCollisionShape Probe = FCollisionShape::MakeSphere(CameraArm->ProbeSize + CameraMargin);
+	const FVector Start = GetActorLocation() + FVector(0.f, 0.f, CameraHeight);
+	const FRotator View = CameraArm->GetTargetRotation();
+
+	// First beside the guard: that notices a door frame before the camera gets there.
+	float Beside = ShoulderOffset;
+	FHitResult Hit;
+	if (GetWorld()->SweepSingleByChannel(Hit, Start, Start + View.RotateVector(FVector(0.f, Side * ShoulderOffset, 0.f)), FQuat::Identity, ECC_Camera, Probe, Params))
+	{
+		Beside = Hit.bStartPenetrating ? 0.f : Hit.Distance;
+	}
+	// Then the way back to the camera itself.
+	for (float Offset = Beside; Offset >= 0.f; Offset -= 5.f)
+	{
+		if (!GetWorld()->SweepTestByChannel(Start, Start + View.RotateVector(FVector(-ArmLength, Side * Offset, 0.f)), FQuat::Identity, ECC_Camera, Probe, Params))
+		{
+			return Offset;
+		}
+	}
+	return Beside; // A wall right behind the guard. Sliding sideways does not help, the arm gets shorter by itself.
 }
 
 void AGuardCharacter::UpdateAmmoWidget()
@@ -302,18 +331,30 @@ void AGuardCharacter::UpdateAmmoWidget()
 		return;
 	}
 
-	// The counter stands on the free side of the guard, away from his body. Positive = he is right of the camera.
-	const float Side = FVector::DotProduct(GetActorLocation() - Camera->GetComponentLocation(), Camera->GetRightVector());
-	const FVector2D From(-20.f, 20.f);
-	AmmoWidget->SetPivot(FVector2D(
-		FMath::GetMappedRangeValueClamped(From, FVector2D(-0.25f, 1.6f), Side),
-		FMath::GetMappedRangeValueClamped(From, FVector2D(0.5f, 1.5f), Side)));
-
 	const UUserWidget* Widget = AmmoWidget->GetUserWidgetObject();
-	if (UTextBlock* Text = Widget ? Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("AmmoText"))) : nullptr)
+	UTextBlock* Text = Widget ? Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("AmmoText"))) : nullptr;
+	if (!Text)
 	{
-		Text->SetText(FText::Format(NSLOCTEXT("Guard", "Ammo", "{0}/{1}"), Weapon->AmmoInMagazine, Weapon->ReserveAmmo));
+		return;
 	}
+	Text->SetText(FText::Format(NSLOCTEXT("Guard", "Ammo", "{0}/{1}"), Weapon->AmmoInMagazine, Weapon->ReserveAmmo));
+
+	// The widget is 500 x 500 pixels, and the letters are only a small part of it: the top left corner of the text box.
+	// Look up where, and hang the widget so that the letters themselves are next to the muzzle. They stand on the free
+	// side of the gun, away from the guard's body.
+	Text->SetJustification(ETextJustify::Left);
+	const FGeometry& Whole = Widget->GetCachedGeometry();
+	const FGeometry& Box = Text->GetCachedGeometry();
+	const FVector2D WholeSize = Whole.GetLocalSize();
+	const FVector2D Letters = Text->GetDesiredSize();
+	if (WholeSize.X < 1.0 || Letters.X < 1.0)
+	{
+		return; // Not drawn yet. The next frame knows.
+	}
+	const float Side = bLeftShoulder ? -1.f : 1.f; // Over the right shoulder, the guard is on the left and the right is free.
+	const FVector2D LettersMiddle = Whole.AbsoluteToLocal(Box.LocalToAbsolute(Letters / 2.0));
+	const FVector2D Wanted(Side * (AmmoCounterOffset.X + Letters.X / 2.0), AmmoCounterOffset.Y);
+	AmmoWidget->SetPivot((LettersMiddle - Wanted) / WholeSize);
 }
 
 void AGuardCharacter::UpdateSprintNoise(float DeltaTime)

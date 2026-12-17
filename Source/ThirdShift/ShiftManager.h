@@ -7,6 +7,7 @@
 #include "Math/RandomStream.h"
 #include "ShiftManager.generated.h"
 
+class AEnemySpawner;
 class ARepairPanel;
 class ASupervisor;
 class UShiftHUDWidget;
@@ -186,6 +187,9 @@ public:
 	/** Make a boss appear at the enemy spawner farthest from the player. Returns nothing if there is no spawner. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Shift")
 	ASupervisor* SpawnBoss(TSubclassOf<ASupervisor> BossClass);
+
+	/** Make a boss appear at exactly this spawner. */
+	static ASupervisor* SpawnBossAt(const AEnemySpawner* Spawner, TSubclassOf<ASupervisor> BossClass);
 
 	/** Break one random working panel. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Panel")
