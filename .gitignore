@@ -23,3 +23,6 @@ Content/*
 
 # Keep third-party plugins out
 Plugins/
+
+# Unfinished overnight work that did not build (see CLAUDE.md)
+Parked/

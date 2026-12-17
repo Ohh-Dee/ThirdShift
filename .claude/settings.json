@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./Content/Mixamo/**)",
+      "Edit(./Content/Mixamo/**)",
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(sudo *)",
+      "Bash(pacman *)",
+      "Bash(shutdown *)",
+      "Bash(poweroff *)",
+      "Bash(reboot *)",
+      "Bash(systemctl poweroff *)",
+      "Bash(systemctl reboot *)"
+    ]
+  }
+}

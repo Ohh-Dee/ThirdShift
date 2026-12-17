@@ -1,0 +1,75 @@
+# Night log
+
+## Start here
+- **Phase 0 is finished.** The C++ project builds, and the pipeline works from script to Blender to Unreal.
+- The build command in CLAUDE.md is fixed (`-NoUBA` added), so overnight builds no longer hang (see 0.1).
+- **Mesh rule for every Blender script:** Blender +X stays Unreal +X, but Blender +Y becomes Unreal -Y.
+- Claude now makes one local commit per finished backlog item. Oscar pushes.
+
+## Needs from Oscar
+Nothing right now.
+
+---
+
+## 0.1 C++ module, plugins, .gitignore (2026-12-17)
+**What I did**
+- The C++ module `ThirdShift` already existed. The editor target builds with no errors.
+- Turned on two plugins. `PythonScriptPlugin` lets Unreal run Python scripts, and `EditorScriptingUtilities`
+  gives those scripts extra editor functions.
+- Added `Parked/` to .gitignore. The Unreal build folders were already there.
+
+**Files:** `ThirdShift.uproject`, `.gitignore`
+
+**Choices**
+- Both plugins are limited to the editor, because the finished game does not need them.
+
+**Problem found: the build hung**
+- The first build compiled and linked, then stopped forever while deleting a temporary file.
+- Claude Code puts a safety check around the `rm` (delete) command. Unreal Build Accelerator (UBA) adds its own
+  code to every program it starts, and the two together get stuck. Your C++ code is not the cause.
+- `-NoUBA` makes Unreal compile without UBA's extra code. With it, the build finished.
+- Builds you start from your own terminal do not use that safety check, so they should not need the flag.
+
+**Oscar, in the editor:**
+1. Open the project. If it offers to rebuild modules, click Yes.
+2. Open Edit > Plugins and search for "Python". Python Editor Script Plugin should be ticked.
+
+## 0.2 Folders (2026-12-17)
+**What I did**
+- Made `Tools/Blender`, `Tools/Unreal`, `Tools/Audio`, `SourceArt/Generated/Meshes`, `SourceArt/Audio`,
+  `SourceArt/ThirdParty` and this log. `CREDITS.md` already existed, so I left it alone.
+
+**Choices**
+- Git does not store empty folders, so the empty ones hold a blank `.gitkeep` file.
+
+**Oscar, in the editor:** nothing to do.
+
+## 0.3 Pipeline smoke test (2026-12-17)
+**What I did**
+- `Tools/Blender/make_test_cube.py` builds a 100 cm cube with a collision box and saves it as an FBX.
+- `Tools/Unreal/import_test_cube.py` imports that FBX, then checks the size, pivot and collision.
+  It stops with an error if any of them is wrong.
+- Result: 100 x 100 x 100 cm, pivot at the bottom center, 1 collision shape. I ran the import twice to confirm
+  that it only overwrites its own asset.
+
+**Files:** the two scripts, `SourceArt/Generated/Meshes/SM_TestCube.fbx`,
+`Content/ThirdShift/Generated/Meshes/SM_TestCube.uasset`
+
+**Good to know**
+- The script's own messages go to `Saved/Logs/ThirdShift.log`, not the terminal. Look for `SMOKE TEST OK`.
+- Axis test: I imported a lopsided box without saving it. Blender +X stays Unreal +X, and Blender +Y
+  becomes Unreal -Y.
+- The first import waited 30 seconds for Unreal's cache server (ZenServer), which did not start. The import
+  still worked.
+
+**Oscar, in the editor:**
+1. In the Content Browser, open Content > ThirdShift > Generated > Meshes.
+2. Double-click `SM_TestCube`. The size shown should be about 100 x 100 x 100.
+3. In the mesh editor, turn on Show > Simple Collision. You should see a box around the cube.
+4. Close it without saving. This cube is only a test, and you can delete it whenever you like.
+
+## Checks before the overnight run (2026-12-17)
+- A deliberate C++ mistake made the build fail with an error, as it should. I restored the file and it built again.
+- `Makefile` and `ThirdShift.code-workspace` are now in git, as Oscar asked.
+- FBX, BLEND, PNG and WAV files in `SourceArt/` now use Git LFS (`.gitattributes`).
+- Epic's Manny files are in `Content/Characters/Mannequins`, so Phase 2 has what it needs.

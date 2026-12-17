@@ -1,0 +1,64 @@
+# Third Shift — backlog
+
+Work top to bottom. `[ ]` todo, `[x]` done, `[!] BLOCKED: reason`. Rules are in CLAUDE.md.
+Oscar may reorder or add items. Don't skip ahead unless an item is blocked.
+
+## Phase 0 — setup
+- [x] 0.1 Check the C++ module exists and the editor target builds. Enable `PythonScriptPlugin` and
+      `EditorScriptingUtilities` in ThirdShift.uproject. Add `Parked/` and Unreal build folders
+      (Binaries, Intermediate, Saved, DerivedDataCache) to .gitignore if missing.
+- [x] 0.2 Create folders: `Tools/Blender`, `Tools/Unreal`, `Tools/Audio`, `SourceArt/Generated`,
+      `SourceArt/Audio`, `SourceArt/ThirdParty`, and `NIGHT-LOG.md` and `CREDITS.md` if missing.
+- [x] 0.3 Smoke test the pipeline: one Blender script that makes a 100 cm cube, one import
+      commandlet that imports it to `Content/ThirdShift/Generated/Meshes/SM_TestCube`.
+
+## Phase 1 — our own systems in C++
+- [ ] 1.1 `ARoomVariant` (SetVariantActive) and `AShiftRoom` (Variants, ShowVariant, ShiftToRandom
+      with FRandomStream, rebuild navigation after a shift). Set the NavMesh to dynamic generation
+      in Config/DefaultEngine.ini. Morning steps: reparent BP_RoomVariant / BP_ShiftRoom.
+- [ ] 1.2 `AShiftManager`: power, clock, seed, panel breaking, HUD updates.
+      Delegates: OnPowerChanged, OnPowerOut, OnShiftWon, OnPanelBroken. Same defaults as the BP.
+- [ ] 1.3 `ISecurityInteractable` (C++ interface: Interact, StopInteract, CanInteract) and
+      `ARepairPanel` (hold to repair, keeps progress, cancel by distance, triggers ShiftRoom).
+- [ ] 1.4 `ASecurityCamera`, `ASecurityDesk` (camera view switching, input context, blocked at power out).
+- [ ] 1.5 C++ HUD widgets: `UShiftHUDWidget`, `UCameraOverlayWidget` with `BindWidget`
+      (Oscar keeps the WBP layouts and reparents them).
+
+## Phase 2 — replace Epic's Combat template, `Content/Variant_Combat/` (guard, weapons, enemies)
+Needs Epic's Third Person content pack in the project (Oscar adds it once).
+- [ ] 2.1 `AGuardCharacter`: Enhanced Input in C++ (input actions/contexts created by an import script
+      in `Content/ThirdShift/Input/`), walk, sprint (makes noise), third-person camera with
+      over-shoulder aim, interact trace using ISecurityInteractable, health, death → lose.
+      `UGuardAnimInstance` exposes Speed, bIsAiming, bIsSprinting, bAtDesk, bIsDead.
+- [ ] 2.2 `FWeaponData` struct + `AWeapon` (pistol and shotgun): hitscan, pellets/spread, magazine,
+      reserve, reload time, fire delay, headshot bones, gunfire noise event. Uses `CanFire` rule.
+- [ ] 2.3 `AShiftEnemy` + `AShiftEnemyController`: C++ AI (idle/wander, hear noise → investigate,
+      see player → chase, attack in range), AI Perception sight + hearing, health,
+      headshot multiplier, death. Walk speed 75. Uses Manny for now (mannequin look comes later).
+- [ ] 2.4 `AEnemySpawner`: spawns on timer or trigger, max alive count, extra spawns at power out.
+- [ ] 2.5 `AThirdShiftGameMode`: default pawn = guard, win at 6 AM, lose on death, restart.
+      Test level `L_Night_Systems` built by script with floor, walls, desk, 2 cameras, 3 panels,
+      a shift room with 2 variants, 1 spawner.
+
+## Phase 3 — make the assets
+- [ ] 3.1 Room kit (Blender scripts): floor tile, wall 100/200/400 cm, wall with door frame,
+      door, door blocker, ceiling tile, ceiling light panel, red exit light, baseboard.
+- [ ] 3.2 Props: security desk, office chair, CRT monitor, keyboard, filing cabinet, office desk,
+      water cooler, wall clock, security camera (body + mount), repair panel (with status light).
+- [ ] 3.3 Textures + `M_TS_Surface` master material + instances for every kit piece and prop.
+- [ ] 3.4 Sounds (list in CLAUDE.md) + import + Sound Cues/attenuation where useful.
+- [ ] 3.5 Low-poly pistol and shotgun meshes with a `Muzzle` socket and grip at the origin.
+- [ ] 3.6 Variant rooms built from the kit: Normal, Wrong Office (furniture on ceiling, door moved),
+      Forest (only if CC0 foliage is in SourceArt/ThirdParty, else dead-tree shapes made in Blender),
+      Plant Room (pipes, tanks, valves, steam spots). Each as its own level `L_Night_Room_<Name>`
+      plus a BP child of ARoomVariant that Oscar can place.
+
+## Phase 4 — game flow
+- [ ] 4.1 Blackout at power out: lights off (light actors tagged `ShiftLight`), cameras disabled,
+      spawners boosted, Supervisor spawn hook (event only for now).
+- [ ] 4.2 Escape corridor after a shift (east door + red light leads back to the hub).
+- [ ] 4.3 Menus in C++/UMG: main menu, pause (shows the seed), win screen, lose screen.
+
+## Later (do not start overnight unless everything above is done)
+- Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny).
+- Eye-carriers + suspicion meter, Supervisor boss.
