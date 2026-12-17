@@ -834,3 +834,17 @@ scare (it needs a real monster to kill you), the daze, and how the sounds sound.
    Lowered Time, Furious Speed, Door Wait Time, Gone Time.
 2. Clipboard or pen in the wrong place in his hand? In the Components list click Clipboard or Pen and change Location and Rotation.
 3. To turn the rules off (back to the old hunter): untick Clipboard Rules.
+
+
+## 9.2 Hills and the tree in the arctic sky (2026-12-17)
+**What I did**
+- The tree in the sky: the arctic stood only 300 m from the dark forest, and that forest's tall trees showed above the snow hills.
+  The arctic and the pines are now more than a kilometre from everything else.
+- Hills: Jimbo walks up slopes to 52 degrees (was 45) and steps over things up to 50 cm high (was 45). The snow drifts are solid
+  now (see 8.4). Anything steeper or higher: jump or vault with Space.
+
+**Files:** `Tools/Unreal/lost_places.py`, `GuardCharacter.cpp`.
+**Tested:** builds, 23 of 23 tests pass, screenshots of the arctic from four sides. **Not tested:** walking up the hills by hand.
+
+**Oscar, in the editor:**
+1. Still too steep somewhere? Open `BP_NightGuard`, Class Defaults, Character Movement: Walkable Floor Angle and Max Step Height.

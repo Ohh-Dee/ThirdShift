@@ -109,7 +109,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 9.1 The supervisor (mini boss): slower. Holds a clipboard and a pen. Hands up: every pen click he steps closer (like Baldi).
       Shot while his hands are up: he charges at full speed; close a door and he waits 10 s, then vanishes. Clipboard down: 10 s to
       shoot him in the head, or he chases you.
-- [ ] 9.2 Walk up small snow and dirt hills. The tree in the arctic sky must go.
+- [x] 9.2 Walk up small snow and dirt hills. The tree in the arctic sky must go.
 - [ ] 9.3 Menus nicer: no boxes, bigger text and bigger things to click.
 - [ ] 9.4 Settings menu (volume, mouse, graphics, field of view).
 - [ ] 9.5 Controller support and key remapping.

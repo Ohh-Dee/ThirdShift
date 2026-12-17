@@ -22,7 +22,8 @@ from ts_level import BLUEPRINTS, nav_bounds, piece, place, scatter
 
 DEPTH = -6000
 FOREST, MAZE, HALL = (0, 30000, DEPTH), (20000, 30000, DEPTH), (40000, 30000, DEPTH)
-ARCTIC, PINES = (0, 60000, DEPTH), (30000, 60000, DEPTH)
+# Far apart (1.1 km): at 300 m Oscar saw the trees of the forest standing in the arctic sky.
+ARCTIC, PINES = (0, 140000, DEPTH), (0, 250000, DEPTH)
 PANEL = (0, -390)       # As in the shift room. The copy of that room then stands exactly around the middle of the place.
 LOWER = 4               # The ground lies this much lower than the floor of the room, or the two would flicker.
 
