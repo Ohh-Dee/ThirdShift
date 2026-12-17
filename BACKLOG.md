@@ -35,7 +35,7 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
 - [x] 2.3 `AShiftEnemy` + `AShiftEnemyController`: C++ AI (idle/wander, hear noise → investigate,
       see player → chase, attack in range), AI Perception sight + hearing, health,
       headshot multiplier, death. Walk speed 75. Uses Manny for now (mannequin look comes later).
-- [ ] 2.4 `AEnemySpawner`: spawns on timer or trigger, max alive count, extra spawns at power out.
+- [x] 2.4 `AEnemySpawner`: spawns on timer or trigger, max alive count, extra spawns at power out.
 - [ ] 2.5 `AThirdShiftGameMode`: default pawn = guard, win at 6 AM, lose on death, restart.
       Test level `L_Night_Systems` built by script with floor, walls, desk, 2 cameras, 3 panels,
       a shift room with 2 variants, 1 spawner.

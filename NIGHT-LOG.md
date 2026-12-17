@@ -289,3 +289,20 @@ the same times.
 **Tested:** hearing, hearing range, ignored noises, seeing, chasing, attacking, headshots, and stopping when the guard dies.
 
 **Oscar, in the editor:** nothing needed. To tune it, make a Blueprint child of `BP_NightEnemy` and change Class Defaults.
+
+---
+
+## 2.4 Enemy spawner (2026-12-17)
+**What I did**
+- `AEnemySpawner` makes enemies appear on a timer, when the guard walks into a Trigger Box, and more of them in a blackout.
+
+**Files:** `EnemySpawner.*`, `Tests/SpawnerTest.cpp`
+
+**Choices**
+- At most 2 living enemies per spawner, a new one every 45 seconds. In a blackout: 2 extra at once, then every 15 seconds.
+- Nothing appears while the player is within 7 meters, so enemies never pop up in plain sight.
+
+**Tested:** the timer, the limit, replacing dead enemies, and the blackout.
+
+**Oscar, in the editor:** to place one, drag `EnemySpawner` from Place Actors (search for it) onto the floor and set
+Enemy Class to `BP_NightEnemy`. For a trigger, place a Trigger Box and choose it in the spawner's `Trigger` field.
