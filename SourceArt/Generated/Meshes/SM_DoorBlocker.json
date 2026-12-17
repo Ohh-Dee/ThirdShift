@@ -14,5 +14,6 @@
   "Wall",
   "Trim"
  ],
- "colliders": 1
+ "colliders": 1,
+ "sockets": {}
 }

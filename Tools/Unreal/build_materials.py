@@ -39,6 +39,7 @@ SURFACES = {
     "Beige":       ("Paint", (0.52, 0.47, 0.36), 0.50, 0, 0.45, None, 0),
     "PanelDark":   ("Metal", (0.10, 0.11, 0.11), 0.50, 0.4, 0.50, None, 0),
     "Paper":       ("Paint", (0.75, 0.73, 0.65), 0.90, 0, 0.30, None, 0),
+    "RedPaint":    ("Paint", (0.35, 0.03, 0.02), 0.50, 0, 0.50, None, 0),
     "Hazard":      ("Hazard", WHITE, 0.60, 0, 0.50, None, 0),
     "Glass":       ("Paint", (0.02, 0.03, 0.03), 0.08, 0, 0.15, None, 0),
     "Water":       ("Paint", (0.10, 0.24, 0.30), 0.08, 0, 0.05, None, 0),
@@ -138,6 +139,63 @@ def build_master():
     return material
 
 
+def build_steam():
+    """See-through steam: a noise picture that moves up and fades out at the sides and the top.
+
+    It only fits SM_Steam, whose sheets are 60 wide and 200 high. One texture repeat is 200 cm,
+    so U runs from -0.15 to 0.15 there, and V from 1 (floor) to 0 (top).
+    """
+    material = ts.create(MATERIALS + "/M_TS_Steam", unreal.Material, unreal.MaterialFactoryNew())
+    edit.delete_all_material_expressions(material)
+    ts.set_all(material, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True,
+               translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+
+    def node(kind, x, y, **properties):
+        made = edit.create_material_expression(material, kind, x, y)
+        ts.set_all(made, **properties)
+        return made
+
+    def link(a, b, pin="", output=""):
+        if not edit.connect_material_expressions(a, output, b, pin):
+            ts.fail("steam: could not connect %s to %s.%s" % (a.get_name(), b.get_name(), pin))
+        return b
+
+    def multiply(a, b, x, y):
+        made = node(unreal.MaterialExpressionMultiply, x, y)
+        link(a, made, "A")
+        return link(b, made, "B")
+
+    uv = node(unreal.MaterialExpressionTextureCoordinate, -1400, 0)
+    move = link(uv, node(unreal.MaterialExpressionPanner, -1200, -100, speed_x=0.02, speed_y=0.22), "Coordinate")
+    noise = node(unreal.MaterialExpressionTextureSample, -1000, -100, texture=ts.load(TEXTURES + "/T_TS_Concrete"))
+    link(move, noise, "UVs")
+    contrast = node(unreal.MaterialExpressionPower, -750, -100, const_exponent=3.0)
+    link(noise, contrast, "Base", "R")
+
+    u = link(uv, node(unreal.MaterialExpressionComponentMask, -1200, 150, r=True, g=False, b=False, a=False))
+    v = link(uv, node(unreal.MaterialExpressionComponentMask, -1200, 300, r=False, g=True, b=False, a=False))
+    side = link(u, node(unreal.MaterialExpressionAbs, -1050, 150))
+    side = link(side, node(unreal.MaterialExpressionDivide, -900, 150, const_b=0.15), "A")
+    side = link(side, node(unreal.MaterialExpressionOneMinus, -750, 150))
+    side = link(side, node(unreal.MaterialExpressionSaturate, -600, 150))
+    shape = multiply(side, link(v, node(unreal.MaterialExpressionSaturate, -900, 300)), -450, 200)
+    strength = node(unreal.MaterialExpressionScalarParameter, -450, 350, parameter_name="Strength", default_value=4.0)
+    opacity = multiply(multiply(contrast, shape, -300, 0), strength, -150, 100)
+    soft = link(opacity, node(unreal.MaterialExpressionDepthFade, 0, 100, fade_distance_default=25.0), "Opacity")
+    white = node(unreal.MaterialExpressionConstant3Vector, 0, -100, constant=unreal.LinearColor(0.7, 0.75, 0.72, 1))
+    # Room light hardly reaches see-through things, so the steam also glows a tiny bit.
+    faint = node(unreal.MaterialExpressionConstant3Vector, 0, 250, constant=unreal.LinearColor(0.10, 0.11, 0.105, 1))
+    if not (edit.connect_material_property(faint, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            and edit.connect_material_property(soft, "", unreal.MaterialProperty.MP_OPACITY)
+            and edit.connect_material_property(white, "", unreal.MaterialProperty.MP_BASE_COLOR)):
+        ts.fail("steam: could not connect the outputs")
+    edit.recompile_material(material)
+    ts.save(material)
+    instance = ts.create(MATERIALS + "/MI_TS_Steam", unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    edit.set_material_instance_parent(instance, material)
+    ts.save(instance)
+
+
 def build_instance(master, name, settings):
     texture, tint, roughness, metallic, grime, glow, strength = settings
     instance = ts.create(MATERIALS + "/MI_TS_" + name, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
@@ -158,4 +216,5 @@ count = import_textures()
 master = build_master()
 for surface, values in SURFACES.items():
     build_instance(master, surface, values)
+build_steam()
 unreal.log("MATERIALS OK: %d textures, %d surfaces" % (count, len(SURFACES)))

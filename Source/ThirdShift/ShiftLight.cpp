@@ -40,19 +40,31 @@ void AShiftLight::SetPowered(bool bNewPowered)
 {
 	bPowered = bNewPowered;
 	Show(bPowered);
-	if (bPowered)
-	{
-		Hum->Play(FMath::FRandRange(0.f, 3.f)); // Each lamp starts at another point, or they sound like one.
-	}
-	else
-	{
-		Hum->Stop();
-	}
+	UpdateHum();
 	GetWorldTimerManager().ClearTimer(FlickerTimer);
 	if (bPowered && bFlickers)
 	{
 		FlashesLeft = 0;
 		FlickerStep();
+	}
+}
+
+void AShiftLight::SetActorHiddenInGame(bool bNewHidden)
+{
+	Super::SetActorHiddenInGame(bNewHidden);
+	UpdateHum();
+}
+
+void AShiftLight::UpdateHum()
+{
+	const bool bShouldHum = bPowered && !IsHidden() && HasActorBegunPlay();
+	if (!bShouldHum)
+	{
+		Hum->Stop();
+	}
+	else if (!Hum->IsPlaying())
+	{
+		Hum->Play(FMath::FRandRange(0.f, 3.f)); // Each lamp starts at another point, or they sound like one.
 	}
 }
 

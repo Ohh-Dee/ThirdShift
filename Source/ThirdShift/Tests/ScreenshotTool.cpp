@@ -10,6 +10,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "GuardCharacter.h"
+#include "ShiftManager.h"
 #include "ShiftRoom.h"
 #include "EngineUtils.h"
 #include "Tests/AutomationCommon.h"
@@ -47,6 +49,30 @@ bool FScreenshotTool::RunTest(const FString&)
 				{
 					It->ShiftToRandom();
 				}
+				return true;
+			}
+			// "variant2" = show version 2 of the shift rooms.
+			if (View.StartsWith(TEXT("variant")))
+			{
+				for (TActorIterator<AShiftRoom> It(World); It; ++It)
+				{
+					It->ShowVariant(FCString::Atoi(*View.RightChop(7)));
+				}
+				return true;
+			}
+			if (View == TEXT("weapon1"))
+			{
+				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(0);
+				return true;
+			}
+			if (View == TEXT("weapon2"))
+			{
+				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(1);
+				return true;
+			}
+			if (View == TEXT("blackout"))
+			{
+				AShiftManager::GetShiftManager(World)->Power = 0.f;
 				return true;
 			}
 			// x,y,z,pitch,yaw

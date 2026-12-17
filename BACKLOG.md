@@ -47,8 +47,8 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
       water cooler, wall clock, security camera (body + mount), repair panel (with status light).
 - [x] 3.3 Textures + `M_TS_Surface` master material + instances for every kit piece and prop.
 - [x] 3.4 Sounds (list in CLAUDE.md) + import + Sound Cues/attenuation where useful.
-- [ ] 3.5 Low-poly pistol and shotgun meshes with a `Muzzle` socket and grip at the origin.
-- [ ] 3.6 Variant rooms built from the kit: Normal, Wrong Office (furniture on ceiling, door moved),
+- [x] 3.5 Low-poly pistol and shotgun meshes with a `Muzzle` socket and grip at the origin.
+- [x] 3.6 Variant rooms built from the kit: Normal, Wrong Office (furniture on ceiling, door moved),
       Forest (only if CC0 foliage is in SourceArt/ThirdParty, else dead-tree shapes made in Blender),
       Plant Room (pipes, tanks, valves, steam spots). Each as its own level `L_Night_Room_<Name>`
       plus a BP child of ARoomVariant that Oscar can place.
@@ -56,7 +56,7 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
 ## Phase 4 — game flow
 - [ ] 4.1 Blackout at power out: lights off (light actors tagged `ShiftLight`), cameras disabled,
       spawners boosted, Supervisor spawn hook (event only for now).
-- [ ] 4.2 Escape corridor after a shift (east door + red light leads back to the hub).
+- [x] 4.2 Escape corridor after a shift (east door + red light leads back to the hub).
 - [ ] 4.3 Menus in C++/UMG: main menu, pause (shows the seed), win screen, lose screen.
 
 ## Later (do not start overnight unless everything above is done)

@@ -32,9 +32,9 @@ def manny(character):
     )
 
 
-def weapon(name, **data):
-    """A gun. The model is added in build 3.5; until then the gun works but is invisible."""
+def weapon(name, mesh, **data):
     bp, cdo = ts.blueprint(name, unreal.Weapon)
+    cdo.get_editor_property("mesh").set_editor_property("static_mesh", ts.load(MESHES + mesh))
     values = cdo.get_editor_property("data")
     ts.set_all(
         values,
@@ -51,10 +51,10 @@ def weapon(name, **data):
 def weapons():
     """The numbers come from Oscar's BP_Guard."""
     return [
-        weapon("BP_NightPistol", weapon_name="M1911", magazine_size=7, start_reserve=28, max_reserve=42,
+        weapon("BP_NightPistol", "SM_Pistol", weapon_name="M1911", magazine_size=7, start_reserve=28, max_reserve=42,
                reload_time=2.0, loads_one_at_a_time=False, pellet_count=1, spread_degrees=0.0,
                damage_per_pellet=2.0, fire_delay=0.15),
-        weapon("BP_NightShotgun", weapon_name="Shotgun", magazine_size=6, start_reserve=12, max_reserve=24,
+        weapon("BP_NightShotgun", "SM_Shotgun", weapon_name="Shotgun", magazine_size=6, start_reserve=12, max_reserve=24,
                reload_time=0.85, loads_one_at_a_time=True, pellet_count=8, spread_degrees=4.0,
                damage_per_pellet=1.0, fire_delay=0.9),
     ]
@@ -128,11 +128,22 @@ def desk():
     ts.finish(bp)
 
 
-def ceiling_light():
-    bp, cdo = ts.blueprint("BP_NightCeilingLight", unreal.ShiftLight)
+def ceiling_light(name, flickers):
+    bp, cdo = ts.blueprint(name, unreal.ShiftLight)
     cdo.get_editor_property("mesh").set_editor_property("static_mesh", ts.load(MESHES + "SM_CeilingLight"))
     cdo.get_editor_property("light").set_editor_property("intensity", 4000.0)
     cdo.get_editor_property("hum").set_editor_property("sound", sound("FluorescentHum_Loop"))
+    cdo.set_editor_property("flickers", flickers)
+    ts.finish(bp)
+
+
+def exit_sign():
+    """The red light to follow. Hang it above a door. It has its own battery, so a blackout does not touch it."""
+    bp, _ = ts.blueprint("BP_NightExitSign", unreal.Actor)
+    ts.clear_components(bp)
+    ts.add_mesh(bp, "Sign", MESHES + "SM_ExitLight", collision="NoCollision")
+    ts.add_component(bp, unreal.PointLightComponent, "RedLight", (45, 0, -5), intensity=2500.0,
+                     attenuation_radius=600.0, light_color=unreal.Color(r=255, g=20, b=10))
     ts.finish(bp)
 
 
@@ -159,7 +170,9 @@ enemy()
 panel()
 camera()
 desk()
-ceiling_light()
+ceiling_light("BP_NightCeilingLight", False)
+ceiling_light("BP_NightCeilingLight_Broken", True)
+exit_sign()
 shift_manager()
 shift_room()
 unreal.log("BLUEPRINTS OK")

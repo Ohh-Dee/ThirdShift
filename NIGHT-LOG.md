@@ -428,3 +428,65 @@ wall and that there is still a way back, and that an enemy walks to a noise. It 
 **Oscar, in the editor:**
 1. Open `Content/ThirdShift/Generated/Audio` and press the play button on each `SFX_` sound.
 2. Too loud or too quiet? Change the volume in the `SOUNDS` list in `Tools/Unreal/import_audio.py` and run it again.
+
+---
+
+## 3.5 Pistol and shotgun (2026-12-17)
+**What I did**
+- Two low-poly models, `SM_Pistol` and `SM_Shotgun`, with the pivot in the grip and a `Muzzle` socket at the barrel.
+- `BP_NightPistol` and `BP_NightShotgun` use them.
+
+**Files:** `Tools/Blender/make_weapons.py`, `Source/ThirdShift/GuardCharacter.*`, `Content/ThirdShift/Generated/Meshes`
+
+**Choices**
+- Our guns point along +X, but Manny's hand expects +Y. The guard has a new setting `WeaponRotation` that turns them.
+
+**Tested:** I looked at screenshots of both guns in the hand.
+**Not finished:** the guard still holds his arms as if he had no gun. That needs your Animation Blueprint (see 2.1).
+
+---
+
+## 3.6 Four room versions (2026-12-17)
+**What I did**
+- **Normal:** a boring office. The way out is in the west wall.
+- **Wrong office:** the same office upside down, with carpet above and the ceiling lamp on the floor. Way out: east.
+- **Forest:** dead trees grow through the office ceiling. One desk is left, with its monitor on. Way out: north, left.
+- **Plant room:** concrete, tanks, pipes, valves and steam. Way out: north, right.
+- Each has its own level to look at: `L_Night_Room_Normal`, `_WrongOffice`, `_Forest` and `_PlantRoom`.
+
+**Files:** `Tools/Blender/make_room_props.py`, `Tools/Unreal/build_rooms.py`, `Tools/Unreal/ts_level.py`,
+`Tools/Unreal/build_materials.py` (steam), `Content/ThirdShift/Generated`, `Content/ThirdShift/Maps/L_Night_Room_*`
+
+**Choices**
+- Each version is now a whole room with its own floor, ceiling, walls and lights, so the forest can have soil.
+- Every way out has a red EXIT light, also in the normal room. That teaches the rule before it matters.
+- The way out is in a different place in every version, so it always moves.
+- `SourceArt/ThirdParty` is empty, so the trees are made in Blender.
+- I rebuilt `BP_NightVariant_Normal` and `BP_NightVariant_Wrong` (mine, from 2.5). Your `BP_Variant_*` are untouched.
+
+**Oscar, in the editor:**
+1. Open each `L_Night_Room_` level and press Play to walk through the room.
+2. To use one in your own level: drag the `BP_NightVariant_...` Blueprints in, give all of them the same Location, drag
+   in `BP_NightShiftRoom`, and add them to its `Variants` list.
+3. The walls around it need openings where the doors are: the middle of the west and east walls, and on the north wall
+   200 to the left and right of the middle.
+
+---
+
+## 4.2 Escape corridor (2026-12-17)
+I did this one before 4.1, because the corridor and the doors of the rooms depend on each other.
+
+**What I did**
+- `L_Night_Systems` has a corridor around the back of the shift room. The east and north doors lead into it.
+- Red signs show the way: above the door, at the corner, and at the end near the hub.
+- `BP_NightExitSign` is the sign with its red light. A blackout will not switch it off.
+
+**Files:** `Tools/Unreal/build_systems_level.py`, `Tools/Unreal/build_blueprints.py`, `Source/ThirdShift/Tests/LevelTest.cpp`
+
+**Choices**
+- The panel in the shift room now hangs on the south wall, the only wall that never has a door. While repairing, the
+  player cannot see any door, so the change happens out of sight.
+
+**Tested:** all 15 tests pass. The level test now walks from the panel back to the hub in all four rooms.
+
+**Oscar, in the editor:** play `L_Night_Systems`, repair the panel in the shift room, then turn around.

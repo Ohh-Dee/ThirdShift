@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Take pictures of a level without opening a window. They go to Saved/NightShots/.
 # Usage: Tools/screenshot.sh <level> "<view>;<view>..."
-# A view is "player", "shift" (change the shift rooms), or a camera: x,y,z,pitch,yaw
+# A view is "player", "weapon1", "weapon2", "shift" (change the shift rooms), "variant2", "blackout", or a camera: x,y,z,pitch,yaw
 cd "$(dirname "$0")/.." || exit 1
 pgrep -x UnrealEditor >/dev/null && { echo "The Unreal editor is open. Close it first."; exit 1; }
 mkdir -p Saved/NightShots

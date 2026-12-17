@@ -1,0 +1,21 @@
+{
+ "min": [
+  -56.5,
+  -56.5,
+  0.0
+ ],
+ "max": [
+  61.54999542236328,
+  56.5,
+  232.0
+ ],
+ "slots": [
+  "Metal",
+  "Rust",
+  "Hazard",
+  "Paper",
+  "LightRed"
+ ],
+ "colliders": 1,
+ "sockets": {}
+}

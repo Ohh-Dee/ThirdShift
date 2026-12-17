@@ -15,5 +15,6 @@
   "Wall",
   "Metal"
  ],
- "colliders": 3
+ "colliders": 3,
+ "sockets": {}
 }

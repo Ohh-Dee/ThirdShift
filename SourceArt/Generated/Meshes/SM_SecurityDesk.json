@@ -16,5 +16,6 @@
   "LightGreen",
   "LightRed"
  ],
- "colliders": 2
+ "colliders": 2,
+ "sockets": {}
 }

@@ -69,6 +69,13 @@ def main():
                 mesh.set_material(i, ts.load(material))
             else:
                 missing.add(slot)
+        for socket_name, place in notes.get("sockets", {}).items():
+            socket = mesh.find_socket(socket_name)
+            if not socket:
+                socket = unreal.StaticMeshSocket(outer=mesh)
+                socket.set_editor_property("socket_name", socket_name)
+                mesh.add_socket(socket)
+            socket.set_editor_property("relative_location", unreal.Vector(*place))
         ts.save(mesh)
     unreal.log("MESHES OK: %d imported. Surfaces without a material yet: %s" % (len(files), sorted(missing)))
 

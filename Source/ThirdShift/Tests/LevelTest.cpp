@@ -36,6 +36,9 @@ static T* FindFirst(UWorld* World)
 	return Cast<T>(UGameplayStatics::GetActorOfClass(World, T::StaticClass()));
 }
 
+/** Where the player stands to repair the panel in the shift room. */
+static const FVector AtShiftPanel(2000, 500, 0);
+
 // Plays the real test level. Each step runs, then the game continues for a while before the next one.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSystemsLevelTest, "ThirdShift.Level.Systems", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FSystemsLevelTest::RunTest(const FString&)
@@ -44,6 +47,8 @@ bool FSystemsLevelTest::RunTest(const FString&)
 	static const FVector Hub(800, 600, 0), InShiftRoom(2000, 800, 0), Corridor(1500, 1350, 0);
 	static TWeakObjectPtr<AShiftEnemy> Enemy;
 	static float StartDistance = 0.f;
+	static int32 StartVariant;
+	StartVariant = INDEX_NONE;
 
 	AutomationOpenMap(TEXT("/Game/ThirdShift/Maps/L_Night_Systems"));
 	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.f));
@@ -64,8 +69,8 @@ bool FSystemsLevelTest::RunTest(const FString&)
 		TestTrue(TEXT("The guard has a body"), Guard->GetMesh()->GetSkeletalMeshAsset() != nullptr);
 		TestNotNull(TEXT("HUD on screen"), Manager->ShiftHUD.Get());
 		TestEqual(TEXT("Three panels"), Manager->RepairPanels.Num(), 3);
-		TestEqual(TEXT("Two cameras"), Desk->Cameras.Num(), 2);
-		TestEqual(TEXT("Two variants"), Room->Variants.Num(), 2);
+		TestEqual(TEXT("Three cameras"), Desk->Cameras.Num(), 3);
+		TestEqual(TEXT("Four variants"), Room->Variants.Num(), 4);
 
 		TestTrue(TEXT("The manager has its sounds"), Manager->PowerOutSound && Manager->WinSound);
 		TestTrue(TEXT("The shift room has its sounds"), Room->ShiftSound && Room->DoorSound);
@@ -96,6 +101,27 @@ bool FSystemsLevelTest::RunTest(const FString&)
 	}));
 	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(2.f)); // Time to rebuild the NavMesh.
 
+	// "There is always a way back": check it in every version of the room, from the panel to the hub.
+	// The last one shown is 1, the wrong office, which the next step needs.
+	for (const int32 Index : { 0, 2, 3, 1 })
+	{
+		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([Index]()
+		{
+			if (AShiftRoom* Room = FindFirst<AShiftRoom>(AutomationCommon::GetAnyGameWorld()))
+			{
+				StartVariant = StartVariant == INDEX_NONE ? Room->CurrentVariantIndex : StartVariant;
+				Room->ShowVariant(Index);
+			}
+			return true;
+		}));
+		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(2.f));
+		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Index]()
+		{
+			TestTrue(FString::Printf(TEXT("Way back from room version %d"), Index), CanWalk(AutomationCommon::GetAnyGameWorld(), AtShiftPanel, Hub));
+			return true;
+		}));
+	}
+
 	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this]()
 	{
 		UWorld* World = AutomationCommon::GetAnyGameWorld();
@@ -104,7 +130,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 		{
 			return true;
 		}
-		TestEqual(TEXT("The repair changed the room"), Room->CurrentVariantIndex, 1);
+		TestNotEqual(TEXT("The repair changed the room"), StartVariant, 0);
 		TestTrue(TEXT("Wrong room: there is still a way back"), CanWalk(World, InShiftRoom, Hub));
 
 		// Straight through the old door it is 400 cm. Now the way leads through the corridor.

@@ -52,12 +52,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Light")
 	bool IsPowered() const { return bPowered; }
 
+	/** Lamps in a room that is hidden must be silent too. */
+	virtual void SetActorHiddenInGame(bool bNewHidden) override;
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	void Show(bool bOn);
 	void FlickerStep();
+	void UpdateHum();
 
 	bool bPowered = true;
 	bool bLit = true;
