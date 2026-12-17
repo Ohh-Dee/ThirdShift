@@ -674,7 +674,33 @@ def light_beam():
     m.export()
 
 
+def clipboard():
+    """SM_Clipboard: the Supervisor's. The paper faces +X, the pivot is where his hand holds it (middle of the left edge)."""
+    m = Model("SM_Clipboard", nice=True)
+    m.box((0, 11.5, 0), (0.5, 23, 32), "WoodDark", bevel=0.2, steps=2)
+    l, b, r, tp = LABEL["sheet"]
+    sheet(m, "AmmoLabels", lambda u, v: (0.3, 11.5 - (u - 0.5) * 21, -1.5 + (v - 0.5) * 27.5), 1, 1, lambda u, v: (r - (r - l) * u, b + (tp - b) * v))
+    for k in range(4):                                                  # More pages under the first one.
+        m.box((0.27 - k * 0.012, 11.5 + k * 0.15, -1.5 - k * 0.2), (0.01, 21, 27.5), "Paper")
+    m.box((0.55, 11.5, 13.2), (0.9, 9, 3.2), "Chrome", bevel=0.3, steps=2)   # The clip.
+    m.cylinder((0.9, 11.5, 14.6), 0.5, 7, "Chrome", axis="y", sides=12)
+    m.export()
+
+
+def pen():
+    """SM_Pen: a click pen, 14 long along +Z, the pivot between his fingers (4 cm from the tip)."""
+    m = Model("SM_Pen", nice=True)
+    m.cylinder((0, 0, 3.5), 0.55, 9, "Plastic", sides=16)
+    m.cylinder((0, 0, -2.0), 0.55, 2, "Plastic", sides=16, top_radius=0.5)
+    m.cylinder((0, 0, -3.6), 0.5, 1.2, "Chrome", sides=16, top_radius=0.12)
+    m.cylinder((0, 0, 8.8), 0.35, 1.6, "Chrome", sides=12)               # The button he clicks.
+    m.box((0.6, 0, 5.5), (0.3, 0.4, 5), "Chrome")                       # Pocket clip.
+    m.export()
+
+
 start()
+clipboard()
+pen()
 light_beam()
 ammo_locker()
 ammo_can()

@@ -126,6 +126,54 @@ bool FSupervisorTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FClipboardTest, "ThirdShift.Enemy.Clipboard", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FClipboardTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	World.BeginPlay();
+
+	AGuardCharacter* Guard = World.Spawn<AGuardCharacter>(FVector(1500, 0, 90));
+	Guard->GetCharacterMovement()->GravityScale = 0.f;
+	APlayerController* Player = World.Spawn<APlayerController>();
+	Player->Possess(Guard);
+
+	auto Make = [&World](float Y)
+	{
+		ASupervisor* Boss = World.Get()->SpawnActorDeferred<ASupervisor>(ASupervisor::StaticClass(), FTransform(FVector(0, Y, 90)));
+		Boss->bClipboardRules = true;
+		Boss->WritingTime = FVector2D(1.f, 1.f);
+		Boss->LoweredTime = 2.f;
+		Boss->FinishSpawning(FTransform(FVector(0, Y, 90)));
+		Boss->GetCharacterMovement()->GravityScale = 0.f;
+		return Boss;
+	};
+
+	ASupervisor* Calm = Make(0.f);
+	TestTrue(TEXT("Starts writing"), Calm->GetMood() == ESupervisorMood::Writing);
+	Calm->TakeDamage(2.f, HitOnBone(TEXT("head")), nullptr, nullptr);
+	TestTrue(TEXT("Shot while writing: furious"), Calm->GetMood() == ESupervisorMood::Furious);
+	TestFalse(TEXT("And not dazed"), Calm->IsStunned());
+	Calm->Destroy();
+
+	ASupervisor* Lowered = Make(400.f);
+	World.Advance(1.5f);
+	TestTrue(TEXT("Lowers the clipboard after writing"), Lowered->GetMood() == ESupervisorMood::Lowered);
+	Lowered->TakeDamage(2.f, HitOnBone(TEXT("spine_03")), nullptr, nullptr);
+	TestFalse(TEXT("A body shot does nothing then"), Lowered->IsStunned() || Lowered->GetMood() != ESupervisorMood::Lowered);
+	Lowered->TakeDamage(2.f, HitOnBone(TEXT("head")), nullptr, nullptr);
+	TestTrue(TEXT("A headshot dazes him"), Lowered->IsStunned());
+	World.Advance(Lowered->StunTime + 0.5f);
+	TestTrue(TEXT("Then he writes again"), !Lowered->IsStunned() && Lowered->GetMood() == ESupervisorMood::Writing);
+	Lowered->Destroy();
+
+	ASupervisor* Late = Make(-400.f);
+	World.Advance(1.2f);
+	TestTrue(TEXT("Lowered"), Late->GetMood() == ESupervisorMood::Lowered);
+	World.Advance(2.5f);
+	TestTrue(TEXT("Too slow: he comes running"), Late->GetMood() == ESupervisorMood::Furious);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMannequinTest, "ThirdShift.Enemy.Mannequin", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FMannequinTest::RunTest(const FString&)
 {

@@ -106,7 +106,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 8.11 Jimbo's hair: real strands instead of a blob.
 
 ## Phase 9 — Oscar's list from his nap (2026-12-17), in this order
-- [ ] 9.1 The supervisor (mini boss): slower. Holds a clipboard and a pen. Hands up: every pen click he steps closer (like Baldi).
+- [x] 9.1 The supervisor (mini boss): slower. Holds a clipboard and a pen. Hands up: every pen click he steps closer (like Baldi).
       Shot while his hands are up: he charges at full speed; close a door and he waits 10 s, then vanishes. Clipboard down: 10 s to
       shoot him in the head, or he chases you.
 - [ ] 9.2 Walk up small snow and dirt hills. The tree in the arctic sky must go.

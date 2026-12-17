@@ -93,12 +93,13 @@ protected:
 
 	TWeakObjectPtr<AActor> Target;
 
+	void StartChase(AActor* NewTarget);
+
 private:
 	UFUNCTION()
 	void HandlePerception(AActor* Actor, FAIStimulus Stimulus);
 
 	void StartWander();
-	void StartChase(AActor* NewTarget);
 	void StrollSomewhere();
 
 	UPROPERTY(VisibleAnywhere, Category = "ThirdShift|Senses")

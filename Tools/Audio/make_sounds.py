@@ -410,7 +410,22 @@ def guard_sounds():
     save("Flatline", (tone(t, 980) + 0.15 * tone(t, 1960)) * np.clip((4.0 - t) / 0.8, 0, 1))
 
 
-os.makedirs(OUT, exist_ok=True)
+def clipboard_sounds():
+    """The Supervisor's pen: a sharp double click, plastic on a metal spring. And the clipboard: a slap of board and paper."""
+    t = time(0.25)
+    click = np.zeros_like(t)
+    for at, size, pitch in ((0.0, 1.0, 3900), (0.055, 0.7, 5200)):
+        local = np.clip(t - at, 0, None)
+        hit = (band(rng.normal(size=len(t)), 1800, 12000) * np.exp(-local / 0.0025)
+               + 0.6 * np.sin(2 * np.pi * pitch * local) * np.exp(-local / 0.012)
+               + 0.3 * np.sin(2 * np.pi * pitch * 1.71 * local) * np.exp(-local / 0.006)) * (t >= at)
+        click += size * hit
+    save("PenClick", room(click, 0.25, 6000, 0.12))
+    t = time(0.6)
+    slap = tone(t, 160 * (1 + np.exp(-t / 0.01))) * np.exp(-t / 0.03) + band(rng.normal(size=len(t)), 300, 6000) * np.exp(-t / 0.02)
+    paper = band(rng.normal(size=len(t)), 2000, 9000) * np.exp(-np.maximum(t - 0.03, 0) / 0.12) * (t > 0.03) * 0.35
+    save("ClipboardDown", room(slap + paper, 0.4, 4000, 0.2))
+
 fluorescent_hum()
 camera_switch()
 power_down()
@@ -421,7 +436,7 @@ morning_chime()
 room_shift()
 door_thud()
 for make in (safe_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder,
-             zombie_voices, guns, guard_sounds):
+             zombie_voices, guns, guard_sounds, clipboard_sounds):
     make()
 
 for file in sorted(os.listdir(OUT)):

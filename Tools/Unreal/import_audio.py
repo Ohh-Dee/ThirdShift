@@ -56,6 +56,8 @@ SOUNDS = {
     "Zombie_Death": (0.9, "SA_TS_Room"),
     "Boss_Roar": (1.0, "SA_TS_Far"),
     "Boss_Daze": (0.9, "SA_TS_Room"),
+    "PenClick": (1.0, "SA_TS_Far"),      # You must hear him coming from the next room.
+    "ClipboardDown": (0.9, "SA_TS_Far"),
 }
 
 for name, (inner, falloff) in DISTANCES.items():

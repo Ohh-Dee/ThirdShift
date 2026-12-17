@@ -165,6 +165,11 @@ def enemy():
     ts.finish(bp)
 
 
+# Where the clipboard and pen sit in his hands, relative to the bones hand_l and hand_r. Found by trying, with screenshots.
+CLIPBOARD_HOLD = dict(relative_location=unreal.Vector(0, 0, 0), relative_rotation=unreal.Rotator(roll=0, pitch=0, yaw=0))
+PEN_HOLD = dict(relative_location=unreal.Vector(0, 0, 0), relative_rotation=unreal.Rotator(roll=0, pitch=0, yaw=0))
+
+
 def supervisor():
     """An old man in a suit, 12% taller than a person. A door is 210 cm."""
     bp, cdo = ts.blueprint("BP_NightSupervisor", unreal.Supervisor)
@@ -173,6 +178,11 @@ def supervisor():
     cdo.set_editor_property("attack_animations", attacks())
     voices(cdo, 0.72, boss=True)
     dazed(cdo)
+    # The clipboard rules: see Supervisor.h. The pistol aiming pose holds both hands up in front of him.
+    ts.set_all(cdo, clipboard_rules=True, writing_animation=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MF_Pistol_Idle_ADS"),
+               pen_click_sound=sound("PenClick"), lower_sound=sound("ClipboardDown"), furious_sound=sound("Boss_Roar"))
+    ts.set_all(cdo.get_editor_property("clipboard"), static_mesh=ts.load(MESHES + "SM_Clipboard"), **CLIPBOARD_HOLD)
+    ts.set_all(cdo.get_editor_property("pen"), static_mesh=ts.load(MESHES + "SM_Pen"), **PEN_HOLD)
     ts.finish(bp)
     return bp.generated_class()
 
@@ -274,7 +284,7 @@ def lost_places():
     ts.finish(bp)
 
     bp, cdo = ts.blueprint("BP_NightLostPlace", unreal.LostPlace)
-    ts.set_all(cdo, leave_sound=sound("LeavePlace"), boss_class=ts.load(ts.GENERATED + "/Blueprints/BP_NightDemiBoss").generated_class(), boss_sound=sound("ItKnows"), thunder_sound=sound("Thunder"))
+    ts.set_all(cdo, leave_sound=sound("LeavePlace"), boss_class=ts.load(ts.GENERATED + "/Blueprints/BP_NightSupervisor").generated_class(), boss_sound=sound("ItKnows"), thunder_sound=sound("Thunder"))
     ts.finish(bp)
 
 

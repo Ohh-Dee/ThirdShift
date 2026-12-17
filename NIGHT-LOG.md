@@ -801,3 +801,36 @@ scare (it needs a real monster to kill you), the daze, and how the sounds sound.
 3. Light cone too strong? Open `Content/ThirdShift/Generated/Materials/MI_TS_LightBeam` and lower Bright (0.35).
 4. Monster voices too loud? Open `Content/ThirdShift/Generated/Audio/` and change the Volume of the `SFX_Zombie_` sounds.
 5. Power: `BP_NightShiftManager`, Class Defaults: Base Drain, Camera Drain, Broken Panel Drain. Doors: `BP_NightSafeDoor`, Power Drain.
+
+
+## 9.1 The supervisor and his clipboard (2026-12-17)
+**What I did**
+- The supervisor (the old man in the suit) holds a clipboard in his left hand and a click pen in his right, both up in front of
+  his face.
+- **Hands up (writing):** every click of the pen (you hear it from far away) he takes one quick step toward you, and then stands
+  still. The clicks slowly come faster, like Baldi. If he reaches you, he hits you.
+- **Shoot him while his hands are up** and he roars and runs at you at full speed (540, faster than your walk, slower than your sprint).
+  Shut yourself in the office with both doors closed: he waits 10 seconds at the door, then he is gone, as if he went around a
+  corner. After 25 seconds he is back where he came from, writing again.
+- **Every 16 to 28 seconds he lowers the clipboard** (a slap of board and paper). Now you have 10 seconds to shoot him in the head:
+  he is dazed, and then he starts writing again. Body shots do nothing then. Miss the 10 seconds and he comes running.
+- While he runs at you, a headshot dazes him too, and afterwards he writes again.
+- He is now also the boss in the lost places (before, that was the skull man, the demi-boss). The demi-boss still comes when the
+  eye-carriers' suspicion is full, and walks slower now too (160, chasing 260, was 220 and 330).
+
+**Files:** `Supervisor.h/.cpp`, `ShiftEnemyController.h` (StartChase can now be used by the supervisor's brain), a new test
+`ThirdShift.Enemy.Clipboard`. Models `SM_Clipboard` and `SM_Pen` in `make_office.py`, sounds `SFX_PenClick` and `SFX_ClipboardDown`.
+
+**Choices**
+- There is no animation of a man holding a clipboard, so he uses Manny's "aim a pistol" pose: both hands up in front of him.
+  While he steps he slides a little in that pose, which fits the Baldi idea. A real animation from you would look better.
+- His sheet is the ammo sign-out sheet from the locker.
+
+**Tested:** builds, all 23 tests pass (the new one checks every rule above except the door), and a screenshot of him with the clipboard.
+**Not tested:** how it feels to play against him.
+
+**Oscar, in the editor:**
+1. Open `BP_NightSupervisor`, click Class Defaults, and find ThirdShift|Clipboard: Click Interval, Step Distance, Writing Time,
+   Lowered Time, Furious Speed, Door Wait Time, Gone Time.
+2. Clipboard or pen in the wrong place in his hand? In the Components list click Clipboard or Pen and change Location and Rotation.
+3. To turn the rules off (back to the old hunter): untick Clipboard Rules.
