@@ -9,6 +9,7 @@
 
 class APlayerController;
 class ASecurityCamera;
+class UCameraOverlayWidget;
 class UInputAction;
 class UInputMappingContext;
 
@@ -41,6 +42,10 @@ public:
 	/** Seconds the view takes to move to another camera. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Desk", meta = (ClampMin = "0"))
 	float BlendTime = 0.2f;
+
+	/** Drawn on screen while watching. Use WBP_CameraOverlay here, or leave the plain built-in one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Desk")
+	TSubclassOf<UCameraOverlayWidget> OverlayClass;
 
 	/** Extra key bindings that are only active while watching (IMC_Cameras). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Input")
@@ -93,6 +98,9 @@ private:
 
 	UFUNCTION()
 	void HandlePowerOut();
+
+	UPROPERTY()
+	TObjectPtr<UCameraOverlayWidget> CameraOverlay;
 
 	TWeakObjectPtr<APawn> Viewer;
 	TWeakObjectPtr<APlayerController> ViewerController;

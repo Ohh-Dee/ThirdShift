@@ -8,6 +8,7 @@
 #include "ShiftManager.generated.h"
 
 class ARepairPanel;
+class UShiftHUDWidget;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPowerChanged, float, Power, float, MaxPower);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnClockChanged, FText, ClockText);
@@ -95,6 +96,15 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0.1"))
 	float BreakIntervalMax = 70.f;
+
+	// --- HUD ---
+
+	/** The widget with the power bar and clock. Use WBP_ShiftHUD here, or leave the plain built-in one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|HUD")
+	TSubclassOf<UShiftHUDWidget> HUDClass;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD")
+	TObjectPtr<UShiftHUDWidget> ShiftHUD;
 
 	// --- Events ---
 

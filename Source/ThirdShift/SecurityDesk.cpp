@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "SecurityDesk.h"
+#include "CameraOverlayWidget.h"
 #include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -15,6 +16,7 @@
 ASecurityDesk::ASecurityDesk()
 {
 	PrimaryActorTick.bCanEverTick = false;
+	OverlayClass = UCameraOverlayWidget::StaticClass();
 }
 
 void ASecurityDesk::BeginPlay()
@@ -86,6 +88,11 @@ void ASecurityDesk::EnterCameras(APawn* Pawn)
 
 	SetCameraKeysActive(true);
 	SetCamerasInUse(true);
+	if (OverlayClass && Controller->GetLocalPlayer())
+	{
+		CameraOverlay = CreateWidget<UCameraOverlayWidget>(Controller, OverlayClass);
+		CameraOverlay->AddToViewport();
+	}
 	OnViewingChanged.Broadcast(true, Pawn);
 	ShowCamera(Cameras.IsValidIndex(CurrentCameraIndex) ? CurrentCameraIndex : 0);
 }
@@ -97,6 +104,12 @@ void ASecurityDesk::ExitCameras()
 		return;
 	}
 	bIsViewing = false;
+
+	if (CameraOverlay)
+	{
+		CameraOverlay->RemoveFromParent();
+		CameraOverlay = nullptr;
+	}
 
 	if (APlayerController* Controller = ViewerController.Get())
 	{
@@ -180,6 +193,10 @@ void ASecurityDesk::ShowCamera(int32 Index)
 		return;
 	}
 	ViewerController->SetViewTargetWithBlend(Camera, BlendTime);
+	if (CameraOverlay)
+	{
+		CameraOverlay->SetCameraName(Camera->CameraName);
+	}
 	OnCameraChanged.Broadcast(Camera, Index);
 }
 

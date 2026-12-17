@@ -1,0 +1,44 @@
+// Third Shift
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "ShiftHUDWidget.generated.h"
+
+class UProgressBar;
+class UTextBlock;
+
+/**
+ * Shows the power and the clock. It listens to the shift manager, so nothing has to update it.
+ *
+ * "BindWidget" connects each variable to the widget with exactly that name in the Widget
+ * Blueprint. If a name is missing there, the Blueprint refuses to compile and tells you which one.
+ */
+UCLASS()
+class THIRDSHIFT_API UShiftHUDWidget : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidget))
+	TObjectPtr<UProgressBar> PowerBar;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidget))
+	TObjectPtr<UTextBlock> PowerText;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidget))
+	TObjectPtr<UTextBlock> ClockText;
+
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+
+private:
+	UFUNCTION()
+	void HandlePowerChanged(float Power, float MaxPower);
+
+	UFUNCTION()
+	void HandleClockChanged(FText NewClockText);
+};

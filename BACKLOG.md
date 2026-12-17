@@ -21,7 +21,7 @@ Oscar may reorder or add items. Don't skip ahead unless an item is blocked.
 - [x] 1.3 `ISecurityInteractable` (C++ interface: Interact, StopInteract, CanInteract) and
       `ARepairPanel` (hold to repair, keeps progress, cancel by distance, triggers ShiftRoom).
 - [x] 1.4 `ASecurityCamera`, `ASecurityDesk` (camera view switching, input context, blocked at power out).
-- [ ] 1.5 C++ HUD widgets: `UShiftHUDWidget`, `UCameraOverlayWidget` with `BindWidget`
+- [x] 1.5 C++ HUD widgets: `UShiftHUDWidget`, `UCameraOverlayWidget` with `BindWidget`
       (Oscar keeps the WBP layouts and reparents them).
 
 ## Phase 2 — replace Epic's Combat template, `Content/Variant_Combat/` (guard, weapons, enemies)

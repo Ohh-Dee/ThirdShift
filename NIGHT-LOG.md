@@ -185,3 +185,26 @@ the same times.
 4. In Class Defaults > ThirdShift > Input, set Camera Mapping Context to `IMC_Cameras`, Next Camera Action to
    `IA_CameraNext` and Previous Camera Action to `IA_CameraPrev`. Compile and Save.
 5. In the level, select the desk and fill `Cameras` in the order you want.
+
+---
+
+## 1.5 HUD widgets (2026-12-17)
+**What I did**
+- `UShiftHUDWidget` shows the power and the clock by listening to the shift manager. The manager creates it by itself.
+- `UCameraOverlayWidget` shows the camera name and REC. The desk creates it and removes it by itself.
+
+**Files:** `ShiftHUDWidget.*`, `CameraOverlayWidget.*`, `WidgetLayout.h`, `Tests/WidgetTest.cpp`, and small changes in
+`ShiftManager.*` and `SecurityDesk.*`
+
+**Choices**
+- Both widgets draw a plain layout of their own when no Widget Blueprint is set, so every level has a working HUD.
+
+**Tested:** the bar, the texts and the clock follow the shift manager.
+
+**Oscar, in the editor:** after 1.2 (HUD) and 1.4 (overlay).
+1. Open `WBP_ShiftHUD`. Switch to Graph, then File > Reparent Blueprint > `ShiftHUDWidget`. The widgets must be named
+   exactly `PowerBar`, `PowerText` and `ClockText`. Compile and Save.
+2. Open `BP_ShiftManager` > Class Defaults > ThirdShift > HUD and set HUD Class to `WBP_ShiftHUD`.
+3. Open `WBP_CameraOverlay` and reparent it to `CameraOverlayWidget`. It needs a text named `CameraNameText`. Keep your
+   Blink animation and the node that plays it. Compile and Save.
+4. Open `BP_SecurityDesk` > Class Defaults > ThirdShift > Desk and set Overlay Class to `WBP_CameraOverlay`.

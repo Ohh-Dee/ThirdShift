@@ -3,7 +3,9 @@
 #include "ShiftManager.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
 #include "RepairPanel.h"
+#include "ShiftHUDWidget.h"
 #include "ShiftRoom.h"
 #include "ThirdShift.h"
 #include "TimerManager.h"
@@ -15,6 +17,7 @@ static constexpr int32 HoursInShift = 6;
 AShiftManager::AShiftManager()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	HUDClass = UShiftHUDWidget::StaticClass();
 }
 
 AShiftManager* AShiftManager::GetShiftManager(const UObject* WorldContextObject)
@@ -55,6 +58,14 @@ void AShiftManager::BeginPlay()
 
 	Power = FMath::Clamp(Power, 0.f, MaxPower);
 	ScheduleNextBreak();
+
+	// A widget needs a real player on this PC to show it to. The automated tests have none.
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	if (HUDClass && Controller && Controller->GetLocalPlayer())
+	{
+		ShiftHUD = CreateWidget<UShiftHUDWidget>(Controller, HUDClass);
+		ShiftHUD->AddToViewport();
+	}
 }
 
 void AShiftManager::Tick(float DeltaTime)
