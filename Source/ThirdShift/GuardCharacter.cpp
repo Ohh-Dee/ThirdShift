@@ -10,11 +10,13 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "GuardHUDWidget.h"
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
 #include "Perception/AISense_Hearing.h"
 #include "SecurityDesk.h"
 #include "SecurityInteractable.h"
+#include "Weapon.h"
 
 AGuardCharacter::AGuardCharacter()
 {
@@ -39,6 +41,8 @@ AGuardCharacter::AGuardCharacter()
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
 	Camera->bUsePawnControlRotation = false;
+
+	HUDClass = UGuardHUDWidget::StaticClass();
 }
 
 void AGuardCharacter::BeginPlay()
@@ -46,6 +50,7 @@ void AGuardCharacter::BeginPlay()
 	Super::BeginPlay();
 	Health = MaxHealth;
 	UpdateMoveSpeed();
+	SpawnWeapons();
 }
 
 // --- Input ---
@@ -67,6 +72,12 @@ void AGuardCharacter::PawnClientRestart()
 				Input->AddMappingContext(Context, 0);
 			}
 		}
+	}
+
+	if (LocalPlayer && HUDClass && !GuardHUD)
+	{
+		GuardHUD = CreateWidget<UGuardHUDWidget>(GetController<APlayerController>(), HUDClass);
+		GuardHUD->AddToViewport();
 	}
 }
 
@@ -103,6 +114,21 @@ void AGuardCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	{
 		Input->BindAction(InteractAction, ETriggerEvent::Started, this, &AGuardCharacter::StartInteract);
 		Input->BindAction(InteractAction, ETriggerEvent::Completed, this, &AGuardCharacter::StopInteract);
+	}
+	if (FireAction)
+	{
+		Input->BindAction(FireAction, ETriggerEvent::Started, this, &AGuardCharacter::Fire);
+	}
+	if (ReloadAction)
+	{
+		Input->BindAction(ReloadAction, ETriggerEvent::Started, this, &AGuardCharacter::Reload);
+	}
+	for (int32 i = 0; i < WeaponActions.Num(); ++i)
+	{
+		if (WeaponActions[i])
+		{
+			Input->BindAction(WeaponActions[i], ETriggerEvent::Started, this, &AGuardCharacter::EquipWeapon, i);
+		}
 	}
 }
 
@@ -144,6 +170,10 @@ void AGuardCharacter::SetAiming(bool bNewAiming)
 	bUseControllerRotationYaw = bIsAiming;
 	GetCharacterMovement()->bOrientRotationToMovement = !bIsAiming;
 	UpdateMoveSpeed();
+	if (bIsAiming)
+	{
+		SetHolstered(false);
+	}
 }
 
 void AGuardCharacter::UpdateMoveSpeed()
@@ -160,6 +190,12 @@ void AGuardCharacter::Tick(float DeltaTime)
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bIsAiming ? AimFOV : DefaultFOV, DeltaTime, AimZoomSpeed));
 
 	UpdateSprintNoise(DeltaTime);
+
+	SecondsSinceAiming = bIsAiming ? 0.f : SecondsSinceAiming + DeltaTime;
+	if (!bHolstered && SecondsSinceAiming > HolsterDelay)
+	{
+		SetHolstered(true);
+	}
 }
 
 void AGuardCharacter::UpdateSprintNoise(float DeltaTime)
@@ -247,6 +283,94 @@ bool AGuardCharacter::IsAtDesk() const
 {
 	// Ask the desk, because a blackout can end the viewing without the guard doing anything.
 	return CurrentDesk.IsValid() && CurrentDesk->IsViewedBy(this);
+}
+
+// --- Weapons ---
+
+void AGuardCharacter::SpawnWeapons()
+{
+	FActorSpawnParameters Params;
+	Params.Owner = this;
+	Params.Instigator = this; // Enemies can then see who shot them.
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	for (const TSubclassOf<AWeapon>& WeaponClass : WeaponClasses)
+	{
+		AWeapon* Weapon = WeaponClass ? GetWorld()->SpawnActor<AWeapon>(WeaponClass, GetActorTransform(), Params) : nullptr;
+		if (Weapon)
+		{
+			Weapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, WeaponSocket);
+			Weapon->SetActorHiddenInGame(true);
+		}
+		Weapons.Add(Weapon); // Also when empty, so key 2 is always the second weapon.
+	}
+	if (Weapons.Num() > 0)
+	{
+		EquippedIndex = 0;
+	}
+}
+
+AWeapon* AGuardCharacter::GetEquippedWeapon() const
+{
+	return Weapons.IsValidIndex(EquippedIndex) ? Weapons[EquippedIndex].Get() : nullptr;
+}
+
+void AGuardCharacter::EquipWeapon(int32 Index)
+{
+	if (bIsDead || IsAtDesk() || !Weapons.IsValidIndex(Index) || !Weapons[Index])
+	{
+		return;
+	}
+	if (AWeapon* Old = GetEquippedWeapon(); Old && Index != EquippedIndex)
+	{
+		Old->CancelReload();
+		Old->SetActorHiddenInGame(true);
+	}
+	EquippedIndex = Index;
+	SecondsSinceAiming = 0.f;
+	SetHolstered(false);
+}
+
+void AGuardCharacter::SetHolstered(bool bNewHolstered)
+{
+	bHolstered = bNewHolstered;
+	if (AWeapon* Weapon = GetEquippedWeapon())
+	{
+		Weapon->SetActorHiddenInGame(bHolstered);
+	}
+}
+
+bool AGuardCharacter::CanFire() const
+{
+	const AWeapon* Weapon = GetEquippedWeapon();
+	return Weapon && bIsAiming && !bIsDead && !IsAtDesk() && Weapon->CanFire();
+}
+
+void AGuardCharacter::Fire()
+{
+	AWeapon* Weapon = GetEquippedWeapon();
+	if (CanFire())
+	{
+		// Shoot where the middle of the screen points. Start level with the guard, not at the camera,
+		// or a shot could hit something that stands between the camera and the guard's back.
+		const FVector Direction = GetControlRotation().Vector();
+		const FVector Start = Camera->GetComponentLocation() + Direction * CameraArm->TargetArmLength;
+		Weapon->Fire(Start, Direction);
+	}
+	else if (Weapon && bIsAiming && Weapon->AmmoInMagazine == 0)
+	{
+		Weapon->StartReload(); // Pulling the trigger on an empty gun reloads it.
+	}
+}
+
+void AGuardCharacter::Reload()
+{
+	if (AWeapon* Weapon = GetEquippedWeapon(); Weapon && !bIsDead && !IsAtDesk())
+	{
+		SetHolstered(false);
+		SecondsSinceAiming = 0.f;
+		Weapon->StartReload();
+	}
 }
 
 // --- Health ---

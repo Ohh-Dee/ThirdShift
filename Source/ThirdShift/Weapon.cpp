@@ -1,0 +1,147 @@
+// Third Shift
+
+#include "Weapon.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/Character.h"
+#include "Kismet/GameplayStatics.h"
+#include "NiagaraFunctionLibrary.h"
+#include "Perception/AISense_Hearing.h"
+#include "ThirdShift.h"
+#include "TimerManager.h"
+
+static const FName MuzzleSocket(TEXT("Muzzle"));
+
+AWeapon::AWeapon()
+{
+	PrimaryActorTick.bCanEverTick = false;
+
+	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	SetRootComponent(Mesh);
+	// The gun is only for show. With collision on, it would push its own guard around.
+	Mesh->SetCollisionProfileName(TEXT("NoCollision"));
+}
+
+void AWeapon::BeginPlay()
+{
+	Super::BeginPlay();
+	AmmoInMagazine = Data.MagazineSize;
+	ReserveAmmo = FMath::Min(Data.StartReserve, Data.MaxReserve);
+}
+
+bool AWeapon::IsReloading() const
+{
+	return GetWorldTimerManager().IsTimerActive(ReloadTimer);
+}
+
+bool AWeapon::CanFire() const
+{
+	return AmmoInMagazine > 0 && !IsReloading() && GetWorld()->GetTimeSeconds() >= NextShotTime;
+}
+
+bool AWeapon::CanReload() const
+{
+	return !IsReloading() && ReserveAmmo > 0 && AmmoInMagazine < Data.MagazineSize;
+}
+
+bool AWeapon::Fire(const FVector& Start, const FVector& Direction)
+{
+	if (!CanFire())
+	{
+		return false;
+	}
+
+	--AmmoInMagazine;
+	NextShotTime = GetWorld()->GetTimeSeconds() + Data.FireDelay;
+
+	const float HalfAngle = FMath::DegreesToRadians(Data.SpreadDegrees);
+	for (int32 i = 0; i < Data.PelletCount; ++i)
+	{
+		// VRandCone picks a random direction inside a cone, like pellets leaving a shotgun.
+		FirePellet(Start, HalfAngle > 0.f ? FMath::VRandCone(Direction, HalfAngle) : Direction.GetSafeNormal());
+	}
+
+	const FVector Muzzle = Mesh->GetSocketLocation(MuzzleSocket); // Without the socket this is the gun's origin.
+	if (Data.FireSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, Data.FireSound, Muzzle);
+	}
+	if (Data.MuzzleFlash)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAttached(Data.MuzzleFlash, Mesh, MuzzleSocket, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
+	}
+	PlayOnOwner(Data.FireMontage);
+
+	// The Supervisor will have to ignore the "Gunfire" tag. Every other enemy walks toward it.
+	UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetActorLocation(), 1.f, GetOwner(), Data.NoiseRange, TEXT("Gunfire"));
+
+	OnAmmoChanged.Broadcast(AmmoInMagazine, ReserveAmmo);
+	return true;
+}
+
+void AWeapon::FirePellet(const FVector& Start, const FVector& Direction)
+{
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(WeaponFire), false, this);
+	Params.AddIgnoredActor(GetOwner());
+
+	FHitResult Hit;
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Direction * Data.Range, TraceChannel_Weapon, Params))
+	{
+		return;
+	}
+
+	// "Point damage" carries the hit along, including the bone. That is how the enemy knows it was a headshot.
+	AController* Shooter = GetInstigatorController();
+	UGameplayStatics::ApplyPointDamage(Hit.GetActor(), Data.DamagePerPellet, Direction, Hit, Shooter, this, nullptr);
+
+	if (Data.ImpactEffect)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Data.ImpactEffect, Hit.ImpactPoint, Hit.ImpactNormal.Rotation());
+	}
+}
+
+void AWeapon::StartReload()
+{
+	if (!CanReload())
+	{
+		return;
+	}
+	PlayOnOwner(Data.ReloadMontage);
+	GetWorldTimerManager().SetTimer(ReloadTimer, this, &AWeapon::FinishReloadStep, Data.ReloadTime, false);
+}
+
+void AWeapon::FinishReloadStep()
+{
+	const int32 Missing = Data.MagazineSize - AmmoInMagazine;
+	const int32 Loaded = FMath::Min3(Missing, ReserveAmmo, Data.bLoadsOneAtATime ? 1 : Missing);
+	AmmoInMagazine += Loaded;
+	ReserveAmmo -= Loaded;
+
+	GetWorldTimerManager().ClearTimer(ReloadTimer);
+	OnAmmoChanged.Broadcast(AmmoInMagazine, ReserveAmmo);
+
+	if (Data.bLoadsOneAtATime)
+	{
+		StartReload(); // Load the next shell. Does nothing when full or out of shells.
+	}
+}
+
+void AWeapon::CancelReload()
+{
+	GetWorldTimerManager().ClearTimer(ReloadTimer);
+}
+
+int32 AWeapon::AddReserveAmmo(int32 Amount)
+{
+	const int32 Added = FMath::Clamp(Amount, 0, Data.MaxReserve - ReserveAmmo);
+	ReserveAmmo += Added;
+	OnAmmoChanged.Broadcast(AmmoInMagazine, ReserveAmmo);
+	return Added;
+}
+
+void AWeapon::PlayOnOwner(UAnimMontage* Montage) const
+{
+	if (ACharacter* Character = Cast<ACharacter>(GetOwner()); Character && Montage)
+	{
+		Character->PlayAnimMontage(Montage);
+	}
+}

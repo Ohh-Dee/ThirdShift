@@ -27,7 +27,35 @@ def manny(character):
     )
 
 
-def guard():
+def weapon(name, **data):
+    """A gun. The model is added in build 3.5; until then the gun works but is invisible."""
+    bp, cdo = ts.blueprint(name, unreal.Weapon)
+    values = cdo.get_editor_property("data")
+    ts.set_all(
+        values,
+        muzzle_flash=ts.load("/Game/ThirdShift/FX/NS_MuzzleFlash"),
+        impact_effect=ts.load("/Game/ThirdShift/FX/NS_BulletImpact"),
+        fire_sound=ts.load("/Game/ThirdShift/Audio/SW_PistolShot"),
+        **data
+    )
+    cdo.set_editor_property("data", values)
+    ts.finish(bp)
+    return bp.generated_class()
+
+
+def weapons():
+    """The numbers come from Oscar's BP_Guard."""
+    return [
+        weapon("BP_NightPistol", weapon_name="M1911", magazine_size=7, start_reserve=28, max_reserve=42,
+               reload_time=2.0, loads_one_at_a_time=False, pellet_count=1, spread_degrees=0.0,
+               damage_per_pellet=2.0, fire_delay=0.15),
+        weapon("BP_NightShotgun", weapon_name="Shotgun", magazine_size=6, start_reserve=12, max_reserve=24,
+               reload_time=0.85, loads_one_at_a_time=True, pellet_count=8, spread_degrees=4.0,
+               damage_per_pellet=1.0, fire_delay=0.9),
+    ]
+
+
+def guard(weapon_classes):
     bp, cdo = ts.blueprint("BP_NightGuard", unreal.GuardCharacter)
     manny(cdo)
     ts.set_all(
@@ -38,9 +66,13 @@ def guard():
         sprint_action=ts.load(ts.INPUT + "/IA_Sprint"),
         aim_action=ts.load(ts.INPUT + "/IA_Aim"),
         interact_action=ts.load(ts.INPUT + "/IA_Interact"),
+        fire_action=ts.load(ts.INPUT + "/IA_Fire"),
+        reload_action=ts.load(ts.INPUT + "/IA_Reload"),
+        weapon_actions=[ts.load(ts.INPUT + "/IA_Weapon1"), ts.load(ts.INPUT + "/IA_Weapon2")],
+        weapon_classes=weapon_classes,
     )
     ts.finish(bp)
 
 
-guard()
+guard(weapons())
 unreal.log("BLUEPRINTS OK")

@@ -240,3 +240,28 @@ the same times.
 4. Add a Blend Poses by Bool node. Connect **Get bIsAiming** to Active Value, `MF_Pistol_Idle_ADS` to True Pose and the
    walk to False Pose. Connect the result to Output Pose. Compile and Save.
 5. Make a Blueprint child of `BP_NightGuard` named `BP_MyGuard`. Select Mesh and set Anim Class to `ABP_NightGuard`.
+
+---
+
+## 2.2 Weapons (2026-12-17)
+**What I did**
+- `FWeaponData` holds the numbers of a gun. `AWeapon` shoots, spreads pellets, reloads and makes the noise of a shot.
+- The guard can carry guns, switch with 1 and 2, aim, fire, reload, and puts the gun away after 30 seconds without aiming.
+- `UGuardHUDWidget` shows ammo, health, the aiming cross and an [E] hint when there is something to use.
+- `BP_NightPistol` and `BP_NightShotgun` have the numbers, effects and sound from your `BP_Guard`.
+
+**Files:** `WeaponData.h`, `Weapon.*`, `GuardHUDWidget.*`, changes in `GuardCharacter.*`, `Tests/WeaponTest.cpp`,
+`Tools/Unreal/build_blueprints.py`
+
+**Choices**
+- Pistol and shotgun are the same class with different numbers, so a new gun needs no new code.
+- Pulling the trigger on an empty gun reloads it.
+- A shot is heard up to 35 meters away. The noise has the tag `Gunfire`, so the Supervisor can ignore it later.
+- The guns are invisible until 3.5 makes their models. Both use your pistol sound for now.
+- The fire and reload montages are empty, because they need a Slot in an Animation Blueprint, and that is your part.
+
+**Tested:** ammo, fire delay, hits, reloading, shell-by-shell loading, switching and holstering.
+
+**Oscar, in the editor:** optional, once you have `ABP_NightGuard` from 2.1.
+1. In its AnimGraph, add a Slot 'DefaultSlot' node just before Output Pose. Compile and Save.
+2. Open your pistol Blueprint > Class Defaults > ThirdShift > Weapon and set Fire Montage to `MM_Pistol_Fire_Montage`.

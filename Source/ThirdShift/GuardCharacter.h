@@ -7,7 +7,9 @@
 #include "GuardCharacter.generated.h"
 
 class ASecurityDesk;
+class AWeapon;
 class UCameraComponent;
+class UGuardHUDWidget;
 class UInputAction;
 class UInputMappingContext;
 class USpringArmComponent;
@@ -99,6 +101,23 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Health")
 	FOnGuardDied OnDied;
 
+	// --- Weapons ---
+
+	/** The guns the guard carries: key 1 takes the first, key 2 the second. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapons")
+	TArray<TSubclassOf<AWeapon>> WeaponClasses;
+
+	/** The spot on the skeleton that holds the gun. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapons")
+	FName WeaponSocket = TEXT("HandGrip_R");
+
+	/** Seconds without aiming before the guard puts the gun away. Aiming takes it out again. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapons")
+	float HolsterDelay = 30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|HUD")
+	TSubclassOf<UGuardHUDWidget> HUDClass;
+
 	// --- Input (set in the Blueprint child) ---
 
 	/** Every key layout that is active while playing. */
@@ -120,6 +139,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
 	TObjectPtr<UInputAction> InteractAction;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
+	TObjectPtr<UInputAction> FireAction;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
+	TObjectPtr<UInputAction> ReloadAction;
+
+	/** One action per weapon, in the same order as WeaponClasses. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
+	TArray<TObjectPtr<UInputAction>> WeaponActions;
+
 	// --- State, also read by the Animation Blueprint through UGuardAnimInstance ---
 
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
@@ -135,6 +164,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
 	bool IsDead() const { return bIsDead; }
 
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
+	AWeapon* GetEquippedWeapon() const;
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
+	bool IsHolstered() const { return bHolstered; }
+
+	/** Aiming, not at the desk, and the gun itself is ready. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
+	bool CanFire() const;
+
 	// --- Actions. The keys call these, and so can Blueprint. ---
 
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
@@ -148,6 +187,16 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
 	void StopInteract();
+
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
+	void Fire();
+
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
+	void Reload();
+
+	/** Take out weapon 0, 1, ... from WeaponClasses. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
+	void EquipWeapon(int32 Index);
 
 	/** What E would use right now, or nothing. The HUD uses this to show a hint. */
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Actions")
@@ -174,12 +223,23 @@ private:
 	void StopSprint() { SetSprinting(false); }
 	void UpdateMoveSpeed();
 	void UpdateSprintNoise(float DeltaTime);
+	void SpawnWeapons();
+	void SetHolstered(bool bNewHolstered);
 	void Die();
 
 	bool bIsAiming = false;
 	bool bWantsToSprint = false;
 	bool bIsDead = false;
+	bool bHolstered = true;
+	float SecondsSinceAiming = 0.f;
 	float NextNoiseIn = 0.f;
+
+	UPROPERTY()
+	TArray<TObjectPtr<AWeapon>> Weapons;
+	int32 EquippedIndex = INDEX_NONE;
+
+	UPROPERTY()
+	TObjectPtr<UGuardHUDWidget> GuardHUD;
 
 	/** The thing E is being held on, so it can be told when E is released. */
 	TWeakObjectPtr<AActor> CurrentInteractable;

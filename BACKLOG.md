@@ -30,7 +30,7 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
       in `Content/ThirdShift/Input/`), walk, sprint (makes noise), third-person camera with
       over-shoulder aim, interact trace using ISecurityInteractable, health, death → lose.
       `UGuardAnimInstance` exposes Speed, bIsAiming, bIsSprinting, bAtDesk, bIsDead.
-- [ ] 2.2 `FWeaponData` struct + `AWeapon` (pistol and shotgun): hitscan, pellets/spread, magazine,
+- [x] 2.2 `FWeaponData` struct + `AWeapon` (pistol and shotgun): hitscan, pellets/spread, magazine,
       reserve, reload time, fire delay, headshot bones, gunfire noise event. Uses `CanFire` rule.
 - [ ] 2.3 `AShiftEnemy` + `AShiftEnemyController`: C++ AI (idle/wander, hear noise → investigate,
       see player → chase, attack in range), AI Perception sight + hearing, health,

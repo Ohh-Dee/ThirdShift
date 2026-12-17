@@ -1,0 +1,78 @@
+// Third Shift
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "WeaponData.h"
+#include "Weapon.generated.h"
+
+class UStaticMeshComponent;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnAmmoChanged, int32, AmmoInMagazine, int32, ReserveAmmo);
+
+/**
+ * A gun. It knows its ammo and how to shoot and reload. The guard decides when that is allowed.
+ * The pistol and the shotgun are the same class with different WeaponData.
+ */
+UCLASS(Blueprintable)
+class THIRDSHIFT_API AWeapon : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AWeapon();
+
+	/** The gun's model. Give the mesh a socket named "Muzzle" at the end of the barrel. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapon")
+	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ShowOnlyInnerProperties))
+	FWeaponData Data;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Weapon")
+	int32 AmmoInMagazine = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Weapon")
+	int32 ReserveAmmo = 0;
+
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Weapon")
+	FOnAmmoChanged OnAmmoChanged;
+
+	/** Ammo in the magazine, not reloading, and the last shot is finished. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Weapon")
+	bool CanFire() const;
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Weapon")
+	bool CanReload() const;
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Weapon")
+	bool IsReloading() const;
+
+	/** Shoot from Start toward Direction. Returns false if the gun could not fire. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapon")
+	bool Fire(const FVector& Start, const FVector& Direction);
+
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapon")
+	void StartReload();
+
+	/** Stop reloading. Shells that are already in stay in. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapon")
+	void CancelReload();
+
+	/** Pick up spare rounds. Returns how many fit. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapon")
+	int32 AddReserveAmmo(int32 Amount);
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	void FirePellet(const FVector& Start, const FVector& Direction);
+	void FinishReloadStep();
+	void PlayOnOwner(UAnimMontage* Montage) const;
+
+	/** The game time at which the next shot is possible. */
+	double NextShotTime = 0.0;
+	FTimerHandle ReloadTimer;
+};
