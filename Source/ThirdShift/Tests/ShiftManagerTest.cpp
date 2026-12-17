@@ -4,7 +4,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/PointLightComponent.h"
+#include "Components/RectLightComponent.h"
+#include "Engine/PointLight.h"
 #include "RepairPanel.h"
+#include "ShiftLight.h"
 #include "ShiftManager.h"
 #include "TestWorld.h"
 
@@ -28,6 +32,33 @@ bool FShiftPowerTest::RunTest(const FString&)
 	World.Advance(1.f);
 	TestTrue(TEXT("Power out at zero"), Manager->bPowerOut);
 	TestFalse(TEXT("A blackout does not end the shift"), Manager->bShiftOver);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShiftBlackoutTest, "ThirdShift.Shift.Blackout", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FShiftBlackoutTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	AShiftManager* Manager = World.Spawn<AShiftManager>();
+	AShiftLight* Lamp = World.Spawn<AShiftLight>();
+	Lamp->bFlickers = true;
+	AShiftLight* Battery = World.Spawn<AShiftLight>();
+	Battery->bEmergency = true;
+	APointLight* Tagged = World.Spawn<APointLight>();
+	Tagged->Tags.Add(TEXT("ShiftLight"));
+	APointLight* Emergency = World.Spawn<APointLight>();
+	World.BeginPlay();
+	TestTrue(TEXT("The lamp is on"), Lamp->IsPowered());
+	TestFalse(TEXT("The emergency lamp is off"), Battery->Light->IsVisible());
+
+	Manager->Power = 0.f;
+	World.Advance(0.2f);
+	TestFalse(TEXT("The lamp has no power"), Lamp->IsPowered());
+	TestTrue(TEXT("The emergency lamp comes on"), Battery->Light->IsVisible());
+	World.Advance(12.f);
+	TestFalse(TEXT("A broken lamp does not flicker back on"), Lamp->Light->IsVisible());
+	TestFalse(TEXT("A normal light with the tag is off"), Tagged->GetLightComponent()->IsVisible());
+	TestTrue(TEXT("A light without the tag stays on"), Emergency->GetLightComponent()->IsVisible());
 	return true;
 }
 

@@ -33,7 +33,7 @@ AShiftLight::AShiftLight()
 void AShiftLight::BeginPlay()
 {
 	Super::BeginPlay();
-	SetPowered(bPowered);
+	SetPowered(bPowered && !bEmergency);
 }
 
 void AShiftLight::SetPowered(bool bNewPowered)

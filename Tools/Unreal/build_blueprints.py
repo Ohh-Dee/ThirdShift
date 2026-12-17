@@ -137,6 +137,16 @@ def ceiling_light(name, flickers):
     ts.finish(bp)
 
 
+def emergency_light():
+    """A small amber lamp that only works in a blackout. Not red: red always means "this way out"."""
+    bp, cdo = ts.blueprint("BP_NightEmergencyLight", unreal.ShiftLight)
+    mesh, light = cdo.get_editor_property("mesh"), cdo.get_editor_property("light")
+    ts.set_all(mesh, static_mesh=ts.load(MESHES + "SM_CeilingLight"), relative_scale3d=unreal.Vector(0.35, 0.35, 0.7))
+    ts.set_all(light, intensity=2600.0, attenuation_radius=800.0, light_color=unreal.Color(r=255, g=165, b=80))
+    ts.set_all(cdo, emergency=True, lamp_glow=1.5)
+    ts.finish(bp)
+
+
 def exit_sign():
     """The red light to follow. Hang it above a door. It has its own battery, so a blackout does not touch it."""
     bp, _ = ts.blueprint("BP_NightExitSign", unreal.Actor)
@@ -173,6 +183,7 @@ desk()
 ceiling_light("BP_NightCeilingLight", False)
 ceiling_light("BP_NightCeilingLight_Broken", True)
 exit_sign()
+emergency_light()
 shift_manager()
 shift_room()
 unreal.log("BLUEPRINTS OK")

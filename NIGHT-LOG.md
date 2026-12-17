@@ -442,7 +442,7 @@ wall and that there is still a way back, and that an enemy walks to a noise. It 
 - Our guns point along +X, but Manny's hand expects +Y. The guard has a new setting `WeaponRotation` that turns them.
 
 **Tested:** I looked at screenshots of both guns in the hand.
-**Not finished:** the guard still holds his arms as if he had no gun. That needs your Animation Blueprint (see 2.1).
+**Not finished:** the arms still move as if the hand were empty. That needs your Animation Blueprint (see 2.1).
 
 ---
 
@@ -490,3 +490,28 @@ I did this one before 4.1, because the corridor and the doors of the rooms depen
 **Tested:** all 15 tests pass. The level test now walks from the panel back to the hub in all four rooms.
 
 **Oscar, in the editor:** play `L_Night_Systems`, repair the panel in the shift room, then turn around.
+
+---
+
+## 4.1 Blackout (2026-12-17)
+**What I did**
+- When the power reaches zero, every actor with the tag `ShiftLight` goes dark: our lamps, normal lights and monitors.
+  The desk throws the player out and its screens go black. The spawners already sent more enemies since 2.4.
+- 20 seconds later the shift manager fires the event `OnSupervisorSpawn`. There is no Supervisor yet.
+
+**Files:** `Source/ThirdShift/ShiftManager.*`, `ShiftLight.*`, `SurfaceGlow.h`, `SecurityDesk.cpp`,
+`Tests/ShiftManagerTest.cpp`, `Tools/Unreal/build_blueprints.py`, `Tools/Unreal/build_systems_level.py`
+
+**Choices**
+- The red EXIT lights and the panel lights stay on, so "follow the red light" also works in the dark.
+- The office was completely black without power, and you can still win then. So I added `BP_NightEmergencyLight`: a weak
+  amber lamp that only comes on in a blackout.
+
+**Tested:** a new test, 16 of 16 pass, and screenshots of the dark level.
+
+**Oscar, in the editor:**
+1. To see a blackout fast: in `L_Night_Systems`, click `ShiftManager`, set Power to 2 and press Play.
+   Set it back to 100 afterwards.
+2. For your own lights: click the light, search for "tags" in Details, open Actor > Tags, press + and type `ShiftLight`.
+3. When you have a Supervisor: open the Level Blueprint, click `ShiftManager` in the level, then right-click in the graph
+   and choose "Add On Supervisor Spawn". Connect it to Spawn Actor from Class.

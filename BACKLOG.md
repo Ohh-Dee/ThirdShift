@@ -54,7 +54,7 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
       plus a BP child of ARoomVariant that Oscar can place.
 
 ## Phase 4 — game flow
-- [ ] 4.1 Blackout at power out: lights off (light actors tagged `ShiftLight`), cameras disabled,
+- [x] 4.1 Blackout at power out: lights off (light actors tagged `ShiftLight`), cameras disabled,
       spawners boosted, Supervisor spawn hook (event only for now).
 - [x] 4.2 Escape corridor after a shift (east door + red light leads back to the hub).
 - [ ] 4.3 Menus in C++/UMG: main menu, pause (shows the seed), win screen, lose screen.

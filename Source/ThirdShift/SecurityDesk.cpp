@@ -12,6 +12,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "SecurityCamera.h"
 #include "ShiftManager.h"
+#include "SurfaceGlow.h"
 #include "ThirdShift.h"
 
 ASecurityDesk::ASecurityDesk()
@@ -238,4 +239,5 @@ void ASecurityDesk::SetCamerasInUse(bool bInUse)
 void ASecurityDesk::HandlePowerOut()
 {
 	ExitCameras();
+	SurfaceGlow::SwitchOff(this); // The monitors go black.
 }

@@ -30,6 +30,10 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Light")
 	TObjectPtr<UAudioComponent> Hum;
 
+	/** An emergency lamp runs on a battery: off during the night, on during a blackout. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Light")
+	bool bEmergency = false;
+
 	/** A broken tube: every few seconds it flashes a few times. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Light")
 	bool bFlickers = false;

@@ -15,6 +15,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPowerChanged, float, Power, floa
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnClockChanged, FText, ClockText);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPowerOut);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnShiftWon);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSupervisorSpawn);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPanelBroken, ARepairPanel*, Panel);
 
 /**
@@ -61,6 +62,14 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Power")
 	bool bPowerOut = false;
+
+	/** Every actor with this tag goes dark when the power runs out. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power")
+	FName BlackoutTag = TEXT("ShiftLight");
+
+	/** Seconds of darkness before the Supervisor comes. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0.1"))
+	float SupervisorDelay = 20.f;
 
 	// --- Clock ---
 
@@ -126,6 +135,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Power")
 	FOnPowerOut OnPowerOut;
 
+	/** Fires once, some time after the power went out. There is no Supervisor yet: spawn it from this event. */
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Power")
+	FOnSupervisorSpawn OnSupervisorSpawn;
+
 	/** Fires when the hour on the clock changes. */
 	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Shift")
 	FOnClockChanged OnClockChanged;
@@ -166,11 +179,14 @@ protected:
 private:
 	void TickPower(float DeltaTime);
 	void TickClock(float DeltaTime);
+	void StartBlackout();
+	void HandleSupervisorTimer();
 	void ScheduleNextBreak();
 	void HandleBreakTimer();
 	int32 GetHour() const;
 
 	FRandomStream BreakStream;
 	FTimerHandle BreakTimer;
+	FTimerHandle SupervisorTimer;
 	int32 LastHour = 0;
 };

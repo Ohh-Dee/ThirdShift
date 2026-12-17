@@ -6,8 +6,11 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "RepairPanel.h"
+#include "RoomVariant.h"
 #include "ShiftHUDWidget.h"
+#include "ShiftLight.h"
 #include "ShiftRoom.h"
+#include "SurfaceGlow.h"
 #include "ThirdShift.h"
 #include "TimerManager.h"
 
@@ -110,12 +113,46 @@ void AShiftManager::TickPower(float DeltaTime)
 
 	if (Power <= 0.f)
 	{
-		bPowerOut = true;
-		GetWorldTimerManager().ClearTimer(BreakTimer); // With no power left, there is nothing more to break.
-		UE_LOG(LogThirdShift, Display, TEXT("Power out at %s"), *GetClockText().ToString());
-		UGameplayStatics::PlaySound2D(this, PowerOutSound);
-		OnPowerOut.Broadcast();
+		StartBlackout();
 	}
+}
+
+void AShiftManager::StartBlackout()
+{
+	bPowerOut = true;
+	GetWorldTimerManager().ClearTimer(BreakTimer); // With no power left, there is nothing more to break.
+	UE_LOG(LogThirdShift, Display, TEXT("Power out at %s"), *GetClockText().ToString());
+	UGameplayStatics::PlaySound2D(this, PowerOutSound);
+
+	for (TActorIterator<ARoomVariant> It(GetWorld()); It; ++It)
+	{
+		SurfaceGlow::Set(*It, TEXT("Screen"), 0.f); // The monitors in the rooms.
+	}
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (!It->ActorHasTag(BlackoutTag))
+		{
+			continue;
+		}
+		if (AShiftLight* Lamp = Cast<AShiftLight>(*It))
+		{
+			Lamp->SetPowered(Lamp->bEmergency); // Without power, a lamp also stops flickering and humming.
+		}
+		else
+		{
+			SurfaceGlow::SwitchOff(*It); // Normal lights and monitors.
+		}
+	}
+
+	// The desk and the spawners listen to this.
+	OnPowerOut.Broadcast();
+	GetWorldTimerManager().SetTimer(SupervisorTimer, this, &AShiftManager::HandleSupervisorTimer, SupervisorDelay, false);
+}
+
+void AShiftManager::HandleSupervisorTimer()
+{
+	UE_LOG(LogThirdShift, Display, TEXT("The Supervisor should come now"));
+	OnSupervisorSpawn.Broadcast();
 }
 
 void AShiftManager::TickClock(float DeltaTime)
@@ -154,6 +191,7 @@ void AShiftManager::EndShift()
 {
 	bShiftOver = true;
 	GetWorldTimerManager().ClearTimer(BreakTimer);
+	GetWorldTimerManager().ClearTimer(SupervisorTimer);
 }
 
 void AShiftManager::ScheduleNextBreak()

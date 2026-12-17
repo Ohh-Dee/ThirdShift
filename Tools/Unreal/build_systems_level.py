@@ -52,7 +52,8 @@ def shell():
 
 def furniture():
     piece("Desk_A", "SM_OfficeDesk", (900, 250, 0), 180, "Props")
-    piece("Desk_A_Monitor", "SM_CRTMonitor", (905, 235, 75), 170, "Props")
+    monitor = piece("Desk_A_Monitor", "SM_CRTMonitor", (905, 235, 75), 170, "Props")
+    monitor.set_editor_property("tags", ["ShiftLight"])  # Goes dark in a blackout.
     piece("Desk_A_Chair", "SM_OfficeChair", (810, 260, 0), 20, "Props")
     piece("Desk_B", "SM_OfficeDesk", (900, 950, 0), 180, "Props")
     piece("Desk_B_Chair", "SM_OfficeChair", (800, 930, 0), -35, "Props")
@@ -68,6 +69,8 @@ def lights():
     for i, (x, y) in enumerate(lamps):
         broken = i in (3, 6, 8)
         place("BP_NightCeilingLight_Broken" if broken else "BP_NightCeilingLight", "Light_%d" % i, (x, y, kit.HEIGHT), folder="Lights")
+    for i, (x, y) in enumerate([(230, 420), (820, 560), (1300, 820), (2250, 1420)]):
+        place("BP_NightEmergencyLight", "Emergency_%d" % i, (x, y, kit.HEIGHT), folder="Lights")
     # The way back: at the corner, and at the opening to the hub.
     place("BP_NightExitSign", "Exit_Corner", (2550, 1490, 240), -90, folder="Lights")
     place("BP_NightExitSign", "Exit_Corridor", (810, 1350, 240), 0, folder="Lights")
