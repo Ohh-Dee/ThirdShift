@@ -1,15 +1,11 @@
 // Third Shift
 
 #include "EyeCarrier.h"
-#include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "GuardCharacter.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "ShiftManager.h"
 #include "SuspicionComponent.h"
-
-static const FName NeckBone(TEXT("neck_01"));
 
 AEyeCarrier::AEyeCarrier()
 {
@@ -17,10 +13,6 @@ AEyeCarrier::AEyeCarrier()
 	WalkSpeed = 110.f;
 	ChaseSpeed = 160.f;
 	MaxHealth = 4.f;
-
-	Eye = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Eye"));
-	Eye->SetupAttachment(GetMesh(), NeckBone);
-	Eye->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	// The light hangs on the body, not on the neck, so walking does not make it shake.
 	Gaze = CreateDefaultSubobject<USpotLightComponent>(TEXT("Gaze"));
@@ -30,12 +22,6 @@ AEyeCarrier::AEyeCarrier()
 	Gaze->SetInnerConeAngle(10.f);
 	Gaze->SetAttenuationRadius(1200.f);
 	Gaze->SetIntensity(6000.f);
-}
-
-void AEyeCarrier::BeginPlay()
-{
-	Super::BeginPlay();
-	GetMesh()->HideBoneByName(TEXT("head"), PBO_None); // The eye takes its place.
 }
 
 void AEyeCarrier::SetChasing(bool bChasing)

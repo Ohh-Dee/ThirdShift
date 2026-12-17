@@ -3,6 +3,7 @@
 #include "ShiftEnemy.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimSequenceBase.h"
+#include "BodyPartsComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/DamageEvents.h"
@@ -24,6 +25,8 @@ AShiftEnemy::AShiftEnemy()
 	GetCharacterMovement()->RotationRate = FRotator(0.f, 180.f, 0.f);
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCharacterMovement()->bUseRVOAvoidance = true; // Enemies walk around each other.
+
+	BodyParts = CreateDefaultSubobject<UBodyPartsComponent>(TEXT("BodyParts"));
 
 	AIControllerClass = AShiftEnemyController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;

@@ -1,0 +1,22 @@
+{
+ "min": [
+  -224.0,
+  -92.19999694824219,
+  0.0
+ ],
+ "max": [
+  224.0,
+  92.19999694824219,
+  132.5
+ ],
+ "slots": [
+  "CarPaint",
+  "Glass",
+  "Plastic",
+  "RedPaint",
+  "Rubber",
+  "Metal"
+ ],
+ "colliders": 2,
+ "sockets": {}
+}

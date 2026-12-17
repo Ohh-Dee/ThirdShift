@@ -22,6 +22,10 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> InteractHint;
 
+	/** Notes and other short texts. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> MessageText;
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float DeltaTime) override;

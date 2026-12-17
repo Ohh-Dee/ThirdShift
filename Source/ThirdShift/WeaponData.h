@@ -88,6 +88,13 @@ struct THIRDSHIFT_API FWeaponData
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
 	TObjectPtr<UNiagaraSystem> MuzzleFlash;
 
+	/** Flame models that point along +X. One of them shows for a moment with each shot, turned at random. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	TArray<TObjectPtr<UStaticMesh>> FlashMeshes;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	float FlashSize = 1.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
 	TObjectPtr<UNiagaraSystem> ImpactEffect;
 

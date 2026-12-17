@@ -8,10 +8,9 @@
 #include "EyeCarrier.generated.h"
 
 class USpotLightComponent;
-class UStaticMeshComponent;
 
 /**
- * Carries an eye where its head should be. It never attacks. It follows the player at a distance and stares, and
+ * Carries an eye where its head should be (see BodyParts). It never attacks. It follows the player at a distance and stares, and
  * every second of staring raises the suspicion. Break its line of sight, or shoot it (which is loud).
  */
 UCLASS(Blueprintable)
@@ -21,9 +20,6 @@ class THIRDSHIFT_API AEyeCarrier : public AShiftEnemy
 
 public:
 	AEyeCarrier();
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|EyeCarrier")
-	TObjectPtr<UStaticMeshComponent> Eye;
 
 	/** The beam of the eye. Shows the player where it is looking. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|EyeCarrier")
@@ -49,7 +45,6 @@ public:
 	virtual void SetChasing(bool bChasing) override;
 
 protected:
-	virtual void BeginPlay() override;
 	virtual void Die() override;
 };
 

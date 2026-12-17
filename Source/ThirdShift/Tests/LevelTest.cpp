@@ -6,13 +6,18 @@
 
 #include "Engine/DamageEvents.h"
 #include "EngineUtils.h"
+#include "BodyPartsComponent.h"
 #include "GuardCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "NavMesh/RecastNavMesh.h"
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
 #include "Perception/AISense_Hearing.h"
+#include "EnemySpawner.h"
+#include "LostPlace.h"
 #include "RepairPanel.h"
+#include "SafeDoor.h"
+#include "SafeRoom.h"
 #include "SecurityCamera.h"
 #include "SecurityDesk.h"
 #include "Components/AudioComponent.h"
@@ -73,9 +78,28 @@ bool FSystemsLevelTest::RunTest(const FString&)
 		TestNotNull(TEXT("The guard holds a weapon"), Guard->GetEquippedWeapon());
 		TestTrue(TEXT("The guard has a body"), Guard->GetMesh()->GetSkeletalMeshAsset() != nullptr);
 		TestNotNull(TEXT("HUD on screen"), Manager->ShiftHUD.Get());
-		TestEqual(TEXT("Three panels"), Manager->RepairPanels.Num(), 3);
-		TestEqual(TEXT("Three cameras"), Desk->Cameras.Num(), 3);
+		TestEqual(TEXT("Six panels"), Manager->RepairPanels.Num(), 6);
+		TestEqual(TEXT("Seven cameras"), Desk->Cameras.Num(), 7);
 		TestEqual(TEXT("Four variants"), Room->Variants.Num(), 4);
+
+		TestEqual(TEXT("Three lost places"), Room->LostPlaces.Num(), 3);
+		Room->LostChance = 0.f; // Not yet. They get their own test below.
+		TestTrue(TEXT("The guard wears the uniform"), Guard->BodyParts->Pieces.Num() > 10);
+		TestTrue(TEXT("From the office to the hub"), CanWalk(World, Guard->GetActorLocation(), Hub));
+		TestTrue(TEXT("To the archive"), CanWalk(World, Hub, FVector(-300, 800, 0)));
+		TestTrue(TEXT("To the break room"), CanWalk(World, Hub, FVector(400, -150, 0)));
+		TestTrue(TEXT("To the meeting room"), CanWalk(World, Hub, FVector(1200, -150, 0)));
+		TestTrue(TEXT("To the server room"), CanWalk(World, Hub, FVector(2500, 0, 0)));
+		for (const ARepairPanel* Panel : Manager->RepairPanels)
+		{
+			TestTrue(FString::Printf(TEXT("The player can reach %s"), *Panel->GetName()), CanWalk(World, Hub, Panel->GetActorLocation() + Panel->GetActorForwardVector() * 90 - FVector(0, 0, 140)));
+		}
+
+		// Close the doors: nobody can get in any more.
+		for (TActorIterator<ASafeDoor> It(World); It; ++It)
+		{
+			It->SetClosed(true);
+		}
 
 		TestTrue(TEXT("The manager has its sounds"), Manager->PowerOutSound && Manager->WinSound);
 		TestTrue(TEXT("The shift room has its sounds"), Room->ShiftSound && Room->DoorSound);
@@ -104,7 +128,66 @@ bool FSystemsLevelTest::RunTest(const FString&)
 		}
 		return true;
 	}));
-	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(2.f)); // Time to rebuild the NavMesh.
+	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(7.f)); // Time to rebuild the NavMesh, and for the enemies to give up.
+	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this]()
+	{
+		UWorld* World = AutomationCommon::GetAnyGameWorld();
+		const ASafeRoom* Safe = FindFirst<ASafeRoom>(World);
+		const AActor* Guard = UGameplayStatics::GetPlayerPawn(World, 0);
+		if (TestNotNull(TEXT("Safe room"), Safe) && Guard)
+		{
+			TestTrue(TEXT("Doors down: safe"), Safe->bSafe);
+			TestFalse(TEXT("Doors down: no way in"), CanWalk(World, Hub, Guard->GetActorLocation()));
+		}
+		for (TActorIterator<ASafeDoor> It(World); It; ++It)
+		{
+			It->SetClosed(false);
+		}
+		return true;
+	}));
+
+	// Every lost place: go there, and check that every spot of the exit can be reached. Then take the door.
+	for (int32 Number = 0; Number < 3; ++Number)
+	{
+		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([Number]()
+		{
+			UWorld* World = AutomationCommon::GetAnyGameWorld();
+			const AShiftRoom* Room = FindFirst<AShiftRoom>(World);
+			AGuardCharacter* Guard = Cast<AGuardCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+			Guard->TeleportTo(AtShiftPanel + FVector(0, 40, 92), FRotator(0, -90, 0), false, true);
+			Room->LostPlaces[Number]->Enter(Guard, FTransform(FRotator(0, 90, 0), FVector(2000, 410, 140)), Number);
+			return true;
+		}));
+		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(1.f));
+		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Number]()
+		{
+			UWorld* World = AutomationCommon::GetAnyGameWorld();
+			const ALostPlace* Place = FindFirst<AShiftRoom>(World)->LostPlaces[Number];
+			AGuardCharacter* Guard = Cast<AGuardCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
+			const FString Name = Place->GetName();
+			TestTrue(Name + TEXT(": the guard stands in front of the panel"), Place->Visitor == Guard && FVector::Dist(Guard->GetActorLocation(), Place->GetActorLocation()) < 200.f);
+			for (const AActor* Spot : Place->ExitSpots)
+			{
+				const FVector InFront = Spot->GetActorLocation() + Spot->GetActorForwardVector() * 110.f;
+				TestTrue(FString::Printf(TEXT("%s: the way to %s"), *Name, *Spot->GetName()), CanWalk(World, Guard->GetActorLocation(), InFront));
+			}
+			for (const AEnemySpawner* Spawner : Place->Spawners)
+			{
+				TestTrue(Name + TEXT(": the enemies are awake"), Spawner->GetAliveCount() > 0);
+			}
+			Guard->SetActorLocation(Place->ExitSpots[Number]->GetActorLocation() + FVector(0, 0, 92));
+			return true;
+		}));
+		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.5f));
+		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Number]()
+		{
+			UWorld* World = AutomationCommon::GetAnyGameWorld();
+			const ALostPlace* Place = FindFirst<AShiftRoom>(World)->LostPlaces[Number];
+			const AActor* Guard = UGameplayStatics::GetPlayerPawn(World, 0);
+			TestTrue(Place->GetName() + TEXT(": the exit leads back to the hub"), !Place->Visitor && FVector::Dist2D(Guard->GetActorLocation(), FVector(700, 600, 0)) < 100.f);
+			return true;
+		}));
+	}
 
 	// "There is always a way back": check it in every version of the room, from the panel to the hub.
 	// The last one shown is 1, the wrong office, which the next step needs.

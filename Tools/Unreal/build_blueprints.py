@@ -41,6 +41,7 @@ def weapon(name, mesh, **data):
         muzzle_flash=ts.load("/Game/ThirdShift/FX/NS_MuzzleFlash"),
         impact_effect=ts.load("/Game/ThirdShift/FX/NS_BulletImpact"),
         fire_sound=ts.load("/Game/ThirdShift/Audio/SW_PistolShot"),
+        flash_meshes=[ts.load(MESHES + "SM_MuzzleFlash_%d" % i) for i in range(1, 7)],
         **data
     )
     cdo.set_editor_property("data", values)
@@ -54,7 +55,7 @@ def weapons():
     return [
         # The pistol model is in Content/M1911, which is not on GitHub.
         weapon("BP_NightPistol", "/Game/M1911/Meshes/SkeletalMesh/Custom/SK_M1911_Fire",
-               weapon_name="M1911", magazine_size=7, start_reserve=28, max_reserve=42,
+               weapon_name="M1911", flash_size=0.7, magazine_size=7, start_reserve=28, max_reserve=42,
                reload_time=2.0, loads_one_at_a_time=False, pellet_count=1, spread_degrees=0.0,
                damage_per_pellet=2.0, fire_delay=0.15, hand_socket="PistolSocket", holster_socket="HolsterSocket",
                fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
@@ -62,7 +63,7 @@ def weapons():
                gun_fire_animation=ts.load("/Game/M1911/Meshes/SkeletalMesh/Custom/SK_M1911_Fire_Anim"),
                shell_class=ts.load("/Game/ThirdShift/Blueprints/BP_ShellCasing").generated_class()),
         weapon("BP_NightShotgun", "/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun",
-               weapon_name="Shotgun", magazine_size=6, start_reserve=12, max_reserve=24,
+               weapon_name="Shotgun", flash_size=1.4, magazine_size=6, start_reserve=12, max_reserve=24,
                reload_time=0.85, loads_one_at_a_time=True, pellet_count=8, spread_degrees=4.0,
                damage_per_pellet=1.0, fire_delay=0.9, hand_socket="ShotgunSocket", holster_socket="ShotgunBackSocket",
                fire_montage=ts.load(anims + "AM_ShotgunFire"),
@@ -71,8 +72,29 @@ def weapons():
     ]
 
 
+def dress(character, parts, hidden=("head",), hide_body=False):
+    """Hang models on bones: {"SM_Name": "bone"}. See BodyPartsComponent.h."""
+    made = []
+    for mesh, bone in parts.items():
+        part = unreal.BodyPart()
+        ts.set_all(part, mesh=ts.load(MESHES + mesh), bone=bone)
+        made.append(part)
+    # Never hang something on a hidden bone: Unreal hides a bone by shrinking it to nothing.
+    ts.set_all(character.get_editor_property("body_parts"), parts=made, hidden_bones=list(hidden), hide_body=hide_body)
+
+
+def guard_parts():
+    parts = {"SM_Guard_Head": "neck_02", "SM_Guard_Chest": "spine_04", "SM_Guard_Belly": "spine_02", "SM_Guard_Hips": "pelvis"}
+    for side in "LR":
+        for name, bone in (("UpperArm", "upperarm"), ("ForeArm", "lowerarm"), ("Thigh", "thigh"), ("Shin", "calf"), ("Foot", "foot"), ("Toe", "ball")):
+            parts["SM_Guard_%s_%s" % (name, side)] = "%s_%s" % (bone, side.lower())
+    return parts
+
+
 def guard(weapon_classes):
     bp, cdo = ts.blueprint("BP_NightGuard", unreal.GuardCharacter)
+    dress(cdo, guard_parts())
+    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("Glove", "Glove"))
     manny(cdo, ts.GENERATED + "/Animation/ABP_NightGuard")  # Run build_guard_anim.py first.
     cdo.get_editor_property("ammo_widget").set_editor_property("widget_class", ts.load("/Game/ThirdShift/UI/WBP_AmmoHUD").generated_class())
     ts.set_all(
@@ -86,6 +108,8 @@ def guard(weapon_classes):
         fire_action=ts.load(ts.INPUT + "/IA_Fire"),
         reload_action=ts.load(ts.INPUT + "/IA_Reload"),
         switch_shoulder_action=ts.load(ts.INPUT + "/IA_SwitchShoulder"),
+        flashlight_action=ts.load(ts.INPUT + "/IA_Flashlight"),
+        flashlight_sound=sound("Flashlight"),
         weapon_actions=[ts.load(ts.INPUT + "/IA_Weapon1"), ts.load(ts.INPUT + "/IA_Weapon2")],
         weapon_classes=weapon_classes,
         reticle_class=ts.load("/Game/ThirdShift/UI/WBP_Reticle").generated_class(),
@@ -125,6 +149,72 @@ def supervisor():
     cdo.set_editor_property("attack_animations", attacks())
     ts.finish(bp)
     return bp.generated_class()
+
+
+def eye_carrier():
+    """Walks like the zombie, but with Oscar's eye instead of a head."""
+    bp, cdo = ts.blueprint("BP_NightEyeCarrier", unreal.EyeCarrier)
+    manny(cdo, "/Game/ThirdShift/Animation/ABP_Zombie")
+    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("SuitGrey", "DeadDark"))
+    dress(cdo, {"SM_EyeHead": "neck_01"})
+    ts.finish(bp)
+
+
+def demi_boss():
+    """Comes when the suspicion is full. A skull on a black body."""
+    bp, cdo = ts.blueprint("BP_NightDemiBoss", unreal.Supervisor)
+    manny(cdo)
+    cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("DeadDark", "SuitBlack"))
+    cdo.get_editor_property("capsule_component").set_editor_property("relative_scale3d", unreal.Vector(1.1, 1.1, 1.1))
+    cdo.set_editor_property("attack_animations", attacks())
+    dress(cdo, {"SM_SkullHead": "neck_01"})
+    ts.finish(bp)
+    return bp.generated_class()
+
+
+def safe_door():
+    """Pivot in the middle of the doorway. Turn the side with the button (+X) to the safe room."""
+    bp, cdo = ts.blueprint("BP_NightSafeDoor", unreal.SafeDoor)
+    cdo.get_editor_property("slab").set_editor_property("static_mesh", ts.load(MESHES + "SM_SafeDoor"))
+    ts.set_all(cdo.get_editor_property("button"), static_mesh=ts.load(MESHES + "SM_DoorButton"), relative_location=unreal.Vector(12, 82, 125))
+    cdo.set_editor_property("move_sound", sound("SafeDoor"))
+    ts.finish(bp)
+
+
+def small_things():
+    bp, cdo = ts.blueprint("BP_NightAmmoBox", unreal.AmmoBox)
+    ts.clear_components(bp)
+    ts.add_mesh(bp, "Box", MESHES + "SM_AmmoBox")
+    cdo.set_editor_property("refill_sound", sound("AmmoPickup"))
+    ts.finish(bp)
+
+    bp, _ = ts.blueprint("BP_NightNote", unreal.WallNote)
+    ts.clear_components(bp)
+    ts.add_mesh(bp, "Paper", MESHES + "SM_Note")
+    ts.finish(bp)
+
+
+def lost_places():
+    """What every lost place needs: the copy of the panel, and the door back. Both look like the real ones."""
+    bp, _ = ts.blueprint("BP_NightPanelCopy", unreal.Actor)
+    ts.clear_components(bp)
+    ts.add_mesh(bp, "PanelBody", MESHES + "SM_RepairPanel")
+    ts.add_component(bp, unreal.PointLightComponent, "StatusLight", (32, 0, 33), intensity=500.0, attenuation_radius=250.0,
+                     light_color=unreal.Color(r=89, g=255, b=124), cast_shadows=False)
+    ts.finish(bp)
+
+    bp, _ = ts.blueprint("BP_NightExitDoor", unreal.ExitDoor)
+    ts.clear_components(bp)
+    ts.add_mesh(bp, "Frame", MESHES + "SM_ExitDoor", mobility=unreal.ComponentMobility.MOVABLE)
+    ts.add_mesh(bp, "Sign", MESHES + "SM_ExitLight", (12, 0, 246), collision="NoCollision", mobility=unreal.ComponentMobility.MOVABLE)
+    # Strong, so the red glow shows the way from far off through the fog.
+    ts.add_component(bp, unreal.PointLightComponent, "RedLight", (70, 0, 250), intensity=14000.0, attenuation_radius=1500.0,
+                     light_color=unreal.Color(r=255, g=20, b=10), volumetric_scattering_intensity=4.0)
+    ts.finish(bp)
+
+    bp, cdo = ts.blueprint("BP_NightLostPlace", unreal.LostPlace)
+    cdo.set_editor_property("leave_sound", sound("LeavePlace"))
+    ts.finish(bp)
 
 
 def panel():
@@ -198,6 +288,7 @@ def exit_sign():
 def shift_manager():
     bp, cdo = ts.blueprint("BP_NightShiftManager", unreal.ShiftManager)
     ts.set_all(cdo, power_out_sound=sound("PowerDown"), win_sound=sound("MorningChime"), supervisor_class=supervisor())
+    ts.set_all(cdo.get_editor_property("suspicion"), demi_boss_class=demi_boss(), demi_boss_sound=sound("ItKnows"))
     ts.finish(bp)
 
 
@@ -222,6 +313,10 @@ def menu_game_mode():
 menu_game_mode()
 game_mode(guard(weapons()))
 enemy()
+eye_carrier()
+safe_door()
+small_things()
+lost_places()
 panel()
 camera()
 desk()

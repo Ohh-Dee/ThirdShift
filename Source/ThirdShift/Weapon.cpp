@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "Weapon.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/Character.h"
@@ -21,6 +22,18 @@ AWeapon::AWeapon()
 	SetRootComponent(Mesh);
 	// The gun is only for show. With collision on, it would push its own guard around.
 	Mesh->SetCollisionProfileName(TEXT("NoCollision"));
+
+	Flash = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Flash"));
+	Flash->SetupAttachment(Mesh, MuzzleSocket);
+	Flash->SetCollisionProfileName(TEXT("NoCollision"));
+	Flash->SetCastShadow(false);
+	Flash->SetVisibility(false);
+	FlashLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("FlashLight"));
+	FlashLight->SetupAttachment(Mesh, MuzzleSocket);
+	FlashLight->SetLightColor(FLinearColor(1.f, 0.62f, 0.25f));
+	FlashLight->SetIntensity(9000.f);
+	FlashLight->SetAttenuationRadius(900.f);
+	FlashLight->SetVisibility(false);
 }
 
 void AWeapon::BeginPlay()
@@ -71,6 +84,7 @@ bool AWeapon::Fire(const FVector& Start, const FVector& Direction)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAttached(Data.MuzzleFlash, Mesh, MuzzleSocket, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
 	}
+	ShowFlash(Direction);
 	if (Data.GunFireAnimation)
 	{
 		Mesh->PlayAnimation(Data.GunFireAnimation, false);
@@ -112,6 +126,28 @@ void AWeapon::FirePellet(const FVector& Start, const FVector& Direction)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Data.ImpactEffect, Hit.ImpactPoint, Hit.ImpactNormal.Rotation());
 	}
+}
+
+void AWeapon::ShowFlash(const FVector& Direction)
+{
+	if (Data.FlashMeshes.Num() == 0)
+	{
+		return;
+	}
+	FRotator Turn = Direction.Rotation();
+	Turn.Roll = FMath::FRandRange(0.f, 360.f); // So the same flame never looks the same twice.
+	Flash->SetStaticMesh(Data.FlashMeshes[FMath::RandRange(0, Data.FlashMeshes.Num() - 1)]);
+	Flash->SetWorldRotation(Turn);
+	Flash->SetWorldScale3D(FVector(Data.FlashSize * FMath::FRandRange(0.8f, 1.2f)));
+	Flash->SetVisibility(true);
+	FlashLight->SetVisibility(true);
+	GetWorldTimerManager().SetTimer(FlashTimer, this, &AWeapon::HideFlash, 0.05f, false);
+}
+
+void AWeapon::HideFlash()
+{
+	Flash->SetVisibility(false);
+	FlashLight->SetVisibility(false);
 }
 
 void AWeapon::EjectShell() const

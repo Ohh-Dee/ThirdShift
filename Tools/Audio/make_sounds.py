@@ -126,6 +126,63 @@ def door_thud():
     save("DoorThud", body + 0.8 * wood + rattle)
 
 
+def safe_door():
+    """A motor pulls the slab along its rail, and it lands with a clank."""
+    t = time(0.75)
+    motor = np.tanh(2 * tone(t, 95 + 30 * t)) * 0.4 + noise(0.75, 300, 2500) * 0.5
+    motor = motor * np.clip(t / 0.04, 0, 1) * (t < 0.46)
+    late = np.maximum(t - 0.45, 0)
+    clank = (t > 0.45) * (tone(t, 74) * np.exp(-late * 14) + 0.7 * noise(0.75, 600, 5000) * np.exp(-late * 30) + 0.3 * tone(t, 1130) * np.exp(-late * 22))
+    save("SafeDoor", motor + 1.6 * clank)
+
+
+def it_knows():
+    """The demi-boss arrives: a low breath that turns into a scream far away."""
+    t = time(3.4)
+    swell = np.clip(t / 1.4, 0, 1) ** 2 * np.clip((3.4 - t) / 1.4, 0, 1)
+    breath = noise(3.4, 60, 500) * (0.6 + 0.4 * np.sin(2 * np.pi * 9 * t))
+    pitch = 180 + 330 * np.clip((t - 0.8) / 1.2, 0, 1) - 120 * np.clip((t - 2.2) / 1.2, 0, 1) + 14 * np.sin(2 * np.pi * 27 * t)
+    scream = np.tanh(2.5 * (tone(t, pitch) + 0.7 * tone(t, pitch * 1.493) + 0.5 * tone(t, pitch * 2.02)))
+    save("ItKnows", np.tanh(1.3 * swell * (breath + 0.55 * scream * np.clip((t - 0.6) / 0.8, 0, 1))))
+
+
+def flashlight():
+    t = time(0.09)
+    save("Flashlight", tone(t, 2600) * np.exp(-t * 400) + 0.7 * noise(0.09, 1500, 8000) * np.exp(-t * 160) + 0.5 * tone(t, 320) * np.exp(-t * 90))
+
+
+def ammo_pickup():
+    """A handful of rounds and a lid."""
+    total = np.zeros(int(0.7 * RATE))
+    for start, pitch in ((0.0, 2300), (0.07, 2750), (0.13, 2100), (0.2, 2950), (0.27, 2480)):
+        t = time(0.7 - start)
+        total[len(total) - len(t):] += (tone(t, pitch) + 0.5 * tone(t, pitch * 2.7)) * np.exp(-t * 45) * 0.5
+    late = np.maximum(time(0.7) - 0.4, 0)
+    save("AmmoPickup", total + (late > 0) * (noise(0.7, 200, 2200) * np.exp(-late * 40) + tone(time(0.7), 120) * np.exp(-late * 30)))
+
+
+def leave_place():
+    """Out of the lost place: everything is sucked away, then a door."""
+    t = time(1.3)
+    air = noise(1.3, 200, 5000) * np.clip(t / 0.75, 0, 1) ** 3 * (t < 0.75)
+    late = np.maximum(t - 0.75, 0)
+    save("LeavePlace", air + (t >= 0.75) * (1.4 * tone(t, 58) * np.exp(-late * 10) + noise(1.3, 150, 1500) * np.exp(-late * 35)))
+
+
+def wind():
+    """Night wind for the forest. It loops, because noise() fits its waves to the length."""
+    t = time(8)
+    slow = 0.55 + 0.25 * np.sin(2 * np.pi * t / 8) + 0.2 * np.sin(2 * np.pi * 3 * t / 8 + 1)
+    save("Wind_Loop", noise(8, 90, 420) * slow + 0.25 * noise(8, 500, 900) * slow ** 2)
+
+
+def drone():
+    """Deep air machines for the maze and the garage. Whole waves in 8 s, so it loops."""
+    t = time(8)
+    hum = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((36, 1), (54.5, 0.6), (73, 0.4), (110.125, 0.15)))
+    save("Drone_Loop", hum * (0.8 + 0.2 * np.sin(2 * np.pi * t / 4)) + 0.5 * noise(8, 60, 260))
+
+
 os.makedirs(OUT, exist_ok=True)
 fluorescent_hum()
 camera_switch()
@@ -136,6 +193,8 @@ beep("RepairDone", (880, 0.1), (1109, 0.1), (1319, 0.22))
 morning_chime()
 room_shift()
 door_thud()
+for make in (safe_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone):
+    make()
 
 for file in sorted(os.listdir(OUT)):
     if not file.endswith(".wav"):

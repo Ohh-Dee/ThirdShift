@@ -8,6 +8,7 @@
 #include "Engine/DamageEvents.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Components/SpotLightComponent.h"
 #include "GuardCharacter.h"
 #include "RepairPanel.h"
 #include "SecurityCamera.h"
@@ -76,6 +77,10 @@ bool FGuardTest::RunTest(const FString&)
 	TestTrue(TEXT("Dead at zero"), Guard->IsDead());
 	TestEqual(TEXT("Health stops at zero"), Guard->Health, 0.f);
 	TestNull(TEXT("The dead use nothing"), Guard->FindInteractable());
+	AGuardCharacter* WithLight = World.Spawn<AGuardCharacter>(FVector(0, 3000, 0));
+	TestFalse(TEXT("The flashlight starts switched off"), WithLight->Flashlight->IsVisible());
+	WithLight->ToggleFlashlight();
+	TestTrue(TEXT("F switches it on"), WithLight->Flashlight->IsVisible());
 	return true;
 }
 

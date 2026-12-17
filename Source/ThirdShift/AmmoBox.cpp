@@ -21,6 +21,7 @@ void AAmmoBox::Interact_Implementation(AActor* Interactor)
 	AGuardCharacter* Guard = Cast<AGuardCharacter>(Interactor);
 	if (Guard && Guard->RefillReserveAmmo())
 	{
+		Guard->ShowMessage(NSLOCTEXT("AmmoBox", "Full", "AMMO REFILLED"), 2.f);
 		UGameplayStatics::PlaySoundAtLocation(this, RefillSound, GetActorLocation());
 	}
 }

@@ -4,6 +4,7 @@ Run: python3 Tools/Textures/make_textures.py        Output: SourceArt/Generated/
 
 T_TS_<Name>.png    color, almost grey on purpose: the material instance adds the color (tint)
 T_TS_<Name>_N.png  normal map: fake bumps that react to light
+T_TS_<Name>_H.png  height map: white = high. The material uses it for real depth (POM)
 T_TS_Grime.png     mask: white = dirty
 """
 import os
@@ -47,6 +48,10 @@ def save_normal(name, height, strength):
     n = np.dstack([-dx, -dy, np.ones_like(height)])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     Image.fromarray(((n * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(OUT, "T_TS_%s_N.png" % name))
+
+
+def save_height(name, height):
+    Image.fromarray((np.clip(height, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "T_TS_%s_H.png" % name))
 
 
 def lines(value, count, width):
@@ -136,13 +141,87 @@ def grime():
     save("Grime", np.clip(0.6 * patches * (0.5 + 0.5 * noise(6, 1.2)) + 0.25 * spots + 0.35 * streaks * patches, 0, 1))
 
 
+def bricks(across, down, gap, round_edge):
+    """Height of a brick wall, 0 (joint) to 1 (brick), and a random number per brick. down must be even."""
+    row = np.floor(Y * down)
+    x = X * across + 0.5 * (row % 2)
+    inside_x, inside_y = x % 1.0, (Y * down) % 1.0
+    wide, high = SIZE / across, SIZE / down                    # One brick, in pixels.
+    edge = np.minimum(np.minimum(inside_x, 1 - inside_x) * wide, np.minimum(inside_y, 1 - inside_y) * high)
+    height = np.clip((edge - gap) / round_edge, 0, 1)
+    number = rng.random((down, across))[row.astype(int), np.floor(x).astype(int) % across]
+    return height, number
+
+
+def block():
+    """Painted concrete blocks of 40 x 20 cm."""
+    height, number = bricks(5, 10, 3, 7)
+    rough = noise(30, 1.1)
+    save("Block", 0.50 + 0.30 * height + 0.05 * number + 0.10 * rough)
+    height = 0.86 * height + 0.10 * rough * height + 0.04 * number
+    save_normal("Block", height, 4)
+    save_height("Block", height)
+
+
+def brick():
+    """Old bricks of 20 x 6.7 cm. Some stick out, some have sunk in."""
+    height, number = bricks(10, 30, 3, 5)
+    rough = noise(40, 1.0)
+    save("Brick", (0.40 + 0.35 * number + 0.15 * rough) * (0.45 + 0.55 * height), (1, 0.9, 0.84))
+    height = height * (0.55 + 0.3 * number + 0.15 * rough)
+    save_normal("Brick", height, 4)
+    save_height("Brick", height)
+
+
+def bark():
+    """Long ridges along Y with deep cracks between them."""
+    wave = X + 0.05 * (noise(2, 2.0) - 0.5) + 0.02 * (noise(8, 1.5) - 0.5)
+    ridge = np.abs(np.sin(np.pi * 22 * wave)) ** 0.6
+    broken = np.clip((noise(14, 1.2, stretch=(1.0, 1.0)) - 0.45) * 4, 0, 1)
+    height = unit(ridge * (0.55 + 0.45 * broken) + 0.25 * noise(40, 1.0, stretch=(0.3, 1.0)))
+    save("Bark", 0.25 + 0.55 * height + 0.1 * noise(3), (1, 0.93, 0.84))
+    save_normal("Bark", height, 5)
+    save_height("Bark", height)
+
+
+def ground():
+    """Forest floor: soil, pebbles and a layer of old leaves and needles."""
+    height, color = 0.35 * noise(4, 1.6) + 0.1 * noise(50, 0.9), 0.30 + 0.15 * noise(3)
+    for _ in range(2600):
+        cx, cy, angle = rng.integers(0, SIZE), rng.integers(0, SIZE), rng.uniform(0, np.pi)
+        kind = rng.random()
+        long, thin = (rng.integers(7, 15), rng.integers(3, 6)) if kind < 0.6 else ((rng.integers(14, 26), 1.3) if kind < 0.9 else (rng.integers(6, 14),) * 2)
+        r = int(long) + 1
+        ys, xs = np.mgrid[-r:r + 1, -r:r + 1]
+        u, v = xs * np.cos(angle) + ys * np.sin(angle), -xs * np.sin(angle) + ys * np.cos(angle)
+        shape = 1 - (u / long) ** 2 - (v / thin) ** 2
+        spot = np.ix_(np.arange(cy - r, cy + r + 1) % SIZE, np.arange(cx - r, cx + r + 1) % SIZE)
+        on = shape > 0
+        top = height[spot] * 0.75 + 0.22 + (0.35 * np.sqrt(np.maximum(shape, 0)) if kind >= 0.9 else 0.05 * shape)
+        height[spot] = np.where(on, top, height[spot])
+        color[spot] = np.where(on, rng.uniform(0.35, 0.85), color[spot])
+    height = unit(height)
+    save("Ground", color * (0.5 + 0.5 * height), (1, 0.86, 0.66))
+    save_normal("Ground", height, 5)
+    save_height("Ground", height)
+
+
+def asphalt():
+    base = 0.5 * noise(3, 1.5) + 0.5 * rng.random((SIZE, SIZE))
+    cracks = np.clip(1 - np.abs(noise(3, 1.7) - 0.5) * 90, 0, 1) * (noise(2, 2) > 0.45)
+    save("Asphalt", 0.40 + 0.30 * base - 0.3 * cracks)
+    save_normal("Asphalt", base - 1.5 * cracks, 2.5)
+    save_height("Asphalt", np.clip(0.9 + 0.1 * base - 0.9 * cracks, 0, 1))
+
+
 os.makedirs(OUT, exist_ok=True)
-for make in (paint, concrete, carpet, ceiling, metal, wood, fabric, hazard, grime):
+# New ones go at the end, or the random numbers of all the others change.
+for make in (paint, concrete, carpet, ceiling, metal, wood, fabric, hazard, grime, block, brick, bark, ground, asphalt):
     make()
 
 # Check that they really repeat: the jump across the edge must be like the jumps inside.
 for name in sorted(os.listdir(OUT)):
-    if not name.endswith(".png"):
+    if not name.endswith(".png") or name.startswith("T_TS_Eye"):  # The eye comes from convert_downloads.py and does not repeat.
         continue
     a = np.asarray(Image.open(os.path.join(OUT, name)).convert("L")).astype(float)
     for axis in (0, 1):

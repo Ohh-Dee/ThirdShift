@@ -97,6 +97,55 @@ class Model:
         bpy.data.objects.remove(obj)
         self._add(piece, center, (0, 0, yaw), slot)
 
+    def loft(self, rings, slot, sides=16, square=2.0, smooth=True, uv_scale=1.0, flat=False):
+        """A skin around a row of ovals, for arms, legs and heads.
+
+        rings: (center, half width, half depth) from one end to the other. Every oval stands square to the line through
+        the centers, or level when flat is set. square: 2 = oval, 4 = a box with round corners.
+        """
+        piece = bmesh.new()
+        spots = [Vector(r[0]) for r in rings]
+        loops = []
+        for i, (_, wide, deep) in enumerate(rings):
+            way = (spots[min(i + 1, len(spots) - 1)] - spots[max(i - 1, 0)]).normalized()
+            if flat:
+                way = Vector((0, 0, math.copysign(1, way.z)))
+            side = Vector((0, 1, 0)).cross(way).normalized()  # Mostly along X, for a character that looks along Y.
+            front = way.cross(side)
+            ring = []
+            for k in range(sides):
+                c, s = math.cos(2 * math.pi * k / sides), math.sin(2 * math.pi * k / sides)
+                c, s = (math.copysign(abs(v) ** (2 / square), v) for v in (c, s))
+                ring.append(piece.verts.new(spots[i] + side * c * wide + front * s * deep))
+            loops.append(ring)
+        for a, b in zip(loops, loops[1:]):
+            for k in range(sides):
+                piece.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+        piece.faces.new(list(reversed(loops[0])))
+        piece.faces.new(loops[-1])
+        bmesh.ops.recalc_face_normals(piece, faces=piece.faces[:])
+        self._add(piece, (0, 0, 0), (0, 0, 0), slot, smooth=smooth, uv_scale=uv_scale)
+
+    def mesh(self, piece, slots, uv=None):
+        """Add a ready-made bmesh in Unreal's numbers. slots: one surface per material index. uv: its texture layer to keep."""
+        layer = piece.loops.layers.uv.new("UVMap_new")
+        old = piece.loops.layers.uv.get(uv) if uv else None
+        for face in piece.faces:
+            face.material_index = self._slot(slots[min(face.material_index, len(slots) - 1)])
+            n = [abs(v) for v in face.normal]
+            for loop in face.loops:
+                x, y, z = loop.vert.co
+                u, v = (y, z) if n[0] >= max(n[1], n[2]) else ((x, z) if n[1] >= n[2] else (x, y))
+                loop[layer].uv = loop[old].uv if old else (u / TEXTURE_SIZE, v / TEXTURE_SIZE)
+        temp = bpy.data.meshes.new("temp")
+        for other in [l.name for l in piece.loops.layers.uv if l.name != "UVMap_new"]:
+            piece.loops.layers.uv.remove(piece.loops.layers.uv[other])
+        piece.to_mesh(temp)
+        piece.free()
+        temp.uv_layers[0].name = "UVMap"
+        self.bm.from_mesh(temp)
+        bpy.data.meshes.remove(temp)
+
     def collide(self, center, size, turn=(0, 0, 0)):
         """A simple box that players, bullets and the NavMesh bump into."""
         self.colliders.append((center, size, turn))

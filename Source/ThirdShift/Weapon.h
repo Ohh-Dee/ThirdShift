@@ -7,7 +7,9 @@
 #include "WeaponData.h"
 #include "Weapon.generated.h"
 
+class UPointLightComponent;
 class USkeletalMeshComponent;
+class UStaticMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnAmmoChanged, int32, AmmoInMagazine, int32, ReserveAmmo);
 
@@ -26,6 +28,14 @@ public:
 	/** The gun's model. Give the mesh a socket named "Muzzle" at the end of the barrel. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapon")
 	TObjectPtr<USkeletalMeshComponent> Mesh;
+
+	/** The flame at the barrel. Hidden except right after a shot. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapon")
+	TObjectPtr<UStaticMeshComponent> Flash;
+
+	/** Lights up the room for the same moment. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapon")
+	TObjectPtr<UPointLightComponent> FlashLight;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ShowOnlyInnerProperties))
 	FWeaponData Data;
@@ -74,10 +84,13 @@ protected:
 private:
 	void FirePellet(const FVector& Start, const FVector& Direction);
 	void EjectShell() const;
+	void ShowFlash(const FVector& Direction);
+	void HideFlash();
 	void FinishReloadStep();
 	void PlayOnOwner(UAnimMontage* Montage) const;
 
 	/** The game time at which the next shot is possible. */
 	double NextShotTime = 0.0;
 	FTimerHandle ReloadTimer;
+	FTimerHandle FlashTimer;
 };

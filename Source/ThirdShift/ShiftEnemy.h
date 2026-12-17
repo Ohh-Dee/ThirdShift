@@ -7,6 +7,7 @@
 #include "ShiftEnemy.generated.h"
 
 class UAnimSequenceBase;
+class UBodyPartsComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnEnemyDied, AShiftEnemy*, Enemy);
 
@@ -21,6 +22,10 @@ class THIRDSHIFT_API AShiftEnemy : public ACharacter
 
 public:
 	AShiftEnemy();
+
+	/** Uniform, head or other models that hang on the bones. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Body")
+	TObjectPtr<UBodyPartsComponent> BodyParts;
 
 	// --- Movement ---
 

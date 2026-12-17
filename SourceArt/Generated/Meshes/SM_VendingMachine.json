@@ -1,0 +1,25 @@
+{
+ "min": [
+  -38.0,
+  -45.0,
+  0.0
+ ],
+ "max": [
+  43.29999542236328,
+  45.0,
+  186.0
+ ],
+ "slots": [
+  "RedPaint",
+  "Glass",
+  "LightWhite",
+  "Hazard",
+  "Beige",
+  "Water",
+  "PanelDark",
+  "Screen",
+  "Plastic"
+ ],
+ "colliders": 1,
+ "sockets": {}
+}

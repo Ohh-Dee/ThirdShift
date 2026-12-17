@@ -12,7 +12,7 @@ PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 DEST = ts.GENERATED + "/Audio"
 
 # Attenuation: (full volume up to this distance, silent after this much more), in cm.
-DISTANCES = {"SA_TS_Near": (80, 450), "SA_TS_Room": (250, 1400), "SA_TS_Far": (600, 4000)}
+DISTANCES = {"SA_TS_Near": (80, 450), "SA_TS_Room": (250, 1400), "SA_TS_Far": (600, 4000), "SA_TS_Place": (6000, 3000)}  # Place: everywhere inside a lost place.
 
 # Sound: (volume, attenuation). None = heard everywhere at the same volume.
 SOUNDS = {
@@ -25,6 +25,13 @@ SOUNDS = {
     "MorningChime": (0.8, None),
     "RoomShift": (1.0, "SA_TS_Far"),
     "DoorThud": (0.9, "SA_TS_Far"),
+    "SafeDoor": (0.8, "SA_TS_Room"),
+    "ItKnows": (0.9, None),
+    "Flashlight": (0.35, "SA_TS_Near"),
+    "AmmoPickup": (0.6, "SA_TS_Room"),
+    "LeavePlace": (0.8, None),
+    "Wind_Loop": (0.5, "SA_TS_Place"),
+    "Drone_Loop": (0.45, "SA_TS_Place"),
 }
 
 for name, (inner, falloff) in DISTANCES.items():

@@ -1,0 +1,21 @@
+{
+ "min": [
+  -19.999998092651367,
+  -38.0,
+  0.0
+ ],
+ "max": [
+  21.0,
+  38.0,
+  45.0
+ ],
+ "slots": [
+  "AmmoGreen",
+  "Metal",
+  "Paper",
+  "RedPaint",
+  "Cardboard"
+ ],
+ "colliders": 1,
+ "sockets": {}
+}

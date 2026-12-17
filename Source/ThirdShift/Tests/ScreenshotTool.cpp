@@ -12,6 +12,9 @@
 #include "Misc/Paths.h"
 #include "GuardCharacter.h"
 #include "EnemySpawner.h"
+#include "LostPlace.h"
+#include "SafeDoor.h"
+#include "GameFramework/Character.h"
 #include "ShiftEnemy.h"
 #include "Supervisor.h"
 #include "ShiftManager.h"
@@ -109,6 +112,66 @@ bool FScreenshotTool::RunTest(const FString&)
 			if (View == TEXT("aim") || View == TEXT("noaim"))
 			{
 				Cast<AGuardCharacter>(Controller->GetPawn())->SetAiming(View == TEXT("aim"));
+				return true;
+			}
+			if (View == TEXT("flashlight"))
+			{
+				Cast<AGuardCharacter>(Controller->GetPawn())->ToggleFlashlight();
+				return true;
+			}
+			if (View == TEXT("fire"))
+			{
+				Cast<AGuardCharacter>(Controller->GetPawn())->Fire();
+				return true;
+			}
+			if (View == TEXT("doors"))
+			{
+				for (TActorIterator<ASafeDoor> It(World); It; ++It)
+				{
+					It->SetClosed(!It->bClosed);
+				}
+				return true;
+			}
+			// "lost1" = take the player to lost place 1, as a repair would.
+			if (View.StartsWith(TEXT("lost")))
+			{
+				int32 Number = FCString::Atoi(*View.RightChop(4));
+				for (TActorIterator<ALostPlace> It(World); It; ++It)
+				{
+					It->Leave();
+				}
+				for (TActorIterator<ALostPlace> It(World); It; ++It)
+				{
+					if (Number-- == 0)
+					{
+						Controller->GetPawn()->SetActorLocation(FVector(2000, 540, 92));
+						Controller->SetControlRotation(FRotator(0, -90, 0));
+						It->Enter(Cast<AGuardCharacter>(Controller->GetPawn()), FTransform(FRotator(0, 90, 0), FVector(2000, 410, 140)), 0);
+						break;
+					}
+				}
+				return true;
+			}
+			// "go:x,y,z" moves the player. "show:BP_Name,x,y,z,yaw" puts a character there that only stands.
+			if (View.StartsWith(TEXT("go:")) || View.StartsWith(TEXT("show:")))
+			{
+				TArray<FString> Part;
+				View.RightChop(View.Find(TEXT(":")) + 1).ParseIntoArray(Part, TEXT(","));
+				const int32 At = Part.Num() >= 5 ? 1 : 0;
+				const FVector Spot(FCString::Atof(*Part[At]), FCString::Atof(*Part[At + 1]), FCString::Atof(*Part[At + 2]));
+				if (At == 0)
+				{
+					Controller->GetPawn()->TeleportTo(Spot, FRotator::ZeroRotator, false, true);
+					return true;
+				}
+				UClass* Class = LoadClass<ACharacter>(nullptr, *FString::Printf(TEXT("/Game/ThirdShift/Generated/Blueprints/%s.%s_C"), *Part[0], *Part[0]));
+				if (ACharacter* Shown = World->SpawnActor<ACharacter>(Class, Spot, FRotator(0, FCString::Atof(*Part[4]), 0)))
+				{
+					if (AController* Brain = Shown->GetController())
+					{
+						Brain->SetActorTickEnabled(false);
+					}
+				}
 				return true;
 			}
 			if (View == TEXT("shoulder"))

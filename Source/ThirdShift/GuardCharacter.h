@@ -8,10 +8,13 @@
 
 class ASecurityDesk;
 class AWeapon;
+class UBodyPartsComponent;
 class UCameraComponent;
 class UGuardHUDWidget;
 class UInputAction;
 class UInputMappingContext;
+class USoundBase;
+class USpotLightComponent;
 class USpringArmComponent;
 class UUserWidget;
 class UWidgetComponent;
@@ -44,6 +47,17 @@ public:
 	/** The ammo counter that floats next to the gun. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|HUD")
 	TObjectPtr<UWidgetComponent> AmmoWidget;
+
+	/** Uniform, head or other models that hang on the bones. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Body")
+	TObjectPtr<UBodyPartsComponent> BodyParts;
+
+	/** On with F. Shines where the camera looks. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Flashlight")
+	TObjectPtr<USpotLightComponent> Flashlight;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> FlashlightSound;
 
 	// --- Movement ---
 
@@ -166,6 +180,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
 	TObjectPtr<UInputAction> SwitchShoulderAction;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
+	TObjectPtr<UInputAction> FlashlightAction;
+
 	/** One action per weapon, in the same order as WeaponClasses. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
 	TArray<TObjectPtr<UInputAction>> WeaponActions;
@@ -230,6 +247,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
 	void SwitchShoulder();
 
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
+	void ToggleFlashlight();
+
+	/** Show a text at the bottom of the screen, such as a note. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|HUD")
+	void ShowMessage(const FText& NewMessage, float Seconds);
+
+	/** The text to show right now, or an empty one. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|HUD")
+	FText GetMessageText() const;
+
 	/** Fill the spare ammo of every gun. Returns false when all of it was full already. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
 	bool RefillReserveAmmo();
@@ -278,6 +306,8 @@ private:
 	float NextNoiseIn = 0.f;
 	float AimAlpha = 0.f;       // 0 = normal camera, 1 = fully zoomed in.
 	bool bLeftShoulder = false;
+	FText Message;
+	double MessageEnd = 0.0;
 	float ShoulderAlpha = 0.f;  // 0 = right shoulder, 1 = left.
 
 	UPROPERTY()

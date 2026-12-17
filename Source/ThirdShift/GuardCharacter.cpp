@@ -1,9 +1,11 @@
 // Third Shift
 
 #include "GuardCharacter.h"
+#include "BodyPartsComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetComponent.h"
 #include "EnhancedInputComponent.h"
@@ -15,6 +17,7 @@
 #include "GuardHUDWidget.h"
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
+#include "Kismet/GameplayStatics.h"
 #include "Perception/AISense_Hearing.h"
 #include "SecurityDesk.h"
 #include "SecurityInteractable.h"
@@ -56,6 +59,20 @@ AGuardCharacter::AGuardCharacter()
 	AmmoWidget->SetDrawSize(FVector2D(500.f, 500.f));
 	AmmoWidget->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	AmmoWidget->SetVisibility(false);
+
+	BodyParts = CreateDefaultSubobject<UBodyPartsComponent>(TEXT("BodyParts"));
+
+	// It hangs in front of the chest. On the camera it would throw the guard's own shadow over everything.
+	Flashlight = CreateDefaultSubobject<USpotLightComponent>(TEXT("Flashlight"));
+	Flashlight->SetupAttachment(RootComponent);
+	Flashlight->SetRelativeLocation(FVector(35.f, 0.f, 45.f));
+	Flashlight->SetIntensity(9000.f);
+	Flashlight->SetAttenuationRadius(2600.f);
+	Flashlight->SetInnerConeAngle(9.f);
+	Flashlight->SetOuterConeAngle(24.f);
+	Flashlight->SetLightColor(FLinearColor(1.f, 0.93f, 0.8f));
+	Flashlight->SetVolumetricScatteringIntensity(0.5f);
+	Flashlight->SetVisibility(false);
 
 	HUDClass = UGuardHUDWidget::StaticClass();
 }
@@ -148,6 +165,10 @@ void AGuardCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	{
 		Input->BindAction(SwitchShoulderAction, ETriggerEvent::Started, this, &AGuardCharacter::SwitchShoulder);
 	}
+	if (FlashlightAction)
+	{
+		Input->BindAction(FlashlightAction, ETriggerEvent::Started, this, &AGuardCharacter::ToggleFlashlight);
+	}
 	for (int32 i = 0; i < WeaponActions.Num(); ++i)
 	{
 		if (WeaponActions[i])
@@ -234,8 +255,30 @@ void AGuardCharacter::Tick(float DeltaTime)
 	}
 }
 
+void AGuardCharacter::ShowMessage(const FText& NewMessage, float Seconds)
+{
+	Message = NewMessage;
+	MessageEnd = GetWorld()->GetTimeSeconds() + Seconds;
+}
+
+FText AGuardCharacter::GetMessageText() const
+{
+	return GetWorld()->GetTimeSeconds() < MessageEnd ? Message : FText::GetEmpty();
+}
+
+void AGuardCharacter::ToggleFlashlight()
+{
+	if (!bIsDead)
+	{
+		Flashlight->ToggleVisibility();
+		UGameplayStatics::PlaySoundAtLocation(this, FlashlightSound, GetActorLocation());
+	}
+}
+
 void AGuardCharacter::UpdateCamera(float DeltaTime)
 {
+	Flashlight->SetWorldRotation(GetBaseAimRotation());
+
 	// These two numbers run from 0 to 1 and back, like the timelines in BP_Guard.
 	AimAlpha = FMath::FInterpConstantTo(AimAlpha, bIsAiming ? 1.f : 0.f, DeltaTime, 1.f / AimZoomTime);
 	ShoulderAlpha = FMath::FInterpConstantTo(ShoulderAlpha, bLeftShoulder ? 1.f : 0.f, DeltaTime, 1.f / ShoulderSwitchTime);
