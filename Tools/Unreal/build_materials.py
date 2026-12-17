@@ -22,6 +22,10 @@ edit = unreal.MaterialEditingLibrary
 # the wall stays one flat polygon. It costs more than a normal map, so only these surfaces use it.
 DEPTH = {"WallLower": 2.5, "Block": 2.5, "Brick": 2.5, "Bark": 4.0, "ForestFloor": 6.0, "Asphalt": 2.0}
 
+# How strong the small bumps are, 0 to 1. Clothes and skin would look like knitted rope with the full strength.
+BUMPS = {"Uniform": 0.3, "Trousers": 0.3, "Vest": 0.35, "VestTrim": 0.35, "Glove": 0.3, "Hair": 0.6, "Skin": 0.12, "Lips": 0.1,
+         "EyeBall": 0, "EyeWhite": 0.1, "EyeIris": 0, "Teeth": 0.15, "Bone": 0.5, "SuitBlack": 0.35, "SuitGrey": 0.35, "DeadDark": 0.5}
+
 GREY, WHITE = (0.5, 0.5, 0.5), (1, 1, 1)
 # Surface: (texture, tint, roughness, metallic, grime 0..1, glow color, glow strength)
 SURFACES = {
@@ -59,7 +63,7 @@ SURFACES = {
     "Block":       ("Block", (0.50, 0.50, 0.46), 0.70, 0, 0.60, None, 0),
     "Brick":       ("Brick", (0.42, 0.19, 0.13), 0.90, 0, 0.60, None, 0),
     "ForestFloor": ("Ground", (0.26, 0.22, 0.17), 1.0, 0, 0.30, None, 0),
-    "Asphalt":     ("Asphalt", (0.16, 0.16, 0.17), 0.60, 0, 0.50, None, 0),
+    "Asphalt":     ("Asphalt", (0.34, 0.34, 0.35), 0.60, 0, 0.50, None, 0),
     "Rock":        ("Concrete", (0.20, 0.21, 0.20), 0.95, 0, 0.70, None, 0),
     "Leaves":      ("Fabric", (0.05, 0.075, 0.035), 0.95, 0, 0.40, None, 0),
     "CarPaint":    ("Paint", (0.10, 0.13, 0.17), 0.28, 0.4, 0.60, None, 0),
@@ -67,6 +71,8 @@ SURFACES = {
     "Void":        ("Paint", (0, 0, 0), 1.0, 0, 0, None, 0),
     "Cardboard":   ("Paint", (0.38, 0.26, 0.15), 0.90, 0, 0.45, None, 0),
     "AmmoGreen":   ("Metal", (0.12, 0.15, 0.07), 0.60, 0.1, 0.45, None, 0),
+    "WoodPale":    ("Wood", (0.62, 0.43, 0.25), 0.45, 0, 0.55, None, 0),
+    "WoodDark":    ("Wood", (0.28, 0.16, 0.08), 0.45, 0, 0.45, None, 0),
     "Skin":        ("Paint", (0.62, 0.40, 0.29), 0.60, 0, 0.08, None, 0),
     "Lips":        ("Paint", (0.42, 0.20, 0.17), 0.55, 0, 0, None, 0),
     "Hair":        ("Fabric", (0.07, 0.045, 0.03), 0.80, 0, 0, None, 0),
@@ -212,13 +218,18 @@ def build_master():
 
     glow = multiply(color("EmissiveColor", WHITE, -600, 300), number("EmissiveStrength", 0.0, -600, 500), -350, 350)
 
+    bumps = node(unreal.MaterialExpressionLinearInterpolate, -100, 600)
+    link(node(unreal.MaterialExpressionConstant3Vector, -350, 850, constant=unreal.LinearColor(0, 0, 1, 1)), bumps, "A")  # Flat.
+    link(normal_picture, bumps, "B")
+    link(number("BumpAmount", 1.0, -350, 950), bumps, "Alpha")
+
     outputs = unreal.MaterialProperty
     for source, target in (
         (final_color, outputs.MP_BASE_COLOR),
         (rough, outputs.MP_ROUGHNESS),
         (number("Metallic", 0.0, -350, 0), outputs.MP_METALLIC),
         (glow, outputs.MP_EMISSIVE_COLOR),
-        (normal_picture, outputs.MP_NORMAL),
+        (bumps, outputs.MP_NORMAL),
     ):
         if not edit.connect_material_property(source, "", target):
             ts.fail("could not connect %s" % target)
@@ -295,7 +306,8 @@ def build_instance(master, name, settings):
         normal = TEXTURES + "/T_TS_Paint_N"
     edit.set_material_instance_texture_parameter_value(instance, "NormalMap", ts.load(normal))
     edit.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*tint, 1))
-    for parameter, value in (("Roughness", roughness), ("Metallic", metallic), ("GrimeAmount", grime), ("EmissiveStrength", strength)):
+    for parameter, value in (("Roughness", roughness), ("Metallic", metallic), ("GrimeAmount", grime), ("EmissiveStrength", strength),
+                             ("BumpAmount", BUMPS.get(name, 1.0))):
         edit.set_material_instance_scalar_parameter_value(instance, parameter, value)
     if glow:
         edit.set_material_instance_vector_parameter_value(instance, "EmissiveColor", unreal.LinearColor(*glow, 1))

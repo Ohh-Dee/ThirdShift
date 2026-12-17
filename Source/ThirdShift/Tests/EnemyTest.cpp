@@ -11,6 +11,9 @@
 #include "ShiftEnemy.h"
 #include "ShiftEnemyController.h"
 #include "EnemySpawner.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Mannequin.h"
 #include "ShiftManager.h"
 #include "Supervisor.h"
 #include "TestWorld.h"
@@ -120,6 +123,46 @@ bool FSupervisorTest::RunTest(const FString&)
 	TestFalse(TEXT("But do not kill him"), Boss->IsDead());
 	World.Advance(Boss->StunTime + 0.5f);
 	TestFalse(TEXT("He gets up again"), Boss->IsStunned());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMannequinTest, "ThirdShift.Enemy.Mannequin", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FMannequinTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	World.BeginPlay();
+
+	AGuardCharacter* Guard = World.Spawn<AGuardCharacter>(FVector(0, 0, 90));
+	Guard->GetCharacterMovement()->GravityScale = 0.f;
+	APlayerController* Player = World.Spawn<APlayerController>();
+	Player->Possess(Guard);
+	if (!Player->PlayerCameraManager)
+	{
+		Player->SpawnPlayerCameraManager();
+	}
+	AMannequin* Mannequin = World.Spawn<AMannequin>(FVector(100, 0, 90)); // Within reach of the guard.
+	Mannequin->GetCharacterMovement()->GravityScale = 0.f;
+
+	// No picture is drawn in a test, so point the camera by hand.
+	auto Look = [&](float Yaw)
+	{
+		FMinimalViewInfo View;
+		View.Location = FVector(0, 0, 160);
+		View.Rotation = FRotator(0, Yaw, 0);
+		Player->PlayerCameraManager->SetCameraCachePOV(View);
+		Mannequin->Tick(0.01f);
+	};
+	Look(0);
+	TestTrue(TEXT("It knows that the player looks"), Mannequin->bWatched);
+	TestTrue(TEXT("So its time stands still"), Mannequin->CustomTimeDilation < 0.01f);
+	TestFalse(TEXT("And its brain too, so it cannot attack"), Mannequin->GetController()->IsActorTickEnabled());
+	Look(180);
+	TestFalse(TEXT("The player looks away"), Mannequin->bWatched);
+	TestEqual(TEXT("And it moves again"), Mannequin->CustomTimeDilation, 1.f);
+	TestTrue(TEXT("And thinks again"), Mannequin->GetController()->IsActorTickEnabled());
+	Look(0);
+	Mannequin->TakeDamage(100.f, FDamageEvent(), nullptr, nullptr);
+	TestTrue(TEXT("It can be destroyed while watched"), Mannequin->IsDead() && Mannequin->CustomTimeDilation == 1.f);
 	return true;
 }
 

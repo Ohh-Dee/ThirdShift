@@ -160,6 +160,19 @@ def eye_carrier():
     ts.finish(bp)
 
 
+def mannequin():
+    """Only the wooden parts are visible. Manny's skeleton moves them."""
+    bp, cdo = ts.blueprint("BP_NightMannequin", unreal.Mannequin)
+    manny(cdo)
+    cdo.set_editor_property("attack_animations", attacks())
+    parts = {"SM_Mannequin_Head": "neck_02", "SM_Mannequin_Chest": "spine_04", "SM_Mannequin_Belly": "spine_02", "SM_Mannequin_Hips": "pelvis"}
+    for side in "LR":
+        for name, bone in (("UpperArm", "upperarm"), ("ForeArm", "lowerarm"), ("Hand", "hand"), ("Thigh", "thigh"), ("Shin", "calf"), ("Foot", "foot")):
+            parts["SM_Mannequin_%s_%s" % (name, side)] = "%s_%s" % (bone, side.lower())
+    dress(cdo, parts, hidden=(), hide_body=True)
+    ts.finish(bp)
+
+
 def demi_boss():
     """Comes when the suspicion is full. A skull on a black body."""
     bp, cdo = ts.blueprint("BP_NightDemiBoss", unreal.Supervisor)
@@ -314,6 +327,7 @@ menu_game_mode()
 game_mode(guard(weapons()))
 enemy()
 eye_carrier()
+mannequin()
 safe_door()
 small_things()
 lost_places()

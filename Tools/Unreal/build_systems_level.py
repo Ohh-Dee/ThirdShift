@@ -128,9 +128,9 @@ def furniture():
 
 def lights():
     lamps = [(350, 350), (350, 900), (950, 600), (1400, 350), (1400, 950), (1000, 1350), (1700, 1350), (2250, 1350), (2550, 750),
-             (-400, 300), (-400, 1040), (400, -400), (1200, -420), (1950, -460), (2500, -300)]
+             (-560, 300), (-190, 300), (-400, 1040), (400, -400), (1200, -420), (1950, -460), (2500, -300)]
     for i, (x, y) in enumerate(lamps):
-        broken = i in (3, 6, 8, 10, 14)
+        broken = i in (3, 6, 8, 11, 15)
         place("BP_NightCeilingLight_Broken" if broken else "BP_NightCeilingLight", "Light_%d" % i, (x, y, kit.HEIGHT), folder="Lights")
     for i, (x, y) in enumerate([(230, 420), (820, 560), (1300, 820), (2250, 1420), (-250, 480), (-120, 1400), (700, -700), (1450, -150), (2200, -120)]):
         place("BP_NightEmergencyLight", "Emergency_%d" % i, (x, y, kit.HEIGHT), folder="Lights")
@@ -144,6 +144,7 @@ NOTES = [
     ((14, -300, 150), 0, "Whoever took my lunch: there was an eye in the fridge.\nIt looked at me. It is still looking."),
     ((1586, -650, 150), 180, "Minutes, item 4: the ones with the eye do not bite.\nThey TELL. Do not let them look at you for long."),
     ((2686, -600, 150), 180, "The panel in the moving room is never really fixed.\nIf the walls are gone when you turn around: find the red EXIT."),
+    ((1586, 700, 150), 180, "The wooden one in the archive is NOT ours.\nIt stands still as long as you look at it. So look at it."),
     ((-14, 1350, 150), 180, "Box 1996-B. Missing guards.\nAll last seen in front of the same panel."),
 ]
 
@@ -182,7 +183,7 @@ def gameplay():
     place("BP_NightPanel", "Panel_Break", (10, -550, 140), 0)
     place("BP_NightPanel", "Panel_Server", (2690, -150, 140), 180)
 
-    for name, spot, enemy, count in (("BackHall", (2550, 500, 0), "BP_NightEnemy", 2), ("Archive", (-150, 1400, 0), "BP_NightEnemy", 1),
+    for name, spot, enemy, count in (("BackHall", (2550, 500, 0), "BP_NightEnemy", 2), ("Archive", (-150, 1400, 0), "BP_NightMannequin", 1),
                                      ("Server", (2600, -450, 0), "BP_NightEyeCarrier", 1), ("Meeting", (1480, -700, 0), "BP_NightEyeCarrier", 1)):
         place(unreal.EnemySpawner, "Spawner_" + name, spot, 90, enemy_class=ts.load(BLUEPRINTS + enemy).generated_class(), max_alive=count)
     for i, (spot, yaw, text) in enumerate(NOTES):

@@ -107,6 +107,8 @@ def forest(back):
     # The wall with the panel: as wide as in the shift room, so the swap does not show.
     for mesh, spot, yaw in kit.wall(-400, 0, 400, 0):
         piece("Forest_Wall_%d" % spot[0], mesh, (ox + spot[0], oy + spot[1], oz), yaw, "Lost/Forest")
+    # The lamp of the shift room came along. It hangs in the air, so the light on the panel does not change.
+    place("BP_NightCeilingLight", "Forest_Lamp", (ox, oy + 390, oz + kit.HEIGHT), folder="Lost/Forest")
     moon = place(unreal.SpotLight, "Forest_Moon", (ox - 3500, oy - 5200, oz + 9000), 0, "Lost/Forest")
     moon.set_actor_rotation(unreal.Rotator(roll=0, pitch=-57, yaw=56), False)
     ts.set_all(moon.spot_light_component, intensity_units=unreal.LightUnits.CANDELAS, intensity=90000.0, attenuation_radius=20000.0, outer_cone_angle=38.0, inner_cone_angle=34.0,
@@ -153,8 +155,8 @@ def maze(back):
         piece("Maze_Wall_%d" % i, "SM_Wall_400", (ox + x, oy + y, oz), yaw, "Lost/Maze")
     for x in range(cells):
         for y in range(cells):
-            if (x + y) % 2 == 0 and rng.random() < 0.62:
-                place("BP_NightCeilingLight_Broken" if rng.random() < 0.4 else "BP_NightCeilingLight", "Maze_Light_%d_%d" % (x, y),
+            if (x, y) == (4, 0) or (x + y) % 2 == 0 and rng.random() < 0.75:  # Always one above the panel.
+                place("BP_NightCeilingLight_Broken" if rng.random() < 0.4 and (x, y) != (4, 0) else "BP_NightCeilingLight", "Maze_Light_%d_%d" % (x, y),
                       (ox + (x + 0.5) * size, oy + (y + 0.5) * size, oz + kit.HEIGHT), folder="Lost/Maze")
             if rng.random() < 0.3 and (x, y) not in ((4, 0), (0, 8), (8, 8), (0, 3), (8, 4)):
                 mesh = rng.choice(("SM_OfficeChair", "SM_OfficeDesk", "SM_WaterCooler", "SM_FilingCabinet"))
@@ -167,7 +169,7 @@ def maze(back):
     edge = cells * size / 2
     exits = [(cell(0, 8)[0], edge - 40, -90), (cell(8, 8)[0], edge - 40, -90), (-edge + 40, cell(0, 3)[1], 0), (edge - 40, cell(8, 4)[1], 180)]
     return arrival("Maze", MAZE, (0, -edge + 10), 90, exits, back,
-                   [(*cell(2, 5), "BP_NightEnemy", 1), (*cell(6, 6), "BP_NightEnemy", 1), (*cell(4, 7), "BP_NightEyeCarrier", 1)])
+                   [(*cell(2, 5), "BP_NightMannequin", 1), (*cell(6, 6), "BP_NightMannequin", 1), (*cell(4, 7), "BP_NightEyeCarrier", 1)])
 
 
 def garage(back):
@@ -198,8 +200,8 @@ def garage(back):
                 car = piece("Garage_Car_%d_%d" % (x, y), "SM_Car", (ox + x, oy + y, oz), yaw + rng.uniform(-6, 6), "Lost/Garage")
                 paint = rng.choice(("CarPaint", "Beige", "RedPaint", "Trim"))
                 car.static_mesh_component.set_material(0, material(paint))
-    for i, (x, y) in enumerate(((0, -1300), (-1600, -1300), (1900, -1300), (-2300, 700), (-700, 700), (1200, 700), (2500, 400))):
-        place("BP_NightCeilingLight_Broken" if i in (2, 4, 6) else "BP_NightCeilingLight", "Garage_Light_%d" % i, (ox + x, oy + y, oz + kit.HEIGHT), folder="Lost/Garage")
+    for i, (x, y) in enumerate(((0, -1400), (-1200, -1300), (-2400, -1200), (1200, -1300), (2400, -1200), (-2400, 0), (-1200, 0), (0, 0), (1200, 0), (2400, 0), (-2000, 1200), (-700, 1200), (700, 1200), (2000, 1200))):
+        place("BP_NightCeilingLight_Broken" if i in (2, 4, 8, 10, 13) else "BP_NightCeilingLight", "Garage_Light_%d" % i, (ox + x, oy + y, oz + kit.HEIGHT), folder="Lost/Garage")
     noise("Garage", GARAGE, "Drone_Loop")
     nav_bounds((ox, oy, oz + 150), (2 * half_x, 2 * half_y, 500))
     exits = [(-half_x + 40, 1000, 0), (half_x - 40, 1000, 180), (-1200, half_y - 40, -90), (1600, half_y - 40, -90)]

@@ -110,6 +110,16 @@ Pipeline: script → source file in `SourceArt/` → import script → `Content/
 Noise rules: gunfire and sprinting alert nearby enemies (they walk toward the sound). Gunfire does
 NOT alert the Supervisor. Camera: third-person, over the shoulder when aiming (like the old guard).
 
+## The game since 2026-12-17 (details: 5.1 to 5.10 in NIGHT-LOG.md)
+- The player is `BP_NightGuard` (C++ `AGuardCharacter`). Its `ABP_NightGuard` is a copy of Oscar's `ABP_Guard`, made by
+  `Tools/build_guard_anim.sh`. Keys: Q shoulder, F flashlight.
+- `UBodyPartsComponent` hangs stiff models on bones (uniform, eye, skull, mannequin). Model them on Manny's standard pose.
+- Safe room = security office: two `ASafeDoor` (0.1 power per second each), `ASafeRoom` calms all enemies after 5 s.
+- `USuspicionComponent` on the shift manager: eye-carriers fill it, full = demi-boss, the safe room sends it away.
+- `AMannequin` only moves while the player does not look at it.
+- Lost places (`ALostPlace`): repairing the shift room's panel leads there half of the time. `Tools/Unreal/lost_places.py`.
+- POM: surfaces in `DEPTH` in `build_materials.py`.
+
 ## Existing Blueprints (what to port, and how they work)
 - **BP_Guard** (player, child of the template's `BP_CombatCharacter`): pistol + shotgun (`S_WeaponData` array: mag, reserve,
   reload time, pellets, spread, damage, fire delay, montages), aim/sprint/holster, headshots

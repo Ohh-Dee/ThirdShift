@@ -147,7 +147,15 @@ def arms_and_legs():
         m.export()
 
 
+class Worn(Model):
+    """Clothes are seen from close by, so their textures are four times as fine as those of a wall."""
+
+    def _add(self, piece, center, turn, slot, bevel=0.0, smooth=False, uv_scale=1.0):
+        super()._add(piece, center, turn, slot, bevel, smooth, 4.0)
+
+
 start()
+Model = Worn
 head()
 chest()
 belly()

@@ -1,15 +1,17 @@
 # Night log
 
 ## Start here
-**The numbered backlog (1.1 to 4.3) is finished, and so is a first Supervisor.** The game can be played from the menu to
-the end of the night, in C++ and with art, sounds and levels made by our own scripts.
+**New on 2026-12-17: Phase 5 is finished.** Your aiming and animations, a uniformed guard, a safe room with doors,
+eye-carriers with a suspicion meter, the skull demi-boss, a mannequin, a bigger building and three lost places.
+The details are at the bottom, in 5.1 to 5.10.
 
 1. Open `Content/ThirdShift/Maps/L_Night_MainMenu`, press Play and click START SHIFT.
    If Unreal asks to rebuild modules, click Yes.
-2. Keys: WASD, mouse, E at the desk and at panels, A/D to switch cameras, P for pause. The rest are your own keys.
+2. Keys: WASD, mouse, E to use things, Q for the other shoulder, F for the flashlight, A/D to switch cameras, P for pause.
+   The rest are your own keys.
 3. When a panel breaks, its light turns red and an alarm sounds. Repair the one in the shift room, then turn around.
 
-**What only you can judge:** I tested the rules with 17 automatic tests and looked at screenshots. I could not play with
+**What only you can judge:** I tested the rules with 21 automatic tests and looked at screenshots. I could not play with
 a real keyboard and mouse, and I cannot hear. So please check the controls, the difficulty and the sounds.
 
 **Your own files:** your Blueprints, `L_Demo` and `L_Test` are unchanged. My Blueprints start with `BP_Night`, and my
@@ -19,10 +21,10 @@ levels start with `L_Night_`.
 by hand. Make your own copy or child before you change one.
 
 ## Needs from Oscar
-1. **An Animation Blueprint for the guard.** The arms do not aim or hold the gun yet. The steps are in 2.1.
-2. **Eye-carriers and suspicion meter.** The backlog only has the name. Please write down what an eye-carrier does, what
-   raises and lowers suspicion, and what happens when it is full.
-3. **Wooden mannequin.** Put the .blend with its LICENSE.txt in `SourceArt/ThirdParty/<name>/`.
+1. **Where the eye and the skull came from.** You said CC0, but the downloads had no licence file. Please put the
+   web pages in `SourceArt/ThirdParty/Eye/LICENSE.txt` and `SourceArt/ThirdParty/Skull/LICENSE.txt`.
+2. **The pistol's licence.** `Content/M1911` is not on GitHub and I do not know its licence. The game needs it now.
+3. **Play it** and tell me what is too hard, too easy, too dark or too slow.
 4. **Start level.** Do you want the game to start with the menu? The steps are in 4.3.
 
 ---
@@ -614,4 +616,49 @@ enemies cannot talk to it. But everything you made inside it can be used, and no
 - `BP_NightEnemy` now walks with your `ABP_Zombie` and has the 5 health and speed 75 of `BP_Zombie`.
 - Its brain stays in C++, because `ST_Zombie` only runs on the template's enemy.
 - The zombie animations are in `Content/Mixamo`, which git ignores. On another PC the zombie would not move its legs.
+
+---
+
+## 5.3 to 5.10 The big update (2026-12-17)
+All of it is in `L_Night_Systems`. Open it and press Play.
+
+**The office is your safe room**
+- The building is about three times as big: security office, archive, break room, meeting room and server room are new.
+- You start in the security office. Its two doors have a button. Closed doors cost 0.1 power per second each (the normal
+  drain is 0.15). After 5 seconds with both doors closed, every enemy forgets you and the suspicion is zero.
+- If an enemy is inside with you, it does not count. In a blackout the doors open and stay open.
+- The ammo box stands in the office.
+
+**Enemies**
+- Eye-carrier: does not hurt you. While it sees you the suspicion goes up by 12 per second, and 100 is full.
+- Demi-boss (skull): comes when the suspicion is full and hunts you until you are safe in the office.
+- Mannequin: only moves when you do not look at it. `Freezes When Watched` in `BP_NightMannequin` switches that off.
+
+**Lost places**
+- Repairing the panel in the shift room changes the room as before. Half of the time you also end up in a forest, an
+  endless office or a parking garage. Find the door with the red EXIT sign. It stands in one of four spots.
+- The night goes on while you are there: power drains and panels break.
+
+**Looks**
+- Your guard has a uniform and a face. The name tag says OSCAR.
+- POM on the painted blocks, bricks, bark, forest floor and asphalt: depth that you can see when you walk past.
+- Muzzle flashes, a flashlight (F), notes on the walls and seven new sounds.
+
+**Choices I made**
+- The wooden mannequin is our own model. Your download "Woody Boy" is **not CC0**: its licence file says CC-BY 3.0, by
+  jgilhutton. You may use it if you credit that name. Its file could not be fully inspected in this session, so I did not use it.
+- The skull file is 66 MB, so the .blend files are not in the project. `Tools/Blender/convert_downloads.py` reads them
+  from your Downloads folder. Keep them somewhere safe.
+- The uniform is made of stiff parts on Manny's bones, like an old PlayStation game. A real skinned body needs weight painting.
+
+**Tested:** 21 of 21 tests pass. They walk to every panel and to every exit of every lost place, and check the doors.
+Pictures were taken of all rooms. **Not tested:** how it feels to play, and the frame rate. The level has many lamps
+now. If it is slow, tell me and I will measure it.
+
+**Oscar, in the editor:**
+1. Open `Content/ThirdShift/Maps/L_Night_Systems` and press Play.
+2. To see the lost places more often: click `ShiftRoom` in the Outliner and set `Lost Chance` to 1.
+3. Door cost: `BP_NightShiftManager`, Class Defaults, `Door Drain`. Seconds until safe: `SafeRoom` in the level, `Calm Time`.
+4. Eye-carrier speed of suspicion: `BP_NightEyeCarrier`, `Suspicion Per Second`.
+5. Want to change the level by hand? First save it under another name: running the level script again rebuilds it.
 

@@ -12,6 +12,7 @@
 #include "Misc/Paths.h"
 #include "GuardCharacter.h"
 #include "EnemySpawner.h"
+#include "Kismet/GameplayStatics.h"
 #include "LostPlace.h"
 #include "SafeDoor.h"
 #include "GameFramework/Character.h"
@@ -122,6 +123,7 @@ bool FScreenshotTool::RunTest(const FString&)
 			if (View == TEXT("fire"))
 			{
 				Cast<AGuardCharacter>(Controller->GetPawn())->Fire();
+				UGameplayStatics::SetGlobalTimeDilation(World, 0.001f); // Nearly stop time, or the flash is gone before the picture.
 				return true;
 			}
 			if (View == TEXT("doors"))
