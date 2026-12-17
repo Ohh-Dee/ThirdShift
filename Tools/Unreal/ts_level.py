@@ -45,7 +45,7 @@ def piece(label, mesh, location, yaw=0, folder="Walls"):
     actor.static_mesh_component.set_static_mesh(ts.load(mesh if mesh.startswith("/") else kit.MESHES + mesh))
     glass = actor.static_mesh_component.get_material_index("WindowGlass")
     if glass >= 0:
-        actor.static_mesh_component.set_material(glass, ts.load("/Game/AdvancedGlassPack/Materials/02_Dirty/_Examples/M_Glass_Dirty_03"))
+        actor.static_mesh_component.set_material(glass, ts.load("/Game/AdvancedGlassPack/Materials/" + ("01_Clean/_Examples/M_Glass_Scratched_01" if "Vending" in mesh else "02_Dirty/_Examples/M_Glass_Dirty_03")))
     return actor
 
 

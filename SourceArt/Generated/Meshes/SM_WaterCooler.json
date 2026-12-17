@@ -1,20 +1,26 @@
 {
  "min": [
-  -16.0,
-  -16.0,
-  0.0
+  -22.175851821899414,
+  -22.999998092651367,
+  0.10300642251968384
  ],
  "max": [
-  21.0,
-  16.0,
-  143.0
+  17.399999618530273,
+  22.0710506439209,
+  145.59999084472656
  ],
  "slots": [
-  "Beige",
+  "WhitePaint",
+  "Chrome",
   "Plastic",
+  "RedPaint",
   "LightRed",
-  "Water",
-  "Metal"
+  "CableBlue",
+  "LightGreen",
+  "Paper",
+  "BottleWater",
+  "WaterInside",
+  "BottleClear"
  ],
  "colliders": 1,
  "sockets": {}

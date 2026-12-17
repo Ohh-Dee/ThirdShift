@@ -16,6 +16,7 @@ import ts_common as ts
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 SOURCE = os.path.join(PROJECT, "SourceArt", "Generated", "Meshes")
 DEST = ts.GENERATED + "/Meshes"
+SEE_THROUGH = {"WindowGlass", "BottleWater", "BottleClear", "Snowfall", "Rainfall", "Aurora", "Steam"}
 
 
 def import_all(files):
@@ -72,6 +73,11 @@ def main():
                 mesh.set_material(i, ts.load(material))
             else:
                 missing.add(slot)
+        if set(slots) & SEE_THROUGH:
+            # Nanite cannot draw see-through surfaces. It would show a rough stand-in of the whole model.
+            nanite = mesh.get_editor_property("nanite_settings")
+            nanite.set_editor_property("enabled", False)
+            mesh.set_editor_property("nanite_settings", nanite)
         for socket_name, place in notes.get("sockets", {}).items():
             socket = mesh.find_socket(socket_name)
             if not socket:

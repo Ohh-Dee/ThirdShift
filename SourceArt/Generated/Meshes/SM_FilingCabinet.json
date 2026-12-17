@@ -5,13 +5,15 @@
   0.0
  ],
  "max": [
-  34.5,
+  32.27277374267578,
   22.999998092651367,
   130.0
  ],
  "slots": [
   "Metal",
-  "Trim",
+  "Plastic",
+  "Void",
+  "Chrome",
   "Paper"
  ],
  "colliders": 1,

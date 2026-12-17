@@ -27,14 +27,18 @@ BUMPS = {"Uniform": 0.3, "Trousers": 0.3, "Vest": 0.35, "VestTrim": 0.35, "Glove
          # Smooth paint, plastic and glass. With the full strength they look like plaster.
          "Plastic": 0.10, "Beige": 0.10, "RedPaint": 0.08, "Glass": 0, "Water": 0, "Screen": 0, "CarPaint": 0.05, "Rubber": 0.25, "AmmoGreen": 0.3,
          "Paper": 0.15, "Void": 0, "LightWhite": 0, "LightRed": 0, "LightGreen": 0, "LightStatus": 0, "LightWarm": 0, "CableBlue": 0, "CableYellow": 0,
-         "CableGrey": 0, "Cardboard": 0.2, "Fabric": 0.5, "TentCloth": 0.25, "TentInside": 0.25, "WhitePaint": 0.06, "Chrome": 0.1, "Ice": 0.06,
+         "CableGrey": 0, "Cardboard": 0.2, "Fabric": 0.5, "Wood": 0.2, "Laminate": 0.15, "TentCloth": 0.25, "TentInside": 0.25, "WhitePaint": 0.06, "Chrome": 0.1, "VendingRed": 0.05, "VendingBlue": 0.05, "VendingArt": 0, "VendingSign": 0, "Products": 0,
+         "MonitorScreen": 0, "CoffeeBlack": 0, "Ice": 0.06,
          "EyeBall": 0, "EyeWhite": 0.1, "EyeIris": 0, "Teeth": 0.15, "Bone": 0.5, "SuitBlack": 0.35, "SuitGrey": 0.35, "DeadDark": 0.5}
 
 # How often the texture repeats per 200 cm, for surfaces with a fine pattern. The others: once.
-TILES = {"Fabric": 5, "TentCloth": 6, "TentInside": 6, "Ice": 0.35}
+TILES = {"Fabric": 5, "Wood": 1.8, "Laminate": 1.5, "TentCloth": 6, "TentInside": 6, "Ice": 0.35}
 
 # Snow on everything that looks up, 0 to 1.
 SNOW = {"BarkSnow": 1.0, "RockSnow": 1.0, "MetalSnow": 1.0}
+
+# Here the picture itself glows, like a lit sign, and not one color.
+GLOW_PICTURE = ("VendingSign", "MonitorScreen")
 
 GREY, WHITE = (0.5, 0.5, 0.5), (1, 1, 1)
 
@@ -145,6 +149,13 @@ SURFACES = {
     "LightWarm":   ("Paint", WHITE, 0.50, 0, 0, (1.0, 0.55, 0.18), 12.0),
     "WhitePaint":  ("Paint", (0.72, 0.73, 0.71), 0.32, 0, 0.22, None, 0),
     "Chrome":      ("Metal", (0.72, 0.73, 0.74), 0.20, 0.95, 0.08, None, 0),
+    "VendingRed":  ("Paint", (0.42, 0.018, 0.022), 0.28, 0, 0.25, None, 0),
+    "VendingBlue": ("Paint", (0.025, 0.06, 0.24), 0.28, 0, 0.25, None, 0),
+    "VendingArt":  ("VendingArt", WHITE, 0.30, 0, 0.25, None, 0),
+    "VendingSign": ("VendingArt", (0.4, 0.4, 0.4), 0.25, 0, 0, WHITE, 2.2),
+    "Products":    ("Products", WHITE, 0.35, 0, 0, None, 0),
+    "MonitorScreen": ("Monitor", (0.05, 0.05, 0.05), 0.12, 0, 0, WHITE, 2.0),
+    "CoffeeBlack": ("Paint", (0.02, 0.01, 0.006), 0.06, 0, 0, None, 0),
     "LightStatus": ("Paint", GREY, 0.50, 0, 0, (0.1, 1.0, 0.2), 3.0),
 }
 
@@ -286,6 +297,10 @@ def build_master():
     link(amount, rough, "Alpha")
 
     glow = multiply(color("EmissiveColor", WHITE, -600, 300), number("EmissiveStrength", 0.0, -600, 500), -350, 350)
+    shown = node(unreal.MaterialExpressionLinearInterpolate, -500, 400, const_a=1.0)
+    link(base_picture, shown, "B")
+    link(number("GlowPicture", 0.0, -700, 450), shown, "Alpha")
+    glow = multiply(glow, shown, -200, 350)
 
     bumps = node(unreal.MaterialExpressionLinearInterpolate, -100, 600)
     link(node(unreal.MaterialExpressionConstant3Vector, -350, 850, constant=unreal.LinearColor(0, 0, 1, 1)), bumps, "A")  # Flat.
@@ -401,7 +416,7 @@ def build_instance(master, name, settings):
     edit.set_material_instance_texture_parameter_value(instance, "NormalMap", ts.load(normal))
     edit.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*tint, 1))
     for parameter, value in (("Roughness", roughness), ("Metallic", metallic), ("GrimeAmount", grime), ("EmissiveStrength", strength),
-                             ("BumpAmount", BUMPS.get(name, 1.0)), ("Snow", SNOW.get(name, 0.0))):
+                             ("BumpAmount", BUMPS.get(name, 1.0)), ("Snow", SNOW.get(name, 0.0)), ("GlowPicture", 1.0 if name in GLOW_PICTURE else 0.0)):
         edit.set_material_instance_scalar_parameter_value(instance, parameter, value)
     if glow:
         edit.set_material_instance_vector_parameter_value(instance, "EmissiveColor", unreal.LinearColor(*glow, 1))

@@ -82,21 +82,6 @@ def table():
     m.export()
 
 
-def vending():
-    m = Model("SM_VendingMachine")
-    m.box((0, 0, 93), (76, 90, 186), "RedPaint", bevel=2)
-    m.box((37.6, -10, 106), (2.5, 58, 130), "Glass")
-    m.box((38.4, -10, 180), (2, 58, 10), "LightWhite")
-    for z in (60, 85, 110, 135, 160):
-        for y in (-32, -18, -4, 10):
-            m.cylinder((39.3, y, z), 4, 9, ("Hazard", "Beige", "RedPaint", "Water")[(z + y) % 4], sides=8)
-    m.box((38.4, 32, 120), (2, 16, 26), "PanelDark", bevel=0.5)
-    m.box((39.4, 32, 128), (1, 12, 5), "Screen")
-    m.box((38.4, -10, 26), (2, 50, 16), "Plastic", bevel=0.5)
-    m.collide((0, 0, 93), (78, 92, 186))
-    m.export()
-
-
 def note():
     m = Model("SM_Note")                                      # Pivot on the wall, front along +X.
     m.box((0.4, 0, 0), (0.5, 21, 29), "Paper", turn=(4, 0, 0))
@@ -228,7 +213,7 @@ def garage_things():
 
 
 start()
-for make in (safe_door, ammo_box, shelf, table, vending, note, forest_things, exit_door, garage_things):
+for make in (safe_door, ammo_box, shelf, table, note, forest_things, exit_door, garage_things):
     make()
 tall_tree("SM_ForestTree_A", 21, 1300, 26)
 tall_tree("SM_ForestTree_B", 34, 1500, 34)

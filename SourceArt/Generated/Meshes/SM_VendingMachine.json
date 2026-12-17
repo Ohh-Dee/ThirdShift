@@ -1,24 +1,35 @@
 {
  "min": [
-  -38.0,
-  -45.0,
+  -39.0,
+  -46.05999755859375,
   0.0
  ],
  "max": [
-  43.29999542236328,
-  45.0,
+  40.25,
+  46.05999755859375,
   186.0
  ],
  "slots": [
-  "RedPaint",
-  "Glass",
+  "VendingRed",
+  "Plastic",
+  "Metal",
+  "VendingArt",
+  "Void",
+  "Chrome",
+  "VendingSign",
+  "WindowGlass",
+  "WhitePaint",
   "LightWhite",
-  "Hazard",
-  "Beige",
-  "Water",
-  "PanelDark",
-  "Screen",
-  "Plastic"
+  "BottleClear",
+  "Products",
+  "CableBlue",
+  "Paper",
+  "BottleAmber",
+  "RedPaint",
+  "BottleDark",
+  "AmmoGreen",
+  "Glass",
+  "LightGreen"
  ],
  "colliders": 1,
  "sockets": {}

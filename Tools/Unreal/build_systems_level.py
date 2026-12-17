@@ -93,11 +93,19 @@ def furniture():
     def put(label, mesh, x, y, yaw=0, z=0):
         return piece(label, mesh, (x, y, z), yaw, "Props")
     def screen(label, x, y, yaw):
-        put(label, "SM_CRTMonitor", x, y, yaw, 75).set_editor_property("tags", ["ShiftLight"])  # Goes dark in a blackout.
+        put(label, "SM_CRTMonitor_B", x, y, yaw, 75).set_editor_property("tags", ["ShiftLight"])  # Goes dark in a blackout.
 
     # Hub
     put("Desk_A", "SM_OfficeDesk", 900, 250, 180)
     screen("Desk_A_Monitor", 905, 235, 170)
+    put("Desk_A_Keyboard", "SM_Keyboard", 878, 235, 176, 75)
+    put("Desk_A_Phone", "SM_DeskPhone", 890, 300, 150, 75)
+    put("Desk_A_Mug", "SM_Mug", 878, 268, 70, 75)
+    put("Desk_A_Bin", "SM_TrashBin", 900, 345, 40)
+    screen("Desk_B_Monitor", 905, 960, 186)
+    put("Desk_B_Keyboard", "SM_Keyboard", 878, 955, 184, 75)
+    put("Desk_B_Papers", "SM_PaperTray", 905, 900, 175, 75)
+    put("Desk_B_Mug", "SM_Mug", 882, 990, 200, 75)
     put("Desk_A_Chair", "SM_OfficeChair", 810, 260, 20)
     put("Desk_B", "SM_OfficeDesk", 900, 950, 180)
     put("Desk_B_Chair", "SM_OfficeChair", 800, 930, -35)
@@ -110,6 +118,10 @@ def furniture():
     # Security office
     put("GuardChair", "SM_OfficeChair", -565, 300, 180)
     put("OfficeCabinet", "SM_FilingCabinet", -760, 560, -90)
+    put("OfficeBin", "SM_TrashBin", -700, 440, 100)
+    put("OfficeMug", "SM_Mug", -648, 352, 20, 75)
+    put("OfficePhone", "SM_DeskPhone", -660, 245, 20, 75)
+    put("Extinguisher", BUCKET + "Industrial/FireExtinguisher/SM_FireExtinguisher", -30, 560, 0)
     put("OfficeClock", "SM_WallClock", -786, 300, 0, 225)
     # Archive: rows of shelves with ways between them
     for i, (x, y) in enumerate(((-640, 900), (-640, 1110), (-420, 960), (-420, 1170), (-200, 1170))):
@@ -118,7 +130,14 @@ def furniture():
     put("Shelf_Back_1", "SM_ArchiveShelf", -300, 1462, -90)
     # Break room
     put("Vending_0", "SM_VendingMachine", 250, -745, 90).set_editor_property("tags", ["ShiftLight"])
-    put("Vending_1", "SM_VendingMachine", 350, -745, 90).set_editor_property("tags", ["ShiftLight"])
+    put("Vending_1", "SM_VendingMachine_B", 350, -745, 90).set_editor_property("tags", ["ShiftLight"])
+    for i, (x, color) in enumerate(((250, (255, 236, 225)), (350, (225, 236, 255)))):
+        # One lamp lights the products, the other one the room. The tag makes them go out in a blackout.
+        for part, y, size, strength, shadows in (("In", -712, 110, 0.8, False), ("Out", -680, 420, 7.0, True)):
+            lamp = place(unreal.PointLight, "VendingLight_%d_%s" % (i, part), (x + 12 * (part == "In"), y, 112), 0, "Lights")
+            lamp.point_light_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+            ts.set_all(lamp.point_light_component, intensity=strength, attenuation_radius=float(size), light_color=unreal.Color(r=color[0], g=color[1], b=color[2]), cast_shadows=shadows)
+            lamp.set_editor_property("tags", ["ShiftLight"])
     put("BreakCooler", "SM_WaterCooler", 450, -755, 90)
     for i, (x, y) in enumerate(((260, -400), (560, -250), (520, -560))):
         put("BreakTable_%d" % i, "SM_OfficeDesk", x, y, 90 * i)
@@ -156,6 +175,7 @@ def furniture():
                                     ("SM_Bottle_02", 4, [(2420, 1180), (640, -755), (1660, -90)]))], "Props")
 
 
+BUCKET = "/Game/UnrealBucket/Library/"      # Fab pack, not on GitHub. We only point to it.
 OFFICE = kit.OFFICE_PACK + "VOL11_ModularOffice/Meshes/SM_OfficeModule_"
 FACTORY = "/Game/OvergrownFactoryENV/Meshes/Props/"
 

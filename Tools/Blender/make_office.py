@@ -1,0 +1,567 @@
+"""The things in the office that you can walk right up to: vending machines, water cooler, desks, chair, monitor and small stuff.
+
+Run: blender -b --factory-startup --python-exit-code 1 -P Tools/Blender/make_office.py
+The front looks along +X and the pivot is at the bottom center.
+"""
+import math
+import os
+import random
+import sys
+
+import bmesh
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ts_blender import TEXTURE_SIZE, Model, start
+
+TAU = 2 * math.pi
+
+
+# --- Shapes ---
+
+def sheet(m, slot, spot, columns, rows, picture=None, closed=False):
+    """A bent sheet: spot(u, v) is a point for u and v from 0 to 1, picture(u, v) its place on the texture."""
+    piece = bmesh.new()
+    layer = piece.loops.layers.uv.new("Own")
+    points = [[piece.verts.new(spot(c / columns, r / rows)) for c in range(columns if closed else columns + 1)] for r in range(rows + 1)]
+    for r in range(rows):
+        for c in range(columns):
+            corners = ((r, c), (r, c + 1), (r + 1, c + 1), (r + 1, c))
+            try:
+                face = piece.faces.new([points[a][b % len(points[a])] for a, b in corners])
+            except ValueError:
+                continue
+            for loop, (a, b) in zip(face.loops, corners):
+                loop[layer].uv = (picture or (lambda u, v: (u, v)))(b / columns, a / rows)
+    m.mesh(piece, [slot], uv="Own")
+
+
+def picture(m, slot, center, wide, tall, box, facing="x", depth=0.0):
+    """A flat rectangle with a part of a picture: box = (left, bottom, right, top), 0 to 1. facing: x, y or -y."""
+    cx, cy, cz = center
+    l, b, r, t = box
+
+    def spot(u, v):
+        a = (u - 0.5) * wide
+        return {"x": (cx, cy + a, cz + (v - 0.5) * tall), "y": (cx - a, cy, cz + (v - 0.5) * tall), "-y": (cx + a, cy, cz + (v - 0.5) * tall)}[facing]
+    sheet(m, slot, spot, 1, 1, lambda u, v: (r - (r - l) * u, b + (t - b) * v))       # +Y is on the left when you stand in front of it.
+
+
+def turned(m, slot, center, profile, sides=32, uv=None, tilt=None):
+    """A shape from a lathe. profile: (radius, height) from the bottom up. uv: box on a picture that wraps around it."""
+    cx, cy, cz = center
+
+    def spot(u, v):
+        radius, z = profile[round(v * (len(profile) - 1))]
+        a = -u * TAU + math.pi                     # The seam is at the back, and a picture reads from left to right.
+        p = (math.cos(a) * max(radius, 0.001), math.sin(a) * max(radius, 0.001), z)
+        if tilt:
+            p = tilt(p)
+        return (cx + p[0], cy + p[1], cz + p[2])
+    low, high = profile[0][1], profile[-1][1]
+    around = max(r for r, _ in profile) * TAU
+    if uv:
+        l, b, r, t = uv
+        place = lambda u, v: (l + (r - l) * u, b + (t - b) * (profile[round(v * (len(profile) - 1))][1] - low) / max(high - low, 0.01))
+    else:
+        place = lambda u, v: (u * around / TEXTURE_SIZE, profile[round(v * (len(profile) - 1))][1] / TEXTURE_SIZE)
+    # Columns go against the clock, so the outside looks outward.
+    piece_sides = sides
+    sheet(m, slot, lambda u, v: spot(1 - u, v), piece_sides, len(profile) - 1, lambda u, v: place(1 - u, v))
+
+
+def pillow(m, slot, center, size, bend=None, square=4.0, detail=20, tiles=1.0):
+    """A soft block with round edges. bend(x, y, z) gets numbers from -1 to 1 and gives an offset in cm."""
+    sx, sy, sz = (s / 2 for s in size)
+
+    def spot(u, v):
+        a, b = u * TAU, (v - 0.5) * math.pi
+
+        def power(w, e):
+            return math.copysign(abs(w) ** e, w)
+        x = power(math.cos(b), 2 / 3.0) * power(math.cos(a), 2 / square)
+        y = power(math.cos(b), 2 / 3.0) * power(math.sin(a), 2 / square)
+        z = power(math.sin(b), 2 / 2.6)
+        dx, dy, dz = bend(x, y, z) if bend else (0, 0, 0)
+        return (center[0] + x * sx + dx, center[1] + y * sy + dy, center[2] + z * sz + dz)
+    sheet(m, slot, spot, detail * 2, detail, lambda u, v: (u * (sx + sy) * 4 / TEXTURE_SIZE * tiles, v * (max(sx, sy) * 2 + sz * 2) / TEXTURE_SIZE * tiles))
+
+
+def tube(m, slot, points, radius, sides=8):
+    m.loft([(p, radius, radius) for p in points], slot, sides=sides)
+
+
+def curve(a, b, c, d, steps=12):
+    """A smooth line from a to d, pulled toward b and c."""
+    out = []
+    for i in range(steps + 1):
+        t = i / steps
+        out.append(tuple((1 - t) ** 3 * p + 3 * (1 - t) ** 2 * t * q + 3 * (1 - t) * t * t * r + t ** 3 * s for p, q, r, s in zip(a, b, c, d)))
+    return out
+
+
+# --- Vending machines ---
+
+def cell(column, row):
+    """Where a product stands on the picture T_TS_Products. Row 0 is the top."""
+    return (column / 4 + 0.001, 1 - (row + 1) / 4 + 0.001, (column + 1) / 4 - 0.001, 1 - row / 4 - 0.001)
+
+
+def can(m, x, y, z, kind, turn=0.0):
+    l, b, r, t = cell(kind, 0)
+    turned(m, "Products", (x, y, z), [(2.55, 0.3), (3.15, 1.3), (3.2, 2.0), (3.2, 10.2), (2.9, 11.2), (2.6, 11.7)], 20, (l, b, r, t), lambda p: spin(p, turn))
+    turned(m, "Chrome", (x, y, z), [(2.6, 11.7), (2.6, 12.0), (2.35, 11.9), (2.25, 11.55), (0.01, 11.5)], 20)
+
+
+def spin(p, a):
+    return (p[0] * math.cos(a) - p[1] * math.sin(a), p[0] * math.sin(a) + p[1] * math.cos(a), p[2])
+
+
+def bottle(m, x, y, z, kind, turn=0.0):
+    turned(m, ("BottleClear", "BottleAmber", "BottleDark", "BottleAmber")[kind], (x, y, z), [(2.3, 0.2), (3.0, 1.0), (3.1, 3.0), (2.9, 4.6), (3.1, 6.2), (3.1, 13.2), (2.9, 15.0), (1.9, 18.2), (1.25, 19.6), (1.2, 20.6)], 20)
+    turned(m, "Products", (x, y, z), [(3.16, 6.4), (3.16, 13.0)], 20, cell(kind, 1), lambda p: spin(p, turn))
+    turned(m, ("CableBlue", "RedPaint", "Plastic", "AmmoGreen")[kind], (x, y, z), [(1.45, 20.3), (1.5, 20.6), (1.5, 21.9), (1.35, 22.2), (0.01, 22.2)], 18)
+
+
+def bag(m, x, y, z, kind, rng):
+    """A bag of chips: flat at the pressed edges, thick in the middle."""
+    lean, a, b = rng.uniform(-0.6, 0.6), rng.uniform(0, 6), rng.uniform(0, 6)
+    l, low, r, t = cell(kind, 2)
+    for side in (1, -1):
+        def spot(u, v):
+            s = (math.sin(math.pi * min(max((v - 0.06) / 0.88, 0), 1)) ** 0.55) * (math.sin(math.pi * u) ** 0.5)
+            fold = 0.25 * math.sin(u * 17 + a) * math.sin(v * 13 + b) * s
+            wide = 12.5 - 1.2 * math.sin(math.pi * v)
+            return (x + side * (2.9 * s + fold) + lean * v, y + (u - 0.5) * wide * side, z + v * 18.5)
+        sheet(m, "Products", spot, 12, 12, (lambda u, v: (r - (r - l) * u, low + (t - low) * v)) if side > 0 else (lambda u, v: (l + 0.01, low + (t - low) * v)))
+
+
+def sweet(m, x, y, z, kind, tall=13.0):
+    pillow(m, "Plastic", (x, y, z + tall / 2), (2.0, 4.6, tall * 0.9), square=5, detail=5)
+    picture(m, "Products", (x + 1.35, y, z + tall / 2), 5.4, tall, cell(kind, 3))
+
+
+def spiral(m, y, z, radius, start_x, end_x, turns):
+    """The wire that pushes a snack forward."""
+    steps = int(turns * 12)
+    tube(m, "Chrome", [(start_x + (end_x - start_x) * i / steps, y + math.cos(i / 12 * TAU) * radius, z + radius + math.sin(i / 12 * TAU) * radius) for i in range(steps + 1)], 0.16, 4)
+
+
+def vending(name, snacks, seed):
+    rng = random.Random(seed)
+    m = Model(name, nice=True)
+    body = "VendingBlue" if snacks else "VendingRed"
+    half, deep, tall = 46.0, 39.0, 186.0
+    left, right, low, high = -40.0, 17.0, 46.0, 160.0                            # The window.
+    side = (0.5, 0, 1.0, 0.75) if snacks else (0, 0, 0.5, 0.75)
+    lit = (0.5, 0.75, 1.0, 1.0) if snacks else (0, 0.75, 0.5, 1.0)
+
+    # The cabinet, as walls around an empty space.
+    m.box((-36, 0, 96), (6, 2 * half, 176), body, bevel=1.2, steps=3)
+    for y, wide in ((-half + 2.6, 5.2), ((right + half) / 2 - 0.6, half - right + 1.2)):
+        m.box((-1, y, 96), (2 * deep - 4, wide, 178), body, bevel=1.6, steps=4)
+    m.box((-1, 0, (high + tall) / 2 + 0.5), (2 * deep - 4, 2 * half - 2, tall - high - 1), body, bevel=1.6, steps=4)
+    m.box((-1, 0, (low + 8) / 2 + 0.5), (2 * deep - 4, 2 * half - 2, low - 8), body, bevel=1.6, steps=4)
+    m.box((-2, 0, 5), (2 * deep - 12, 2 * half - 8, 7), "Plastic")
+    for y in (-38, 38):
+        for x in (-32, 28):
+            m.cylinder((x, y, 1.6), 2.6, 3.2, "Metal", sides=14)
+    for sign, facing in ((-1, "-y"), (1, "y")):
+        picture(m, "VendingArt", (-1, sign * (half + 0.06), 96), 2 * deep - 9, 172, side, facing)
+    for i in range(9):                                                           # Air slots at the bottom.
+        m.box((37.1, -28 + i * 7, 13), (0.4, 5, 1.1), "Void")
+        m.box((37.1, -28 + i * 7, 16), (0.4, 5, 1.1), "Void")
+
+    # The front: a frame around the window, and the lit sign above it.
+    for y in (left - 1.0, right + 1.0):
+        m.box((37.6, y, (low + high) / 2), (2.4, 2.4, high - low + 4.4), "Chrome", bevel=0.5, steps=3)
+    for z in (low - 1.0, high + 1.0):
+        m.box((37.6, (left + right) / 2, z), (2.4, right - left + 4.4, 2.4), "Chrome", bevel=0.5, steps=3)
+    m.box((37.4, 0, 173.5), (2.2, 2 * half - 7, 20), "Chrome", bevel=0.6, steps=3)
+    picture(m, "VendingSign", (38.62, 0, 173.5), 2 * half - 10, 17.4, (lit[0], lit[1] + 0.02, lit[2], lit[3] - 0.015))
+    picture(m, "WindowGlass", (37.2, (left + right) / 2, (low + high) / 2), right - left, high - low, (0, 0, 1, 1))
+
+    # Inside: white walls, two light tubes, and the shelves.
+    y0, y1 = left - 1, right + 1
+    m.box((-32.6, (y0 + y1) / 2, (low + high) / 2), (0.6, y1 - y0, high - low + 4), "WhitePaint")
+    for y in (y0 + 0.6, y1 - 0.6):
+        m.box((1, y, (low + high) / 2), (68, 0.6, high - low + 4), "WhitePaint")
+    for z in (low - 1.5, high + 1.5):
+        m.box((1, (y0 + y1) / 2, z), (68, y1 - y0, 0.6), "WhitePaint")
+    for y in (y0 + 2.6, y1 - 2.6):
+        m.cylinder((33.4, y, (low + high) / 2), 1.1, high - low - 5, "LightWhite", sides=12)
+        for end in (-1, 1):
+            m.cylinder((33.4, y, (low + high) / 2 + end * (high - low - 4) / 2), 1.4, 3, "Chrome", sides=12)
+    rows = 5 if snacks else 4
+    gap = (high - low - 4) / rows
+    for r in range(rows):
+        z = low + 1.5 + r * gap
+        m.box((-1, (y0 + y1) / 2, z), (62, y1 - y0 - 8, 0.8), "Metal")
+        m.box((30.6, (y0 + y1) / 2, z + 0.6), (1.2, y1 - y0 - 8, 3.2), "Plastic", bevel=0.2)
+        z += 0.5
+        if snacks and r >= 2:
+            for c in range(3):
+                y, kind = y0 + 12.5 + c * 17, (c + r) % 4
+                spiral(m, y, z, 6.2, -18, 28, 6)
+                for k in range(3 if rng.random() > 0.18 else 0):
+                    bag(m, 23.5 - k * 8, y + rng.uniform(-0.5, 0.5), z + 1.0, kind, rng)
+                tag(m, y, z, rng)
+        elif snacks:
+            for c in range(6):
+                y, kind = y0 + 8.2 + c * 8.7, (c // 2 + r * 2 + 1) % 4
+                spiral(m, y, z, 3.6, -18, 28, 9)
+                for k in range(4 if rng.random() > 0.15 else 1):
+                    sweet(m, 24.8 - k * 5.1, y, z + 0.8, kind)
+                tag(m, y, z, rng)
+        else:
+            for c in range(7):
+                y, kind = y0 + 7.6 + c * 7.4, (c // 2 + r) % 4
+                for k in range(rng.choice((3, 3, 3, 2, 0))):
+                    turn = rng.uniform(-0.5, 0.5)
+                    if r < 2:
+                        bottle(m, 25.5 - k * 7.4, y, z, kind, turn + math.pi / 2)
+                    else:
+                        can(m, 25.5 - k * 7.2, y, z, kind, turn + math.pi / 2)
+                        if k < 1 and rng.random() < 0.8:
+                            can(m, 25.5 - k * 7.2, y, z + 12.1, kind, turn * 2 + math.pi / 2)
+                for s in (-1, 1):
+                    m.box((0, y + s * 3.7, z + 1.4), (58, 0.25, 2.2), "Chrome")
+                tag(m, y, z, rng)
+
+    # The column where you pay.
+    mid = (right + half) / 2 + 0.6
+    m.box((37.5, mid, 122), (2, 21, 74), "Plastic", bevel=0.7, steps=3)
+    m.box((38.6, mid, 152), (1, 17, 7), "Glass", bevel=0.3)
+    m.text("2:58", (39.3, mid, 151.6), 4.6, "LightGreen", depth=0.1)
+    for row in range(4):
+        for col in range(3):
+            y, z = mid - 5.4 + col * 5.4, 142 - row * 5.2
+            m.box((38.9, y, z), (1.4, 4.3, 4.0), "Metal", bevel=0.5, steps=3)
+            m.text("321654987#0*"[row * 3 + col], (39.75, y, z - 0.2), 2.8, "Paper", depth=0.25)
+    m.box((38.9, mid - 2, 115), (1.6, 13, 8), "Chrome", bevel=0.5, steps=3)         # Bank notes
+    m.box((39.8, mid - 2, 115), (0.3, 8.4, 0.9), "Void")
+    m.box((39.8, mid - 2, 117.4), (0.3, 6, 0.6), "LightGreen")
+    m.box((38.9, mid + 1, 103), (1.2, 9, 9), "Chrome", bevel=0.4, steps=3)          # Coins
+    m.box((39.6, mid + 1, 103), (0.3, 0.6, 4.2), "Void")
+    m.cylinder((39.2, mid - 7, 103), 1.8, 1.8, "Chrome", axis="x", sides=18)
+    m.box((38.8, mid, 91), (1.2, 12, 9), "Chrome", bevel=0.5, steps=3)              # Coins back
+    m.box((39.45, mid, 90.6), (0.3, 8.6, 6), "Void")
+    m.cylinder((38.4, mid + 6, 72), 2.2, 1.6, "Chrome", axis="x", sides=20)         # The lock
+    m.box((39.3, mid + 6, 72), (0.3, 0.5, 2), "Void")
+
+    # Where your drink falls.
+    m.box((37.5, (left + right) / 2, 30), (2, 50, 20), "Plastic", bevel=0.8, steps=3)
+    m.box((38.5, (left + right) / 2, 29.5), (0.4, 43, 14), "Void")
+    m.box((38.9, (left + right) / 2, 31), (0.7, 42, 11.5), "Metal", turn=(0, -9, 0), bevel=0.3)
+    m.text("PUSH", (40.0, (left + right) / 2, 30.6), 4.5, "Paper", depth=0.5)
+    m.collide((0, 0, 93), (80, 92, 186))
+    m.export()
+
+
+def tag(m, y, z, rng):
+    """A price on the front of the shelf."""
+    m.box((31.3, y, z + 0.2), (0.3, 4.2, 2.2), "Paper")
+    m.text("%d.%02d" % (rng.randint(1, 2), rng.choice((0, 25, 50, 75))), (31.5, y, z + 0.1), 1.5, "Void", depth=0.06)
+
+
+# --- Water cooler ---
+
+def water_cooler():
+    m = Model("SM_WaterCooler", nice=True)
+    white = "WhitePaint"
+    m.box((-1, 0, 33), (31, 32, 62), white, bevel=2.2, steps=5)                     # The lower half with its door.
+    m.box((15, 0, 33), (1.2, 27, 54), white, bevel=0.5, steps=3)
+    m.box((15.9, 10.5, 33), (1.4, 1.6, 14), "Chrome", bevel=0.5, steps=3)
+    m.box((-9, 0, 80), (15, 32, 36), white, bevel=2.2, steps=5)                     # The upper half goes around the taps.
+    for side in (-1, 1):
+        m.box((5, side * 14.4, 80), (21, 3.2, 36), white, bevel=1.2, steps=4)
+    m.box((3, 0, 97), (28, 32, 8), white, bevel=2.2, steps=5)
+    m.box((-0.6, 0, 80), (1, 26, 30), "Plastic")
+    for side, slot, light in ((-1, "RedPaint", "LightRed"), (1, "CableBlue", "LightGreen")):
+        y = side * 6.2
+        m.cylinder((3.5, y, 86), 1.9, 8, "WhitePaint", axis="x", sides=20)
+        turned(m, "WhitePaint", (6.6, y, 81.5), [(0.9, 0), (1.1, 0.3), (1.2, 3), (1.9, 5), (1.9, 6.2), (0.01, 6.3)], 18)
+        m.box((9.4, y, 88.4), (7, 3, 1.3), slot, turn=(0, 12, 0), bevel=0.5, steps=3)
+        m.box((6.6, y, 88.2), (1.8, 1.4, 2.2), slot, bevel=0.3)
+        m.cylinder((17.1, y, 97.5), 0.5, 0.6, light, axis="x", sides=12)
+    m.box((7, 0, 64.6), (17, 25, 1.4), "Plastic", bevel=0.4, steps=3)               # The drip tray.
+    for i in range(11):
+        m.box((7.4, -10 + i * 2, 65.6), (13.5, 0.7, 0.7), "Chrome", bevel=0.2)
+    m.box((17.06, 0, 92.6), (0.2, 11, 2.6), "CableBlue")
+    m.text("AQUA", (17.2, 0, 92.6), 2.0, "Paper", depth=0.1)
+    # The bottle stands on its head. Rings pressed into it, the water a little below the top, and air above.
+    turned(m, "Plastic", (0, 0, 100), [(11.5, 0), (12.2, 0.6), (12.2, 2.4), (8.0, 3.6), (4.4, 3.2)], 36)
+    shape = [(3.2, 102.5), (3.4, 105), (6.0, 107.5), (11.5, 111), (13.2, 113.5)]
+    for k in range(3):
+        z = 114.5 + k * 8.2
+        shape += [(13.6, z), (13.6, z + 4.6), (12.9, z + 5.6), (12.9, z + 6.6), (13.6, z + 7.6)]
+    shape += [(13.6, 141), (13.2, 143.5), (11.6, 145.2), (8.5, 145.6), (7.0, 144.2), (0.01, 143.8)]
+    turned(m, "BottleWater", (0, 0, 0), shape, 48)
+    inside = [(r - 0.5, z) for r, z in shape if z < 132] + [(12.9, 132), (0.01, 132)]
+    turned(m, "WaterInside", (0, 0, 0), inside, 40)
+    # Paper cups in a tube on the side.
+    turned(m, "BottleClear", (2, -19.6, 70), [(3.1, 0), (3.4, 1), (3.4, 26), (3.2, 26.4)], 24)
+    for k in range(5):
+        turned(m, "Paper", (2, -19.6, 62.5 + k * 2.4), [(1.9, 0), (2.7, 7), (2.9, 7.2)], 20)
+    for z in (74, 92):
+        m.box((2, -16.6, z), (3.4, 1.6, 1.6), "Plastic")
+    tube(m, "Plastic", curve((-16, 8, 20), (-24, 8, 2), (-22, 12, 0.6), (-20, 22, 0.5)), 0.4, 6)
+    m.collide((0, 0, 72), (34, 34, 146))
+    m.export()
+
+
+# --- Seats and desks ---
+
+def office_chair():
+    m = Model("SM_OfficeChair", nice=True)
+    for i in range(5):
+        a = math.radians(i * 72 + 10)
+        c, s = math.cos(a), math.sin(a)
+        m.loft([((c * r, s * r, z), w, h) for r, z, w, h in ((2, 11.5, 3.2, 2.6), (10, 11.2, 2.9, 2.3), (20, 9.6, 2.3, 1.8), (29, 8.0, 1.8, 1.4))], "Plastic", sides=12, square=3)
+        m.cylinder((c * 28.5, s * 28.5, 6.4), 0.8, 4, "Metal", sides=10)
+        turn = math.degrees(a) + (40, -70, 110, 15, 160)[i]
+        for side in (-1, 1):                                                     # Two wheels with a cover in between.
+            t = math.radians(turn)
+            x, y = c * 28.5 - math.sin(t) * side * 1.5, s * 28.5 + math.cos(t) * side * 1.5
+            m.cylinder((x, y, 2.7), 2.7, 1.9, "Rubber", turn=(90, 0, turn), sides=22)
+            m.cylinder((x - math.sin(t) * side * 0.9, y + math.cos(t) * side * 0.9, 2.7), 1.5, 0.5, "Plastic", turn=(90, 0, turn), sides=16)
+        m.box((c * 28.5, s * 28.5, 4.3), (4.6, 2.0, 2.2), "Plastic", turn=(0, 0, turn), bevel=0.5, steps=3)
+    turned(m, "Plastic", (0, 0, 0), [(4.2, 9), (4.4, 10), (4.2, 14), (3.1, 15), (2.9, 27), (2.6, 27.4)], 28)
+    m.cylinder((0, 0, 33), 1.5, 14, "Chrome", sides=24)
+    m.box((0, 0, 41), (24, 17, 4), "Metal", bevel=1.0, steps=3)
+    tube(m, "Plastic", curve((2, 8, 41), (2, 16, 41), (3, 20, 41), (4, 25, 40)), 0.6, 10)
+    m.box((4.6, 26.5, 39.9), (2.6, 5, 1.2), "Plastic", bevel=0.4, steps=3)
+
+    def seat(x, y, z):
+        top = max(z, 0)
+        return (0, 0, -3.2 * max(x, 0) ** 3 + top * (-1.6 * (1 - x * x) * (1 - y * y) + 1.3 * abs(y) ** 3 * (1 - abs(x) ** 4)))      # Front edge down, a hollow to sit in.
+    pillow(m, "Fabric", (1, 0, 47.5), (49, 50, 9.5), seat, detail=24)
+    pillow(m, "Plastic", (0, 0, 43.6), (43, 45, 3.6), lambda x, y, z: (0, 0, -2.5 * max(x, 0) ** 3), detail=14)
+
+    def back(x, y, z):
+        lean = -4.2 * (z + 1) - 2.4 * (1 - z * z)                                 # Leans back, and pushes into your lower back.
+        return (lean + 5.0 * y * y, -y * 1.6 * z * z, 0)
+    pillow(m, "Fabric", (-16, 0, 82), (8.5, 45, 54), back, detail=24)
+    pillow(m, "Plastic", (-20.2, 0, 81), (3.4, 40, 48), back, detail=16)
+    m.loft([((-12, 0, 41), 4.2, 1.1), ((-20, 0, 41.4), 4.2, 1.1), ((-25.4, 0, 46), 4.0, 1.1), ((-26.6, 0, 56), 3.8, 1.1), ((-26.0, 0, 72), 3.4, 1.0)], "Metal", sides=14, square=4)
+    for side in (-1, 1):
+        m.loft([((-5, side * 18, 42.5), 2.6, 0.9), ((-5, side * 26, 43), 2.6, 0.9), ((-5.5, side * 28.6, 47), 2.5, 0.9), ((-7, side * 28.8, 58), 2.3, 0.9), ((-6, side * 28.6, 65), 3.0, 1.0)], "Plastic", sides=14, square=4)
+        pillow(m, "Rubber", (-1, side * 28.4, 67), (25, 6.6, 3.2), lambda x, y, z: (0, 0, -0.9 * abs(x) ** 3), detail=14)
+    m.collide((-2, 0, 54), (54, 56, 108))
+    m.export()
+
+
+def drawer(m, x, y, z, wide, tall, slot):
+    """A drawer front with a bent handle, a name card and a small shadow gap around it."""
+    m.box((x + 0.6, y, z + tall / 2), (1.8, wide - 0.8, tall - 0.8), slot, bevel=0.45, steps=3)
+    top = z + tall * 0.66
+    tube(m, "Chrome", curve((x + 1.2, y - 6, top), (x + 4.4, y - 6, top), (x + 4.4, y - 6, top), (x + 3.9, y - 4.4, top), 6) + [(x + 3.9, y + 4.4, top)]
+         + curve((x + 3.9, y + 4.5, top), (x + 4.4, y + 6, top), (x + 4.4, y + 6, top), (x + 1.2, y + 6, top), 6), 0.45, 10)
+
+
+def filing_cabinet():
+    m = Model("SM_FilingCabinet", nice=True)
+    m.box((-1, 0, 66), (58, 46, 128), "Metal", bevel=0.9, steps=4)
+    m.box((-1, 0, 1.4), (54, 42, 2.8), "Plastic")
+    m.box((28.05, 0, 66), (0.5, 43.6, 123), "Void")
+    for i in range(4):
+        z = 5 + i * 30.6
+        m.box((29, 0, z + 14.9), (2, 42.6, 29.6), "Metal", bevel=0.6, steps=4)
+        m.box((30.1, 0, z + 19.5), (0.5, 15, 5.2), "Plastic", bevel=0.2)                  # The grip: a dark hollow with a lip.
+        m.loft([((30.2, -7.6, z + 22.2), 0.9, 0.5), ((31.8, -7.2, z + 22.2), 0.9, 0.5), ((31.8, 7.2, z + 22.2), 0.9, 0.5), ((30.2, 7.6, z + 22.2), 0.9, 0.5)], "Chrome", sides=10)
+        for a, b, c, d in ((0, 2.4, 10.6, 0.5), (0, -2.4, 10.6, 0.5), (5.2, 0, 0.5, 5), (-5.2, 0, 0.5, 5)):
+            m.box((30.3, a, z + 10.5 + b), (0.6, c, d), "Chrome")
+        m.box((30.1, 0, z + 10.5), (0.25, 10, 4.4), "Paper")
+        m.text(("A - F", "G - L", "M - R", "S - Z")[3 - i], (30.3, 0, z + 10.4), 2.6, "Void", depth=0.06)
+    m.cylinder((30.4, 17.5, 123.4), 1.1, 1.4, "Chrome", axis="x", sides=20)
+    m.box((31.15, 17.5, 123.4), (0.2, 0.3, 1.1), "Void")
+    m.collide((0, 0, 65), (62, 46, 130))
+    m.export()
+
+
+def top(m, center, size, slot):
+    """A table top with a dark rubber edge."""
+    m.box(center, (size[0] - 0.5, size[1] - 0.5, size[2]), slot, bevel=0.35, steps=3)
+    m.box((center[0], center[1], center[2] - 0.1), (size[0], size[1], size[2] - 1.0), "Plastic", bevel=0.3, steps=2)
+
+
+def office_desk():
+    m = Model("SM_OfficeDesk", nice=True)
+    top(m, (0, 0, 73.4), (70, 140, 3.2), "Wood")
+    m.box((-31, 0, 46), (1.8, 128, 48), "Wood", bevel=0.3)
+    m.box((-1, 47, 36.5), (60, 40, 69), "Metal", bevel=0.7, steps=3)
+    for z, tall in ((4, 29), (33.2, 18.6), (52, 18.6)):
+        drawer(m, 29, 47, z, 39, tall, "Metal")
+    m.cylinder((30.6, 61.5, 66.5), 0.9, 1.2, "Chrome", axis="x", sides=18)
+    for x in (-28, 28):
+        m.box((x, -64, 36), (4.4, 4.4, 70), "Metal", bevel=0.8, steps=3)
+        m.cylinder((x, -64, 0.9), 2.4, 1.8, "Plastic", sides=18)
+    m.box((0, -64, 69.6), (54, 3.4, 3.4), "Metal", bevel=0.4)
+    turned(m, "Plastic", (-24, -38, 74.2), [(3.4, 0), (3.4, 1.0), (3.1, 1.25), (2.5, 1.2), (2.4, 0.6), (0.01, 0.6)], 24)             # The hole for the cables.
+    tube(m, "Plastic", curve((-24, -38, 75), (-24, -38, 79), (-20, -30, 76), (-18, -22, 75.4)), 0.35, 6)
+    m.collide((0, 0, 37.5), (70, 140, 75))
+    m.export()
+
+
+def security_desk():
+    """The guard sits on the +X side. The monitors stand on it as separate models."""
+    m = Model("SM_SecurityDesk", nice=True)
+    top(m, (0, 0, 73.2), (80, 200, 3.6), "Laminate")
+    m.box((-34, 0, 36), (2, 190, 70), "Metal", bevel=0.4)
+    for side in (-1, 1):
+        m.box((-1, side * 78, 36), (68, 38, 70), "Metal", bevel=0.8, steps=3)
+        for z, tall in ((3, 28.4), (31.6, 19.6), (51.4, 19.6)):
+            drawer(m, 33, side * 78, z, 37, tall, "Metal")
+        m.cylinder((34.6, side * 91.5, 67), 0.9, 1.2, "Chrome", axis="x", sides=18)
+    m.box((-30, 0, 100), (17, 198, 2.6), "Laminate", bevel=0.5, steps=3)                # Raised shelf at the back.
+    m.box((-31, 0, 87), (13, 194, 24), "Laminate", bevel=0.4)
+    m.box((-23.6, 60, 85), (3, 46, 15), "Plastic", bevel=0.8, steps=3, turn=(0, 0, 0))     # A panel with lamps, switches and a speaker.
+    for i in range(5):
+        y = 44 + i * 8
+        m.cylinder((-21.9, y, 89), 1.0, 0.8, "LightRed" if i == 3 else "LightGreen", axis="x", sides=18)
+        m.box((-21.9, y, 85.4), (0.4, 4.4, 1.4), "Paper")
+        m.box((-21.6, y, 81.6), (1.8, 1.3, 2.4), "Chrome", turn=(0, 24 if i != 3 else -24, 0), bevel=0.3, steps=2)
+    m.box((-23.6, -62, 85), (3, 34, 15), "Plastic", bevel=0.8, steps=3)
+    for a in range(7):
+        for b in range(5):
+            m.cylinder((-22.0, -72 + a * 2, 80.8 + b * 2), 0.55, 0.3, "Void", axis="x", sides=8)
+    tube(m, "Plastic", curve((-21, -52, 88), (-12, -52, 90), (-8, -52, 100), (-6, -52, 108), 14), 0.45, 10)     # The microphone.
+    pillow(m, "Rubber", (-5.6, -52, 110), (3.2, 3.2, 5.2), detail=10)
+    m.box((22, 64, 75.4), (21, 29.7, 0.5), "Paper", turn=(0, 0, 8))
+    m.box((22.6, 63, 75.8), (21, 29.7, 0.3), "Paper", turn=(0, 0, -5))
+    m.collide((0, 0, 37.5), (80, 200, 75))
+    m.collide((-30, 0, 88), (16, 196, 26))
+    m.export()
+
+
+# --- On the desks ---
+
+def crt_monitor(name, part):
+    m = Model(name, nice=True)
+    turned(m, "Beige", (0, 0, 0), [(13.6, 0), (14, 0.5), (13.6, 1.8), (11, 2.8), (7.5, 4.2), (6.5, 6), (0.01, 6)], 36)
+    m.loft([((13.2, 0, 22.5), 20.6, 16.6), ((8, 0, 22.5), 20.6, 16.6), ((6, 0, 22.5), 19.4, 15.4), ((-4, 0, 22.2), 18, 14), ((-14, 0, 21.4), 13.5, 10.8), ((-21, 0, 21), 12.2, 9.8), ((-22, 0, 21), 11.4, 9)], "Beige", sides=40, square=9)
+    # The bezel: a frame that slopes inward to the glass, which is a little round.
+    wide, tall, cz = 16.6, 12.5, 24.0
+
+    def ring(u, k):
+        a = u * TAU
+        c, s = (math.copysign(abs(w) ** (2 / 11), w) for w in (math.cos(a), math.sin(a)))
+        return k * c, k * s
+
+    def slope(u, v):
+        c, s = ring(u, 1)
+        grow = 1 - v
+        return (13.2 + 3.4 * math.sin(min(v * 3, 1) * math.pi / 2) - 1.9 * max(v - 0.34, 0) / 0.66, c * (wide + 3.9 * grow), cz - 1.5 * grow + s * (tall + 4.0 * grow))
+    sheet(m, "Beige", slope, 56, 8)
+
+    def glass(u, v):
+        y, z = (u - 0.5) * 2, (v - 0.5) * 2
+        return (15.9 - 1.5 * (y * y + z * z) / 2 - 0.2, y * wide * 1.015, cz + z * tall * 1.015)
+    sheet(m, "MonitorScreen", glass, 14, 12, lambda u, v: (1 - u, (0.5 if part == 0 else 0.0) + v * 0.5))
+    for i in range(4):
+        m.box((16.9, 6 + i * 3, 8.3), (0.8, 2, 1), "Beige", bevel=0.25, steps=2)
+    m.cylinder((16.9, -13.5, 8.3), 0.45, 0.6, "LightGreen", axis="x", sides=12)
+    m.text("ORBITRON", (16.75, 0, 8.3), 1.4, "Plastic", depth=0.1)
+    for i in range(13):                                                          # Air slots on top, where the dust gets in.
+        m.box((-5.5, -12 + i * 2, 35.2 + 0.02 * i), (9, 0.8, 1.0), "Void", turn=(0, 9, 0))
+    tube(m, "Plastic", curve((-21, 4, 14), (-30, 4, 12), (-30, 8, 2), (-30, 16, 0.6)), 0.45, 8)
+    m.collide((0, 0, 20), (42, 42, 40))
+    m.export()
+
+
+def keyboard():
+    m = Model("SM_Keyboard", nice=True)
+    m.box((0, 0, 1.2), (17, 46, 1.9), "Beige", turn=(0, -4, 0), bevel=0.6, steps=3)
+    m.box((0, 0, 2.0), (14.6, 43.6, 0.8), "Plastic", turn=(0, -4, 0), bevel=0.2)
+
+    def key(x, y, wide, slot="WhitePaint"):
+        y = -y                                  # Seen from the chair, +Y is on the left.
+        z = 2.5 - x * 0.07
+        w = wide / 2 - 0.1
+        m.loft([((x, y, z), 0.88, w), ((x, y, z + 0.5), 0.84, w * 0.97), ((x - 0.08, y, z + 1.0), 0.62, w - 0.28)], slot, sides=12, square=7, flat=True)
+    rows = ((-5.9, [1.9] * 13), (-3.2, [1.9] * 13 + [3.6]), (-1.2, [2.8] + [1.9] * 12 + [2.7]), (0.8, [3.3] + [1.9] * 11 + [4.1]), (2.8, [4.2] + [1.9] * 10 + [5.1]), (4.8, [2.6, 2.2, 2.6, 12.2, 2.6, 2.2, 3.9]))
+    for x, keys in rows:
+        y = -21.2
+        for i, wide in enumerate(keys):
+            key(x, y + wide / 2, wide, "Beige" if wide != 1.9 and wide != 12.2 else "WhitePaint")
+            y += wide + (0.15 if x > -5 or i % 4 else 0.9)
+    for x in (-3.2, -1.2, 0.8, 2.8, 4.8):
+        for k in range(4):
+            key(x, 12.0 + 1.9 * k + 1.9, 1.75)
+    for k in range(3):
+        m.box((-5.9, -14 - k * 2.4, 3.1), (0.5, 0.9, 0.3), "LightGreen" if k == 0 else "Plastic")
+    tube(m, "Plastic", curve((-8, 4, 1.5), (-14, 4, 1.5), (-14, -2, 0.5), (-22, -3, 0.5)), 0.3, 6)
+    m.export()
+
+
+def phone():
+    m = Model("SM_DeskPhone", nice=True)
+    m.box((0, 0, 3), (22, 19, 4), "Plastic", turn=(0, -9, 0), bevel=1.3, steps=4)
+    for r in range(4):
+        for c in range(3):
+            m.box((-3 + r * 2.8, -1.5 - c * 2.6, 5.3 - r * 0.45), (2, 1.9, 1), "WhitePaint", turn=(0, -9, 0), bevel=0.3, steps=2)
+    m.box((-7, -4, 6.2), (3.6, 8.5, 0.5), "Screen", turn=(0, -9, 0))
+    m.cylinder((9, -7.6, 4.2), 0.5, 0.6, "LightRed", sides=12)
+    m.loft([((-9, 5.5, 8.2), 2.6, 1.5), ((-7, 5.5, 8.8), 2.6, 1.9), ((-3, 5.5, 9.4), 1.7, 1.2), ((3, 5.5, 8.7), 1.7, 1.2), ((7, 5.5, 6.9), 2.6, 1.9), ((9, 5.5, 6.0), 2.6, 1.5)], "Plastic", sides=18, square=3)
+    cord = []
+    for i in range(140):
+        t = i / 139
+        x, y, z = 10 - 4 * math.sin(t * math.pi) + 9 * math.sin(t * math.pi), -6 - 7 * math.sin(t * math.pi) + 3 * t, 4.5 * (1 - t) ** 3 + 1.0
+        cord.append((x + math.cos(i * 0.95) * 0.5, -y + math.sin(i * 0.95) * 0.5, z + 0.2))
+    tube(m, "Plastic", cord, 0.16, 5)
+    m.export()
+
+
+def mug():
+    m = Model("SM_Mug", nice=True)
+    turned(m, "WhitePaint", (0, 0, 0), [(3.4, 0), (3.9, 0.4), (4.1, 1), (4.1, 9.2), (3.95, 9.5), (3.75, 9.2), (3.7, 1.5), (0.01, 1.4)], 32)
+    turned(m, "CoffeeBlack", (0, 0, 0), [(3.72, 6.4), (0.01, 6.4)], 28)
+    tube(m, "WhitePaint", curve((0, 3.9, 7.8), (0, 8.6, 8.6), (0, 8.6, 1.6), (0, 3.9, 2.4)), 0.55, 10)
+    m.box((4.12, 0, 5), (0.1, 3.4, 3.4), "RedPaint")
+    m.export()
+
+
+def trash_bin():
+    rng = random.Random(3)
+    m = Model("SM_TrashBin", nice=True)
+    turned(m, "Plastic", (0, 0, 0), [(10.5, 0), (11, 0.5), (13.6, 29), (14.4, 29.6), (14.4, 30.8), (13.4, 30.6), (10.6, 2), (0.01, 1.6)], 36)
+    for i in range(9):                                                              # Balls of paper, two of them missed.
+        a, r = rng.uniform(0, 6.3), rng.uniform(0, 8) if i < 7 else rng.uniform(24, 34)
+        size, p, q = rng.uniform(5.5, 8.5), rng.uniform(0, 6), rng.uniform(0, 6)
+        pillow(m, "Paper", (math.cos(a) * r, math.sin(a) * r, 24 + rng.uniform(-3, 6) if i < 7 else size * 0.42), (size, size, size * 0.9),
+               lambda x, y, z: tuple(0.7 * math.sin(w * 6 + p) * math.sin((x + y + z) * 5 + q) for w in (y, z, x)), square=2, detail=8)
+    m.collide((0, 0, 15), (26, 26, 30))
+    m.export()
+
+
+def papers():
+    rng = random.Random(8)
+    m = Model("SM_PaperTray", nice=True)
+    for z in (0.3, 7.5):
+        m.box((0, 0, z + 0.3), (33, 25, 0.6), "Plastic", bevel=0.2)
+        for side in (-1, 1):
+            m.box((0, side * 12.3, z + 2), (33, 0.5, 3.6), "Plastic", bevel=0.2)
+        m.box((-16.2, 0, z + 2), (0.5, 25, 3.6), "Plastic", bevel=0.2)
+        for k in range(rng.randint(8, 13)):
+            m.box((rng.uniform(-0.6, 1.2), rng.uniform(-0.8, 0.8), z + 0.8 + k * 0.24), (29.7, 21, 0.14), "Paper", turn=(0, 0, rng.uniform(-3, 3)))
+    for x in (-15, 14):
+        for y in (-12.2, 12.2):
+            m.cylinder((x, y, 5), 0.45, 7, "Chrome", sides=10)
+    m.export()
+
+
+start()
+vending("SM_VendingMachine", False, 4)
+vending("SM_VendingMachine_B", True, 6)
+water_cooler()
+office_chair()
+filing_cabinet()
+office_desk()
+security_desk()
+crt_monitor("SM_CRTMonitor", 0)
+crt_monitor("SM_CRTMonitor_B", 1)
+keyboard()
+phone()
+mug()
+trash_bin()
+papers()
+print("OFFICE OK")

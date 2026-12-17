@@ -45,7 +45,7 @@ namespace SurfaceGlow
 		{
 			Light->SetVisibility(false);
 		}
-		for (const FName Slot : { FName(TEXT("Screen")), FName(TEXT("LightWhite")), FName(TEXT("LightGreen")), FName(TEXT("LightRed")) })
+		for (const FName Slot : { FName(TEXT("Screen")), FName(TEXT("MonitorScreen")), FName(TEXT("VendingSign")), FName(TEXT("LightWhite")), FName(TEXT("LightGreen")), FName(TEXT("LightRed")) })
 		{
 			Set(Actor, Slot, 0.f);
 		}

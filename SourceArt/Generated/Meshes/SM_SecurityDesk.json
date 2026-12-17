@@ -2,19 +2,23 @@
  "min": [
   -39.999996185302734,
   -100.0,
-  0.0
+  1.0
  ],
  "max": [
   39.999996185302734,
   100.0,
-  101.0
+  112.59999084472656
  ],
  "slots": [
   "Laminate",
+  "Plastic",
   "Metal",
-  "Trim",
+  "Chrome",
   "LightGreen",
-  "LightRed"
+  "Paper",
+  "LightRed",
+  "Void",
+  "Rubber"
  ],
  "colliders": 2,
  "sockets": {}

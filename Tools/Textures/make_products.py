@@ -1,0 +1,244 @@
+"""Draw the packaging in the vending machines, the art on the machines, and what the old monitors show. All brands are invented.
+
+Run: python3 Tools/Textures/make_products.py        Output: SourceArt/Generated/Textures/T_TS_<Name>.png
+Products: 4 x 4 pictures. Rows from the top: cans (wrapped around), bottle labels, chip bags, bars.
+"""
+import glob
+import math
+import os
+import random
+
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "SourceArt", "Generated", "Textures")
+NOTO = "/usr/share/fonts/noto/NotoSans-"
+
+
+def font(size, style="Black"):
+    for path in (NOTO + style + ".ttf", NOTO + "Bold.ttf", "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"):
+        if os.path.exists(path):
+            return ImageFont.truetype(path, int(size))
+    return ImageFont.load_default(size)
+
+
+def words(image, text, center, width, height, color, style="BlackItalic", edge=None, slant=0):
+    """Letters that fill a box, with an outline."""
+    size = 400
+    layer = Image.new("L", (3200, 800), 0)
+    draw = ImageDraw.Draw(layer)
+    draw.text((1600, 400), text, font=font(size, style), fill=255, anchor="mm")
+    layer = layer.crop(layer.getbbox())
+    share = min(width / layer.width, height / layer.height)
+    layer = layer.resize((max(1, int(layer.width * share)), max(1, int(layer.height * share))), Image.LANCZOS)
+    pad = 24
+    big = Image.new("L", (layer.width + pad * 2, layer.height + pad * 2), 0)
+    big.paste(layer, (pad, pad))
+    if slant:
+        big = big.rotate(slant, Image.BICUBIC, expand=True)
+    spot = (int(center[0] - big.width / 2), int(center[1] - big.height / 2))
+    if edge:
+        image.paste(Image.new("RGB", big.size, edge), spot, big.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(1)))
+    image.paste(Image.new("RGB", big.size, color), spot, big)
+
+
+def fade(size, top, bottom):
+    share = np.linspace(0, 1, size[1])[:, None, None]
+    row = np.array(top)[None, None] * (1 - share) + np.array(bottom)[None, None] * share
+    return Image.fromarray(np.repeat(row, size[0], 1).astype(np.uint8))
+
+
+def bars(draw, x, y, w, h, rng):
+    """A bar code."""
+    draw.rectangle((x, y, x + w, y + h), fill=(240, 240, 235))
+    at = x + 5
+    while at < x + w - 6:
+        wide = rng.choice((1, 2, 3))
+        draw.rectangle((at, y + 4, at + wide, y + h - 10), fill=(15, 15, 15))
+        at += wide + rng.choice((2, 3))
+
+
+def small_print(draw, x, y, w, rows, color, rng):
+    for i in range(rows):
+        at = x
+        while at < x + w:
+            part = rng.randint(5, 22)
+            draw.rectangle((at, y + i * 8, min(at + part, x + w), y + i * 8 + 3), fill=color)
+            at += part + 4
+
+
+def drops(image, rng, amount, color):
+    draw = ImageDraw.Draw(image)
+    for _ in range(amount):
+        x, y, r = rng.uniform(0, image.width), rng.uniform(0, image.height), rng.uniform(2, 9)
+        draw.ellipse((x - r, y - r, x + r, y + r), outline=color, width=2)
+
+
+def wave(image, color, middle, tall, thick, turns, start=0.0):
+    """A band that meets itself on the other side of the can."""
+    draw = ImageDraw.Draw(image)
+    w = image.width
+    top = [(x, middle + math.sin(x / w * 2 * math.pi * turns + start) * tall) for x in range(0, w + 8, 8)]
+    draw.polygon(top + [(x, y + thick) for x, y in reversed(top)], fill=color)
+
+
+def can(name, second, top, bottom, band, ink, rng):
+    image = fade((512, 512), top, bottom)
+    wave(image, band, 300, 46, 90, 1, 0.4)
+    wave(image, tuple(min(255, c + 60) for c in band), 290, 46, 12, 1, 0.4)
+    drops(image, rng, 46, tuple(min(255, c + 70) for c in bottom))
+    for x in (128, 384):
+        words(image, name, (x, 190), 220, 120, ink, edge=(10, 10, 14), slant=8)
+        words(image, second, (x, 336), 170, 44, (250, 250, 245), "Bold", edge=(10, 10, 14), slant=8)
+    draw = ImageDraw.Draw(image)
+    small_print(draw, 232, 400, 50, 9, (225, 225, 220), rng)
+    bars(draw, 478, 390, 30, 80, rng)
+    metal = (176, 178, 182)
+    draw.rectangle((0, 0, 512, 22), fill=metal)
+    draw.rectangle((0, 494, 512, 512), fill=metal)
+    return image
+
+
+def label(name, second, top, bottom, ink, rng):
+    image = fade((512, 512), top, bottom)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 26, 512, 40), fill=ink)
+    draw.rectangle((0, 470, 512, 484), fill=ink)
+    for x in (128, 384):
+        draw.ellipse((x - 104, 118, x + 104, 326), fill=tuple(int(c * 0.55) for c in top))
+        words(image, name, (x, 222), 226, 110, ink, "Black", edge=(12, 14, 20))
+        words(image, second, (x, 386), 180, 42, ink, "Bold")
+    small_print(draw, 234, 90, 44, 36, ink, rng)
+    return image
+
+
+def bag(name, second, color, glow, ink, rng):
+    """The front of a bag of chips, with a picture of them."""
+    image = fade((512, 512), [min(255, c + 38) for c in color], [int(c * 0.6) for c in color])
+    draw = ImageDraw.Draw(image)
+    for i in range(26):
+        a = i * 2 * math.pi / 26
+        draw.polygon([(256, 330), (256 + math.cos(a) * 520, 330 + math.sin(a) * 520), (256 + math.cos(a + 0.12) * 520, 330 + math.sin(a + 0.12) * 520)], fill=tuple(int(c * 0.35 + d * 0.65) for c, d in zip(glow, image.getpixel((8, 250)))))
+    for _ in range(17):                                                       # Chips
+        x, y, r = rng.uniform(110, 400), rng.uniform(330, 440), rng.uniform(34, 54)
+        chip = Image.new("L", (140, 140), 0)
+        ImageDraw.Draw(chip).ellipse((70 - r, 70 - r * 0.62, 70 + r, 70 + r * 0.62), fill=255)
+        chip = chip.rotate(rng.uniform(0, 180), Image.BICUBIC)
+        shade = rng.uniform(0.75, 1.05)
+        image.paste(Image.new("RGB", chip.size, (60, 34, 10)), (int(x - 66), int(y - 64)), chip)
+        image.paste(Image.new("RGB", chip.size, tuple(int(c * shade) for c in (236, 176, 74))), (int(x - 70), int(y - 70)), chip)
+    words(image, name, (256, 170), 440, 150, ink, edge=(20, 12, 10), slant=6)
+    words(image, second, (256, 268), 300, 46, (255, 255, 250), "Bold", edge=(20, 12, 10))
+    for y in (0, 484):                                                        # The pressed edges.
+        draw.rectangle((0, y, 512, y + 28), fill=tuple(int(c * 0.8) for c in color))
+        for x in range(0, 512, 9):
+            draw.line((x, y, x, y + 28), fill=tuple(int(c * 0.6) for c in color), width=3)
+    return image
+
+
+def bar(name, color, second, ink, rng):
+    image = Image.new("RGB", (512, 512), color)
+    draw = ImageDraw.Draw(image)
+    draw.polygon([(0, 330), (512, 180), (512, 330), (0, 480)], fill=second)
+    words(image, name, (256, 256), 440, 170, ink, edge=(18, 10, 10), slant=10)
+    small_print(draw, 30, 30, 150, 5, ink, rng)
+    for x in (0, 482):
+        for y in range(0, 512, 10):
+            draw.line((x, y, x + 30, y), fill=tuple(int(c * 0.6) for c in color), width=4)
+    return image
+
+
+def products():
+    rng = random.Random(5)
+    rows = [
+        [can("BOLTZ", "COLA", (150, 14, 18), (70, 4, 10), (235, 230, 220), (255, 250, 240), rng), can("MOONLIME", "LEMON LIME", (40, 150, 60), (8, 70, 40), (220, 230, 60), (250, 255, 190), rng),
+         can("OWL", "ENERGY", (26, 26, 34), (8, 8, 12), (240, 150, 10), (255, 180, 30), rng), can("FIZZO", "ORANGE", (245, 130, 20), (200, 70, 8), (250, 220, 90), (255, 255, 240), rng)],
+        [label("CLEAR", "SPRING WATER", (40, 110, 190), (90, 170, 225), (250, 252, 255), rng), label("PEAK", "ICED TEA", (150, 90, 30), (205, 150, 60), (255, 240, 200), rng),
+         label("GRAPPA", "GRAPE SODA", (90, 30, 130), (50, 14, 80), (240, 215, 255), rng), label("APPLO", "APPLE JUICE", (70, 130, 30), (150, 180, 50), (255, 255, 225), rng)],
+        [bag("CRONCH", "SEA SALT", (40, 90, 190), (170, 210, 255), (255, 235, 70), rng), bag("INFERNO", "HOT CHILI", (170, 20, 14), (255, 140, 30), (255, 225, 60), rng),
+         bag("GOLDO", "CHEDDAR", (225, 130, 10), (255, 225, 100), (255, 250, 235), rng), bag("LOOPY", "SOUR CREAM", (40, 120, 60), (190, 240, 150), (255, 255, 240), rng)],
+        [bar("NUTTY", (120, 60, 20), (235, 180, 60), (255, 245, 220), rng), bar("CHOKO", (70, 20, 60), (190, 60, 140), (255, 235, 245), rng),
+         bar("WAFLA", (190, 30, 30), (250, 240, 225), (255, 220, 70), rng), bar("MINTY", (20, 110, 110), (170, 235, 215), (255, 255, 255), rng)],
+    ]
+    sheet = Image.new("RGB", (2048, 2048))
+    for r, row in enumerate(rows):
+        for c, picture in enumerate(row):
+            sheet.paste(picture, (c * 512, r * 512))
+    sheet.save(os.path.join(OUT, "T_TS_Products.png"))
+
+
+def worn(image, rng, amount):
+    """Scratches and stains. This machine has stood here since 1996."""
+    draw = ImageDraw.Draw(image, "RGBA")
+    for _ in range(amount):
+        x, y, a, long = rng.uniform(0, image.width), rng.uniform(0, image.height), rng.uniform(0, 6.3), rng.uniform(10, 130)
+        draw.line((x, y, x + math.cos(a) * long, y + math.sin(a) * long), fill=(225, 225, 220, rng.randint(20, 90)), width=1)
+    return image
+
+
+def vending_art():
+    """Left half: the side of the drinks machine. Right half: the side of the snack machine. Top quarter: their lit signs."""
+    rng = random.Random(9)
+    art = Image.new("RGB", (2048, 2048))
+    for k, (name, second, top, bottom, band) in enumerate((("BOLTZ", "ICE COLD", (190, 16, 20), (90, 4, 12), (245, 240, 230)), ("SNACKS", "OPEN ALL NIGHT", (30, 60, 130), (10, 18, 50), (250, 180, 40)))):
+        sign = fade((1024, 512), [min(255, int(c * 1.25)) for c in top], top)
+        wave(sign, band, 400, 30, 40, 1.5)
+        words(sign, name, (512, 210), 800, 260, (255, 252, 240), edge=(25, 8, 8) if not k else (8, 12, 30))
+        words(sign, second, (512, 420), 520, 60, band if k else (255, 240, 200), "Bold", edge=(25, 8, 8) if not k else (8, 12, 30))
+        art.paste(sign, (k * 1024, 0))
+        side = fade((1024, 1536), top, bottom)
+        wave(side, band, 980, 120, 190, 0.8, 0.5)
+        wave(side, tuple(int(c * 0.8) for c in band), 1200, 120, 36, 0.8, 0.5)
+        big = Image.new("RGB", (1536, 1024), (0, 0, 0))
+        mask = Image.new("RGB", (1536, 1024), (0, 0, 0))
+        words(big, name, (768, 512), 1250, 560, (250, 246, 235))
+        words(mask, name, (768, 512), 1250, 560, (255, 255, 255))
+        big, mask = big.rotate(90, expand=True), mask.rotate(90, expand=True).convert("L")
+        side.paste(Image.new("RGB", side.size, tuple(int(c * 0.3) for c in bottom)), (12, 12), mask)
+        side.paste(big, (0, 0), mask)
+        drops(side, rng, 120, tuple(min(255, c + 60) for c in top))
+        art.paste(worn(side, rng, 260), (k * 1024, 512))
+    art.save(os.path.join(OUT, "T_TS_VendingArt.png"))
+
+
+def monitor():
+    """Two screens of 1024 x 768 below each other: a security program and a spreadsheet, with scan lines."""
+    rng = random.Random(2)
+    sheet = Image.new("RGB", (1024, 1536))
+    green, dark = (70, 235, 150), (4, 22, 16)
+    for k in range(2):
+        image = Image.new("RGB", (1024, 768), dark)
+        draw = ImageDraw.Draw(image)
+        mono = font(26, "Bold")
+        if k == 0:
+            draw.rectangle((24, 20, 1000, 62), fill=green)
+            draw.text((36, 22), "NIGHTWATCH 3.1          SITE 14", font=mono, fill=dark)
+            for i, line in enumerate(("02:57  DOOR 04 ........ OPEN", "02:57  DOOR 04 ........ OPEN", "02:58  DOOR 04 ........ OPEN", "02:58  MOTION: ARCHIVE", "02:58  STAFF ON SITE: 1", "02:58  PERSONS DETECTED: 2", "", "> _")):
+                draw.text((36, 90 + i * 44), line, font=mono, fill=green if i != 5 else (255, 120, 90))
+            draw.rectangle((640, 90, 990, 420), outline=green, width=3)
+            for a, b, c, d in ((660, 110, 800, 230), (800, 110, 970, 230), (660, 230, 860, 400), (860, 230, 970, 400)):
+                draw.rectangle((a, b, c, d), outline=green, width=2)
+            draw.ellipse((742, 300, 758, 316), fill=(255, 90, 70))
+            for i in range(44):
+                tall = 20 + 90 * abs(math.sin(i * 0.5)) * rng.random()
+                draw.rectangle((36 + i * 22, 730 - tall, 50 + i * 22, 730), fill=green)
+        else:
+            draw.rectangle((0, 0, 1024, 40), fill=(40, 120, 90))
+            draw.text((20, 4), "PAYROLL - NIGHT STAFF (14 MISSING)", font=font(24, "Bold"), fill=(220, 255, 235))
+            for y in range(60, 760, 34):
+                draw.line((0, y, 1024, y), fill=(20, 80, 56))
+                for x in (20, 260, 440, 620, 800):
+                    if rng.random() < 0.85:
+                        draw.text((x, y + 4), "".join(rng.choice("0123456789") for _ in range(rng.randint(3, 8))) if x > 20 else rng.choice(("GUARD", "CLEANER", "IT", "ARCHIVE")), font=font(18, "Bold"), fill=green)
+        glow = image.filter(ImageFilter.GaussianBlur(7))
+        image = ImageChops.add(image, glow)
+        lines = np.asarray(image).astype(float)
+        lines[::3] *= 0.55
+        sheet.paste(Image.fromarray(lines.clip(0, 255).astype(np.uint8)), (0, k * 768))
+    sheet.save(os.path.join(OUT, "T_TS_Monitor.png"))
+
+
+products()
+vending_art()
+monitor()
+print("PRODUCTS OK")

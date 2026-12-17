@@ -1,0 +1,30 @@
+{
+ "min": [
+  -39.0,
+  -46.05999755859375,
+  0.0
+ ],
+ "max": [
+  40.25,
+  46.05999755859375,
+  186.0
+ ],
+ "slots": [
+  "VendingBlue",
+  "Plastic",
+  "Metal",
+  "VendingArt",
+  "Void",
+  "Chrome",
+  "VendingSign",
+  "WindowGlass",
+  "WhitePaint",
+  "LightWhite",
+  "Products",
+  "Paper",
+  "Glass",
+  "LightGreen"
+ ],
+ "colliders": 1,
+ "sockets": {}
+}

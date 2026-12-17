@@ -1,4 +1,4 @@
-"""Materials that do not fit the recipe of M_TS_Surface: needles, falling snow and rain, and northern lights.
+"""Materials that do not fit the recipe of M_TS_Surface: needles, falling snow and rain, northern lights, and see-through bottles.
 
 Run build_materials.py first, because it imports the pictures. Safe to re-run.
 """
@@ -133,7 +133,26 @@ return C * Shape * (0.12 + Ray * Ray) * End * Bright;
     instance("Aurora", m.finish())
 
 
+def bottles():
+    """See-through plastic with water in it. At the edges you look through more of it, so there it is darker and shinier."""
+    m = Recipe("M_TS_Bottle", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    tint = m.node(unreal.MaterialExpressionVectorParameter, parameter_name="Tint", default_value=unreal.LinearColor(0.3, 0.5, 0.6, 1))
+    edge = m.node(unreal.MaterialExpressionFresnel, exponent=2.2, base_reflect_fraction=0.0)
+    m.out(OUT.MP_BASE_COLOR, tint)
+    m.out(OUT.MP_ROUGHNESS, m.node(unreal.MaterialExpressionConstant, r=0.06))
+    m.out(OUT.MP_OPACITY, m.formula("return lerp(Middle, Side, E);", FLOAT1, Middle=m.number("Middle", 0.2), Side=m.number("Side", 0.75), E=edge))
+    parent = m.finish()
+    for name, color, middle, side in (("BottleWater", (0.16, 0.38, 0.55), 0.22, 0.8), ("WaterInside", (0.05, 0.16, 0.24), 0.30, 0.55), ("BottleClear", (0.45, 0.55, 0.60), 0.12, 0.6),
+                                      ("BottleAmber", (0.30, 0.12, 0.02), 0.78, 0.95), ("BottleDark", (0.06, 0.01, 0.09), 0.85, 0.97)):
+        instance(name, parent, (), [("Middle", middle), ("Side", side)])
+        made = ts.load(MATERIALS + "MI_TS_" + name)
+        edit.set_material_instance_vector_parameter_value(made, "Tint", unreal.LinearColor(*color, 1))
+        edit.update_material_instance(made)
+        ts.save(made)
+
+
 needles()
+bottles()
 weather()
 aurora()
 unreal.log("NATURE MATERIALS OK")

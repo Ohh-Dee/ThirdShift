@@ -5,14 +5,15 @@
   0.0
  ],
  "max": [
-  35.25,
+  35.0,
   70.0,
-  75.0
+  77.383056640625
  ],
  "slots": [
   "Wood",
-  "Trim",
-  "Metal"
+  "Plastic",
+  "Metal",
+  "Chrome"
  ],
  "colliders": 1,
  "sockets": {}

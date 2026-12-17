@@ -27,8 +27,10 @@ def rotation(roll=0, pitch=0, yaw=0):
 
 
 class Model:
-    def __init__(self, name):
+    def __init__(self, name, nice=False):
+        """nice: round the light over every small edge. Use it for things you can walk up to."""
         self.name = name
+        self.nice = nice
         self.bm = bmesh.new()
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.slots = []
@@ -63,10 +65,14 @@ class Model:
         self.bm.from_mesh(temp)
         bpy.data.meshes.remove(temp)
 
-    def box(self, center, size, slot, turn=(0, 0, 0), bevel=0.0, uv_scale=1.0):
+    def box(self, center, size, slot, turn=(0, 0, 0), bevel=0.0, uv_scale=1.0, steps=1):
+        """steps: more than 1 makes the bevel round."""
         piece = bmesh.new()
         bmesh.ops.create_cube(piece, size=1.0)
         piece.transform(Matrix.Diagonal((*size, 1.0)))
+        if bevel and steps > 1:
+            bmesh.ops.bevel(piece, geom=piece.edges[:], offset=bevel, segments=steps, profile=0.5, affect="EDGES")
+            bevel = 0.0
         self._add(piece, center, turn, slot, bevel, uv_scale=uv_scale)
 
     def cylinder(self, center, radius, length, slot, axis="z", sides=12, top_radius=None, turn=None, smooth=True, uv_scale=1.0):
@@ -167,6 +173,14 @@ class Model:
 
     def export(self):
         obj = self._object(self.bm, self.name)
+        if self.nice:
+            # Flat sides stay flat and only the narrow edges are shaded round, as if they were milled. Real things have no razor edges.
+            bpy.ops.object.select_all(action="DESELECT")
+            obj.select_set(True)
+            bpy.context.view_layer.objects.active = obj
+            bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
+            weighted = obj.modifiers.new("Weighted", "WEIGHTED_NORMAL")
+            weighted.keep_sharp = True
         for slot in self.slots:
             obj.data.materials.append(bpy.data.materials.get(slot) or bpy.data.materials.new(slot))
         objects = [obj]
