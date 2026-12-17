@@ -33,6 +33,7 @@ class Model:
         self.uv = self.bm.loops.layers.uv.new("UVMap")
         self.slots = []
         self.colliders = []
+        self.sockets = {}
 
     def _slot(self, name):
         if name not in self.slots:
@@ -100,6 +101,10 @@ class Model:
         """A simple box that players, bullets and the NavMesh bump into."""
         self.colliders.append((center, size, turn))
 
+    def socket(self, name, location):
+        """A named point, such as the end of a barrel. The import script adds it to the mesh in Unreal."""
+        self.sockets[name] = list(location)
+
     def _object(self, bm, name):
         # The one place where Unreal's Y becomes Blender's Y. Mirroring turns faces inside out, so flip them back.
         bm.transform(Matrix.Diagonal((0.01, -0.01, 0.01, 1.0)))  # Also cm to metres.
@@ -134,7 +139,7 @@ class Model:
         notes = {
             "min": [min(c.x for c in corners), min(-c.y for c in corners), min(c.z for c in corners)],
             "max": [max(c.x for c in corners), max(-c.y for c in corners), max(c.z for c in corners)],
-            "slots": self.slots, "colliders": len(self.colliders),
+            "slots": self.slots, "colliders": len(self.colliders), "sockets": self.sockets,
         }
         with open(os.path.join(OUT, self.name + ".json"), "w") as file:
             json.dump(notes, file, indent=1)

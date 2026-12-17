@@ -300,6 +300,7 @@ void AGuardCharacter::SpawnWeapons()
 		if (Weapon)
 		{
 			Weapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, WeaponSocket);
+			Weapon->SetActorRelativeRotation(WeaponRotation);
 			Weapon->SetActorHiddenInGame(true);
 		}
 		Weapons.Add(Weapon); // Also when empty, so key 2 is always the second weapon.

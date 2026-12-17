@@ -111,6 +111,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapons")
 	FName WeaponSocket = TEXT("HandGrip_R");
 
+	/** Turns the gun in the hand. Our guns point along +X, but Manny's hand socket expects +Y, so turn them 90 degrees. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	FRotator WeaponRotation = FRotator(0.f, 90.f, 0.f);
+
 	/** Seconds without aiming before the guard puts the gun away. Aiming takes it out again. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapons")
 	float HolsterDelay = 30.f;
