@@ -22,13 +22,11 @@ levels start with `L_Night_`.
 by hand. Make your own copy or child before you change one.
 
 ## Needs from Oscar
-1. **Where the eye and the skull came from.** You said CC0, but the downloads had no licence file. Please put the
-   web pages in `SourceArt/ThirdParty/Eye/LICENSE.txt` and `SourceArt/ThirdParty/Skull/LICENSE.txt`.
-2. **The pistol's licence.** `Content/M1911` is not on GitHub and I do not know its licence. The game needs it now.
-3. **Play it** and tell me what is too hard, too easy, too dark or too slow.
-4. **Keep the Fab packs on your PC.** They may not be on GitHub, because your repo is public. A fresh download of the project
+1. **The pistol's licence.** `Content/M1911` is not on GitHub and I do not know its licence. The game needs it now.
+2. **Play it** and tell me what is too hard, too easy, too dark or too slow.
+3. **Keep the Fab packs on your PC.** They may not be on GitHub, because your repo is public. A fresh download of the project
    misses them until you add them again in the launcher. The "Misc Props" pack was not in the project, so it is not used.
-5. **Start level.** Do you want the game to start with the menu? The steps are in 4.3.
+4. **Start level.** Do you want the game to start with the menu? The steps are in 4.3.
 
 ---
 

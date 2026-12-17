@@ -16,5 +16,5 @@ Material, Advanced Glass Pack.
 ## CC0 models (no credit needed, named here to say thanks)
 - People: MakeHuman and its community (https://static.makehumancommunity.org/), CC0. Details: SourceArt/ThirdParty/MakeHuman/.
 - "Muzzle Flashes" by flokkievids, from BlendSwap (blend 19074), CC0.
-- The eye ("3D EYE.blend") and the skull ("Human skull male.blend"): CC0 according to Oscar. Their downloads had no
-  licence file. TODO Oscar: add the pages they came from here and in SourceArt/ThirdParty/.
+- "3D EYE" by wildartworks, from BlendSwap (blend 23142), CC0.
+- "Human skull male" by JesusEri, from BlendSwap (blend 31515), CC0.
