@@ -15,6 +15,8 @@
 #include "RepairPanel.h"
 #include "SecurityCamera.h"
 #include "SecurityDesk.h"
+#include "Components/AudioComponent.h"
+#include "ShiftLight.h"
 #include "ShiftEnemy.h"
 #include "ShiftManager.h"
 #include "ShiftRoom.h"
@@ -64,6 +66,13 @@ bool FSystemsLevelTest::RunTest(const FString&)
 		TestEqual(TEXT("Three panels"), Manager->RepairPanels.Num(), 3);
 		TestEqual(TEXT("Two cameras"), Desk->Cameras.Num(), 2);
 		TestEqual(TEXT("Two variants"), Room->Variants.Num(), 2);
+
+		TestTrue(TEXT("The manager has its sounds"), Manager->PowerOutSound && Manager->WinSound);
+		TestTrue(TEXT("The shift room has its sounds"), Room->ShiftSound && Room->DoorSound);
+		TestTrue(TEXT("The panels have their sounds"), Manager->RepairPanels.Num() > 0 && Manager->RepairPanels[0]->BreakSound && Manager->RepairPanels[0]->RepairBeep && Manager->RepairPanels[0]->RepairedSound);
+		TestNotNull(TEXT("The desk has its sound"), Desk->CameraSwitchSound.Get());
+		const AShiftLight* Lamp = FindFirst<AShiftLight>(World);
+		TestTrue(TEXT("The lamps hum"), Lamp && Lamp->Hum->Sound != nullptr);
 
 		const ARecastNavMesh* NavMesh = FindFirst<ARecastNavMesh>(World);
 		if (TestNotNull(TEXT("NavMesh"), NavMesh))

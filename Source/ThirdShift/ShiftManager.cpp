@@ -4,6 +4,7 @@
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "RepairPanel.h"
 #include "ShiftHUDWidget.h"
 #include "ShiftRoom.h"
@@ -112,6 +113,7 @@ void AShiftManager::TickPower(float DeltaTime)
 		bPowerOut = true;
 		GetWorldTimerManager().ClearTimer(BreakTimer); // With no power left, there is nothing more to break.
 		UE_LOG(LogThirdShift, Display, TEXT("Power out at %s"), *GetClockText().ToString());
+		UGameplayStatics::PlaySound2D(this, PowerOutSound);
 		OnPowerOut.Broadcast();
 	}
 }
@@ -132,6 +134,7 @@ void AShiftManager::TickClock(float DeltaTime)
 		// The player can still win during a blackout. Only dying loses the game.
 		EndShift();
 		UE_LOG(LogThirdShift, Display, TEXT("6 AM: shift survived"));
+		UGameplayStatics::PlaySound2D(this, WinSound);
 		OnShiftWon.Broadcast();
 	}
 }

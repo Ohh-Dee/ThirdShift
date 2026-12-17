@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "ShiftLight.generated.h"
 
+class UAudioComponent;
 class URectLightComponent;
 class UStaticMeshComponent;
 
@@ -24,6 +25,10 @@ public:
 	/** A light shaped like the lamp itself, which gives soft shadows. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Light")
 	TObjectPtr<URectLightComponent> Light;
+
+	/** The hum. Choose the sound here. It stops when the lamp has no power. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Light")
+	TObjectPtr<UAudioComponent> Hum;
 
 	/** A broken tube: every few seconds it flashes a few times. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Light")

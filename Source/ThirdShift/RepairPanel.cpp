@@ -2,6 +2,7 @@
 
 #include "RepairPanel.h"
 #include "Components/LightComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "ShiftRoom.h"
 #include "SurfaceGlow.h"
 
@@ -27,6 +28,7 @@ void ARepairPanel::BreakPanel()
 	bIsBroken = true;
 	RepairProgress = 0.f;
 	UpdateStatusLights();
+	UGameplayStatics::PlaySoundAtLocation(this, BreakSound, GetActorLocation());
 	OnPanelStateChanged.Broadcast(true);
 }
 
@@ -65,6 +67,12 @@ void ARepairPanel::Tick(float DeltaTime)
 		return;
 	}
 
+	// Beep each time the progress passes a multiple of BeepInterval.
+	if (FMath::FloorToInt32(RepairProgress / BeepInterval) != FMath::FloorToInt32((RepairProgress + DeltaTime) / BeepInterval))
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, RepairBeep, GetActorLocation());
+	}
+
 	RepairProgress += DeltaTime;
 	if (RepairProgress >= RepairTime)
 	{
@@ -86,6 +94,7 @@ void ARepairPanel::FinishRepair()
 	bIsBroken = false;
 	RepairProgress = 0.f;
 	UpdateStatusLights();
+	UGameplayStatics::PlaySoundAtLocation(this, RepairedSound, GetActorLocation());
 	OnPanelStateChanged.Broadcast(false);
 
 	// Last, while the player is still looking at the panel and not at the room behind them.

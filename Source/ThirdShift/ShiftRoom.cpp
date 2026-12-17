@@ -1,9 +1,11 @@
 // Third Shift
 
 #include "ShiftRoom.h"
+#include "Kismet/GameplayStatics.h"
 #include "NavigationSystem.h"
 #include "RoomVariant.h"
 #include "ThirdShift.h"
+#include "TimerManager.h"
 
 AShiftRoom::AShiftRoom()
 {
@@ -76,6 +78,21 @@ void AShiftRoom::ShiftToRandom()
 		++Next;
 	}
 	ShowVariant(Next);
+
+	// The room itself may be placed anywhere. Its variants always stand in the right spot.
+	if (IsValid(Variants[Next]))
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, ShiftSound, Variants[Next]->GetActorLocation());
+	}
+	GetWorldTimerManager().SetTimer(DoorSoundTimer, this, &AShiftRoom::PlayDoorSound, DoorSoundDelay, false);
+}
+
+void AShiftRoom::PlayDoorSound()
+{
+	if (Variants.IsValidIndex(CurrentVariantIndex) && IsValid(Variants[CurrentVariantIndex]))
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, DoorSound, Variants[CurrentVariantIndex]->GetActorLocation());
+	}
 }
 
 void AShiftRoom::RebuildNavigation() const

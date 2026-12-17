@@ -8,6 +8,7 @@
 #include "RepairPanel.generated.h"
 
 class AShiftRoom;
+class USoundBase;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPanelStateChanged, bool, bBroken);
 
@@ -42,6 +43,22 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel")
 	FLinearColor BrokenColor = FLinearColor(1.f, 0.05f, 0.02f);
+
+	/** The alarm when it breaks. Tells the player where to go. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> BreakSound;
+
+	/** Played again and again while repairing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> RepairBeep;
+
+	/** Played when the repair is finished. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> RepairedSound;
+
+	/** Seconds between two beeps. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0.05"))
+	float BeepInterval = 0.5f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Panel")
 	bool bIsBroken = false;

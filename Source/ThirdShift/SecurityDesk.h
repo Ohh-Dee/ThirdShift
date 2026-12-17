@@ -12,6 +12,7 @@ class ASecurityCamera;
 class UCameraOverlayWidget;
 class UInputAction;
 class UInputMappingContext;
+class USoundBase;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDeskViewingChanged, bool, bViewing, APawn*, Viewer);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDeskCameraChanged, ASecurityCamera*, Camera, int32, Index);
@@ -42,6 +43,10 @@ public:
 	/** Seconds the view takes to move to another camera. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Desk", meta = (ClampMin = "0"))
 	float BlendTime = 0.2f;
+
+	/** A burst of static each time the view changes. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> CameraSwitchSound;
 
 	/** Drawn on screen while watching. Use WBP_CameraOverlay here, or leave the plain built-in one. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Desk")

@@ -150,7 +150,7 @@ def main():
         place("BP_NightCeilingLight", "Light_%d" % i, (x, y, HEIGHT), flickers=i in (3, 7)).set_folder_path("Lights")
 
     place(unreal.PlayerStart, "PlayerStart", (700, 600, 92), 0)
-    place(unreal.ShiftManager, "ShiftManager", (100, 100, 100))
+    place("BP_NightShiftManager", "ShiftManager", (100, 100, 100))
 
     cameras = [
         place("BP_NightCamera", "Camera_Hub", (14, 1120, 270), -35, camera_name="CAM 01 - OFFICE"),
@@ -160,7 +160,7 @@ def main():
 
     middle = (2000, 800, 0)
     variants = [place("BP_NightVariant_Normal", "Variant_Normal", middle), place("BP_NightVariant_Wrong", "Variant_Wrong", middle)]
-    room = place(unreal.ShiftRoom, "ShiftRoom", middle, variants=variants)
+    room = place("BP_NightShiftRoom", "ShiftRoom", middle, variants=variants)
 
     place("BP_NightPanel", "Panel_Hub", (1200, 10, 140), 90)
     place("BP_NightPanel", "Panel_Corridor", (1500, 1490, 140), -90)

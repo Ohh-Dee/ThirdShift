@@ -402,3 +402,29 @@ wall and that there is still a way back, and that an enemy walks to a noise. It 
 2. Too dark or too bright? Open `BP_NightCeilingLight`, click the `Light` component and change Intensity (now 4000).
 3. To change a color, open an instance such as `MI_TS_Wall` and change Tint. If you run `build_materials.py` again it
    puts my values back, so copy a color you like into that script.
+
+---
+
+## 3.4 Sounds (2026-12-17)
+**What I did**
+- A Python script makes nine sounds from math: lamp hum, camera static, power-down, panel alarm, repair beep, repair done,
+  6 AM chime, room rumble and door thud. All are 16-bit, 48 kHz, with the loudest point at -3 dB.
+- The game plays them. The panel, desk, shift manager, shift room and ceiling lamp each have sound settings now.
+- New Blueprints `BP_NightShiftManager` and `BP_NightShiftRoom` hold the sounds for those two classes.
+
+**Files:** `Tools/Audio/make_sounds.py`, `Tools/Unreal/import_audio.py`, `Tools/Unreal/build_blueprints.py`,
+`SourceArt/Audio`, `Content/ThirdShift/Generated/Audio`, and the C++ of `RepairPanel`, `SecurityDesk`, `ShiftManager`,
+`ShiftRoom`, `ShiftLight`
+
+**Choices**
+- No Sound Cues. Each sound is played one way, so a cue would only add a step. How far a sound carries is set by three
+  shared attenuation assets: `SA_TS_Near`, `SA_TS_Room` and `SA_TS_Far`.
+- The panel alarm carries far, so you can hear from the desk which way to go.
+- The door thud comes 1.8 seconds after the room changed (`DoorSoundDelay`).
+
+**Tested:** the script checks length, loudness and clicks, and the level test checks that every sound is set.
+**Not tested:** I cannot hear. Please judge the sounds and volumes by ear.
+
+**Oscar, in the editor:**
+1. Open `Content/ThirdShift/Generated/Audio` and press the play button on each `SFX_` sound.
+2. Too loud or too quiet? Change the volume in the `SOUNDS` list in `Tools/Unreal/import_audio.py` and run it again.

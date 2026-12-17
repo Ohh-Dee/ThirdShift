@@ -9,6 +9,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputMappingContext.h"
+#include "Kismet/GameplayStatics.h"
 #include "SecurityCamera.h"
 #include "ShiftManager.h"
 #include "ThirdShift.h"
@@ -193,6 +194,8 @@ void ASecurityDesk::ShowCamera(int32 Index)
 		return;
 	}
 	ViewerController->SetViewTargetWithBlend(Camera, BlendTime);
+	// "2D" = heard at full volume, wherever the camera is.
+	UGameplayStatics::PlaySound2D(this, CameraSwitchSound);
 	if (CameraOverlay)
 	{
 		CameraOverlay->SetCameraName(Camera->CameraName);

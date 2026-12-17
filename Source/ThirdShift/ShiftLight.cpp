@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "ShiftLight.h"
+#include "Components/AudioComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "SurfaceGlow.h"
@@ -23,6 +24,10 @@ AShiftLight::AShiftLight()
 	Light->SourceHeight = 50.f;
 	Light->AttenuationRadius = 900.f;
 	Light->SetLightColor(FLinearColor(0.80f, 1.f, 0.86f));
+
+	Hum = CreateDefaultSubobject<UAudioComponent>(TEXT("Hum"));
+	Hum->SetupAttachment(Mesh);
+	Hum->SetAutoActivate(false); // SetPowered starts it.
 }
 
 void AShiftLight::BeginPlay()
@@ -35,6 +40,14 @@ void AShiftLight::SetPowered(bool bNewPowered)
 {
 	bPowered = bNewPowered;
 	Show(bPowered);
+	if (bPowered)
+	{
+		Hum->Play(FMath::FRandRange(0.f, 3.f)); // Each lamp starts at another point, or they sound like one.
+	}
+	else
+	{
+		Hum->Stop();
+	}
 	GetWorldTimerManager().ClearTimer(FlickerTimer);
 	if (bPowered && bFlickers)
 	{

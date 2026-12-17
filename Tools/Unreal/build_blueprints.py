@@ -16,6 +16,10 @@ MESHES = ts.GENERATED + "/Meshes/"
 UNARMED = "/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed"
 
 
+def sound(name):
+    return ts.load(ts.GENERATED + "/Audio/SFX_" + name)
+
+
 def manny(character):
     """Give a character Manny's body and Epic's basic walking animation."""
     mesh = character.get_editor_property("mesh")
@@ -87,11 +91,12 @@ def enemy():
 
 def panel():
     """Pivot on the wall, 140 cm above the floor. The front looks along +X."""
-    bp, _ = ts.blueprint("BP_NightPanel", unreal.RepairPanel)
+    bp, cdo = ts.blueprint("BP_NightPanel", unreal.RepairPanel)
     ts.clear_components(bp)
     ts.add_mesh(bp, "PanelBody", MESHES + "SM_RepairPanel")
     ts.add_component(bp, unreal.PointLightComponent, "StatusLight", (32, 0, 33),
                      intensity=500.0, attenuation_radius=250.0, cast_shadows=False)
+    ts.set_all(cdo, break_sound=sound("PanelAlarm"), repair_beep=sound("RepairBeep"), repaired_sound=sound("RepairDone"))
     ts.finish(bp)
 
 
@@ -118,6 +123,7 @@ def desk():
         camera_mapping_context=ts.load(ts.INPUT + "/IMC_Cameras"),
         next_camera_action=ts.load(ts.INPUT + "/IA_CameraNext"),
         previous_camera_action=ts.load(ts.INPUT + "/IA_CameraPrev"),
+        camera_switch_sound=sound("CameraSwitch"),
     )
     ts.finish(bp)
 
@@ -126,6 +132,19 @@ def ceiling_light():
     bp, cdo = ts.blueprint("BP_NightCeilingLight", unreal.ShiftLight)
     cdo.get_editor_property("mesh").set_editor_property("static_mesh", ts.load(MESHES + "SM_CeilingLight"))
     cdo.get_editor_property("light").set_editor_property("intensity", 4000.0)
+    cdo.get_editor_property("hum").set_editor_property("sound", sound("FluorescentHum_Loop"))
+    ts.finish(bp)
+
+
+def shift_manager():
+    bp, cdo = ts.blueprint("BP_NightShiftManager", unreal.ShiftManager)
+    ts.set_all(cdo, power_out_sound=sound("PowerDown"), win_sound=sound("MorningChime"))
+    ts.finish(bp)
+
+
+def shift_room():
+    bp, cdo = ts.blueprint("BP_NightShiftRoom", unreal.ShiftRoom)
+    ts.set_all(cdo, shift_sound=sound("RoomShift"), door_sound=sound("DoorThud"))
     ts.finish(bp)
 
 
@@ -141,4 +160,6 @@ panel()
 camera()
 desk()
 ceiling_light()
+shift_manager()
+shift_room()
 unreal.log("BLUEPRINTS OK")

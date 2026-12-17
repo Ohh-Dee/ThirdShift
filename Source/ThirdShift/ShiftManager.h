@@ -9,6 +9,7 @@
 
 class ARepairPanel;
 class UShiftHUDWidget;
+class USoundBase;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPowerChanged, float, Power, float, MaxPower);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnClockChanged, FText, ClockText);
@@ -96,6 +97,16 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0.1"))
 	float BreakIntervalMax = 70.f;
+
+	// --- Sound ---
+
+	/** The machines stop. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> PowerOutSound;
+
+	/** The clock strikes six. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> WinSound;
 
 	// --- HUD ---
 
