@@ -356,3 +356,19 @@ wall and that there is still a way back, and that an enemy walks to a noise. It 
 - The Blender scripts use Unreal's directions, and one shared file does the mirroring. No script has to think about it.
 
 **Oscar, in the editor:** look at the pieces in `Content/ThirdShift/Generated/Meshes`. Their materials come in 3.3.
+
+---
+
+## 3.2 Props (2026-12-17)
+**What I did**
+- Ten models: security desk, office chair, CRT monitor, keyboard, filing cabinet, office desk, water cooler, wall clock,
+  security camera and repair panel.
+
+**Files:** `Tools/Blender/make_props.py`, and the same mesh folders as 3.1
+
+**Choices**
+- The front of every prop looks along +X. Things on a wall have their pivot where they touch the wall.
+- The repair panel has a lamp that the game will turn green or red. Hang the panel with its middle at a height of 140.
+- The clock has stopped at two minutes to three.
+
+**Oscar, in the editor:** nothing to do. To change a model, edit the script, run it, then run `import_meshes.py`.
