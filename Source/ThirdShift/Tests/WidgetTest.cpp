@@ -5,6 +5,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "CameraOverlayWidget.h"
+#include "Components/Button.h"
+#include "MenuWidget.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "ShiftHUDWidget.h"
@@ -38,6 +40,14 @@ bool FShiftHUDTest::RunTest(const FString&)
 	UCameraOverlayWidget* Overlay = CreateWidget<UCameraOverlayWidget>(World.Get(), UCameraOverlayWidget::StaticClass());
 	const TSharedRef<SWidget> KeepOverlay = Overlay->TakeWidget();
 	Overlay->SetCameraName(FText::FromString(TEXT("CAM 02")));
+	UMainMenuWidget* MainMenu = CreateWidget<UMainMenuWidget>(World.Get(), UMainMenuWidget::StaticClass());
+	const TSharedRef<SWidget> KeepMain = MainMenu->TakeWidget();
+	TestTrue(TEXT("The main menu has its buttons"), MainMenu->StartButton && MainMenu->SeedBox && MainMenu->QuitButton);
+
+	UPauseMenuWidget* Pause = CreateWidget<UPauseMenuWidget>(World.Get(), UPauseMenuWidget::StaticClass());
+	const TSharedRef<SWidget> KeepPause = Pause->TakeWidget();
+	TestEqual(TEXT("The pause menu shows the seed"), Pause->InfoText->GetText().ToString(), FString::Printf(TEXT("Seed %d"), Manager->ActiveSeed));
+	TestTrue(TEXT("The pause menu has its buttons"), Pause->ResumeButton && Pause->RestartButton && Pause->MainMenuButton);
 	TestEqual(TEXT("Camera name"), Overlay->CameraNameText->GetText().ToString(), FString(TEXT("CAM 02")));
 	return true;
 }

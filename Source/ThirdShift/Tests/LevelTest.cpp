@@ -21,7 +21,10 @@
 #include "ShiftManager.h"
 #include "ShiftRoom.h"
 #include "Tests/AutomationCommon.h"
+#include "Components/TextBlock.h"
+#include "MenuWidget.h"
 #include "ThirdShiftGameMode.h"
+#include "ThirdShiftPlayerController.h"
 
 /** Can something walk from A to B right now? */
 static bool CanWalk(UWorld* World, const FVector& From, const FVector& To)
@@ -48,6 +51,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 	static TWeakObjectPtr<AShiftEnemy> Enemy;
 	static float StartDistance = 0.f;
 	static int32 StartVariant;
+	static int32 EndedSeed = 0;
 	StartVariant = INDEX_NONE;
 
 	AutomationOpenMap(TEXT("/Game/ThirdShift/Maps/L_Night_Systems"));
@@ -151,6 +155,16 @@ bool FSystemsLevelTest::RunTest(const FString&)
 	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this]()
 	{
 		UWorld* World = AutomationCommon::GetAnyGameWorld();
+
+		// Pause and continue.
+		if (AThirdShiftPlayerController* Controller = Cast<AThirdShiftPlayerController>(World->GetFirstPlayerController()); TestNotNull(TEXT("Our player controller"), Controller))
+		{
+			Controller->SetNightPaused(true);
+			TestTrue(TEXT("Paused, with a menu"), World->IsPaused() && Controller->PauseMenu && Controller->bShowMouseCursor);
+			Controller->SetNightPaused(false);
+			TestTrue(TEXT("Running again"), !World->IsPaused() && !Controller->PauseMenu && !Controller->bShowMouseCursor);
+		}
+
 		if (TestTrue(TEXT("Enemy exists"), Enemy.IsValid()))
 		{
 			const float Distance = FVector::Dist2D(Enemy->GetActorLocation(), Hub);
@@ -161,6 +175,35 @@ bool FSystemsLevelTest::RunTest(const FString&)
 			Guard->TakeDamage(1000.f, FDamageEvent(), nullptr, nullptr);
 			const AThirdShiftGameMode* GameMode = World->GetAuthGameMode<AThirdShiftGameMode>();
 			TestTrue(TEXT("Dying loses the night"), GameMode && GameMode->Result == ENightResult::Lost);
+		}
+		return true;
+	}));
+	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.5f));
+
+	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this]()
+	{
+		UWorld* World = AutomationCommon::GetAnyGameWorld();
+		AThirdShiftGameMode* GameMode = World->GetAuthGameMode<AThirdShiftGameMode>();
+		if (GameMode && TestNotNull(TEXT("End screen"), GameMode->EndScreen.Get()))
+		{
+			TestEqual(TEXT("It is the lose screen"), GameMode->EndScreen->TitleText->GetText().ToString(), FString(TEXT("YOU DIED")));
+			TestFalse(TEXT("The main menu is set"), GameMode->MainMenuLevel.IsNull());
+			EndedSeed = AShiftManager::GetShiftManager(World)->ActiveSeed;
+			GameMode->RestartNight(true);
+		}
+		return true;
+	}));
+	ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(4.f));
+
+	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this]()
+	{
+		UWorld* World = AutomationCommon::GetAnyGameWorld();
+		const AShiftManager* Manager = AShiftManager::GetShiftManager(World);
+		const AThirdShiftGameMode* GameMode = World->GetAuthGameMode<AThirdShiftGameMode>();
+		if (TestNotNull(TEXT("The level started again"), Manager))
+		{
+			TestEqual(TEXT("The same night again has the same seed"), Manager->ActiveSeed, EndedSeed);
+			TestTrue(TEXT("It is a fresh night"), GameMode && GameMode->Result == ENightResult::Playing && Manager->ElapsedTime < 10.f);
 		}
 		return true;
 	}));

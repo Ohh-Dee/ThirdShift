@@ -13,6 +13,8 @@
 #include "GuardCharacter.h"
 #include "ShiftManager.h"
 #include "ShiftRoom.h"
+#include "ThirdShiftPlayerController.h"
+#include "Engine/DamageEvents.h"
 #include "EngineUtils.h"
 #include "Tests/AutomationCommon.h"
 #include "UnrealClient.h"
@@ -58,6 +60,27 @@ bool FScreenshotTool::RunTest(const FString&)
 				{
 					It->ShowVariant(FCString::Atoi(*View.RightChop(7)));
 				}
+				return true;
+			}
+			if (View == TEXT("pause"))
+			{
+				Cast<AThirdShiftPlayerController>(Controller)->SetNightPaused(true);
+				return true;
+			}
+			if (View == TEXT("resume"))
+			{
+				Cast<AThirdShiftPlayerController>(Controller)->SetNightPaused(false);
+				return true;
+			}
+			if (View == TEXT("die"))
+			{
+				Controller->GetPawn()->TakeDamage(1000.f, FDamageEvent(), nullptr, nullptr);
+				return true;
+			}
+			if (View == TEXT("win"))
+			{
+				AShiftManager* Manager = AShiftManager::GetShiftManager(World);
+				Manager->ElapsedTime = Manager->ShiftLengthSeconds;
 				return true;
 			}
 			if (View == TEXT("weapon1"))

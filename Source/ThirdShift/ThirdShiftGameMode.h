@@ -6,6 +6,8 @@
 #include "GameFramework/GameModeBase.h"
 #include "ThirdShiftGameMode.generated.h"
 
+class UEndScreenWidget;
+
 UENUM(BlueprintType)
 enum class ENightResult : uint8
 {
@@ -16,7 +18,7 @@ enum class ENightResult : uint8
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnNightEnded, ENightResult, Result);
 
-/** The rules: survive until 6 AM to win, die to lose, and then start the night again. */
+/** The rules: survive until 6 AM to win, die to lose. Then the end screen offers another night. */
 UCLASS()
 class THIRDSHIFT_API AThirdShiftGameMode : public AGameModeBase
 {
@@ -28,17 +30,31 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Game")
 	ENightResult Result = ENightResult::Playing;
 
-	/** Seconds between the end of the night and the new start. */
+	/** Seconds between the end of the night and the end screen. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Game", meta = (ClampMin = "0.1"))
-	float RestartDelay = 6.f;
+	float EndScreenDelay = 2.5f;
+
+	/** Use a Widget Blueprint child here, or leave the plain built-in screen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Menu")
+	TSubclassOf<UEndScreenWidget> EndScreenClass;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Menu")
+	TObjectPtr<UEndScreenWidget> EndScreen;
+
+	/** The level with the main menu. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Menu")
+	TSoftObjectPtr<UWorld> MainMenuLevel;
 
 	/** Fires once, when the night is won or lost. */
 	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Game")
 	FOnNightEnded OnNightEnded;
 
-	/** Load the current level again. */
+	/** Load the current level again, with the same seed or with a new random one. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Game")
-	void RestartNight();
+	void RestartNight(bool bSameSeed = false);
+
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Game")
+	void OpenMainMenu();
 
 protected:
 	virtual void BeginPlay() override;
@@ -46,6 +62,8 @@ protected:
 
 private:
 	void EndNight(ENightResult NewResult);
+	void ShowEndScreen();
+	void GiveControlsBack() const;
 
 	UFUNCTION()
 	void HandleShiftWon();

@@ -3,6 +3,7 @@
 #include "ShiftManager.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "RepairPanel.h"
@@ -41,7 +42,11 @@ void AShiftManager::BeginPlay()
 
 	// Seed 0 means "surprise me". The number we pick is kept and logged, so a good or
 	// broken night can be replayed by typing it into Seed.
-	ActiveSeed = Seed != 0 ? Seed : FMath::RandRange(1, 999999);
+	// A seed from the menu goes before the one set in the level.
+	const AGameModeBase* GameMode = GetWorld()->GetAuthGameMode();
+	const int32 MenuSeed = GameMode ? UGameplayStatics::GetIntOption(GameMode->OptionsString, TEXT("Seed"), 0) : 0;
+	const int32 WantedSeed = MenuSeed != 0 ? MenuSeed : Seed;
+	ActiveSeed = WantedSeed != 0 ? WantedSeed : FMath::RandRange(1, 999999);
 	UE_LOG(LogThirdShift, Display, TEXT("Shift started with seed %d"), ActiveSeed);
 
 	BreakStream.Initialize(ActiveSeed);

@@ -515,3 +515,33 @@ I did this one before 4.1, because the corridor and the doors of the rooms depen
 2. For your own lights: click the light, search for "tags" in Details, open Actor > Tags, press + and type `ShiftLight`.
 3. When you have a Supervisor: open the Level Blueprint, click `ShiftManager` in the level, then right-click in the graph
    and choose "Add On Supervisor Spawn". Connect it to Spawn Actor from Class.
+
+---
+
+## 4.3 Menus (2026-12-17)
+**What I did**
+- **Main menu** in its own level `L_Night_MainMenu`, with the guard's desk in the background. You can type a seed there.
+- **Pause** with Escape or P. It shows the seed of this night.
+- **Win and lose screens** with NEW NIGHT, SAME NIGHT AGAIN (the same seed) and MAIN MENU.
+- They replace the plain message and the automatic restart from 2.5.
+
+**Files:** `Source/ThirdShift/MenuWidget.*`, `MainMenuGameMode.*`, `ThirdShiftPlayerController.*`, `ThirdShiftGameMode.*`,
+`ShiftManager.cpp`, the tests, `Tools/Unreal/build_menu_level.py`, `Content/ThirdShift/Maps/L_Night_MainMenu.umap`
+
+**Choices**
+- Like the HUD, each menu builds a plain layout by itself. You can replace any of them with a Widget Blueprint.
+- Inside the editor, Escape stops Play. Use P there.
+- I did not change which level the game starts with, because that is your setting (`L_Test` now).
+
+**Tested:** 16 of 16 tests pass. The level test pauses, dies, and starts the same night again with the same seed.
+I looked at screenshots of all four menus.
+**Not tested:** clicking the buttons with a real mouse.
+
+**Oscar, in the editor:**
+1. Open `L_Night_MainMenu`, press Play and click START SHIFT. Try every button once.
+2. To start the game with the menu: Edit > Project Settings > Maps & Modes, and set Game Default Map to
+   `L_Night_MainMenu`.
+3. For a nicer pause menu: right-click in the Content Browser > User Interface > Widget Blueprint, and choose
+   `PauseMenuWidget` as the parent. Name the buttons `ResumeButton`, `RestartButton` and `MainMenuButton`, and the texts
+   `TitleText` and `InfoText`. Then make a Blueprint child of `ThirdShiftPlayerController`, set your widget as its
+   Pause Menu Class, and choose that controller in the game mode.

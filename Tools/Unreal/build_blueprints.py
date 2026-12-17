@@ -175,6 +175,13 @@ def game_mode(guard_class):
     ts.finish(bp)
 
 
+def menu_game_mode():
+    # Which levels the two game modes lead to is set in build_menu_level.py, because the levels must exist first.
+    bp, _ = ts.blueprint("BP_NightMenuGameMode", unreal.MainMenuGameMode)
+    ts.finish(bp)
+
+
+menu_game_mode()
 game_mode(guard(weapons()))
 enemy()
 panel()

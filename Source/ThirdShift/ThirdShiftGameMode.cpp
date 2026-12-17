@@ -1,16 +1,20 @@
 // Third Shift
 
 #include "ThirdShiftGameMode.h"
-#include "Engine/Engine.h"
 #include "GuardCharacter.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "MenuWidget.h"
 #include "ShiftManager.h"
 #include "ThirdShift.h"
+#include "ThirdShiftPlayerController.h"
 #include "TimerManager.h"
 
 AThirdShiftGameMode::AThirdShiftGameMode()
 {
 	DefaultPawnClass = AGuardCharacter::StaticClass();
+	PlayerControllerClass = AThirdShiftPlayerController::StaticClass();
+	EndScreenClass = UEndScreenWidget::StaticClass();
 }
 
 void AThirdShiftGameMode::BeginPlay()
@@ -63,17 +67,50 @@ void AThirdShiftGameMode::EndNight(ENightResult NewResult)
 	UE_LOG(LogThirdShift, Display, TEXT("Night ended: %s"), Result == ENightResult::Won ? TEXT("WON") : TEXT("LOST"));
 	OnNightEnded.Broadcast(Result);
 
-	// The win and lose screens come in 4.3. Until then, a plain message on the screen.
-	if (GEngine)
+	// Nobody should die behind the win screen.
+	if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0); Player && Result == ENightResult::Won)
 	{
-		GEngine->AddOnScreenDebugMessage(INDEX_NONE, RestartDelay, FColor::White,
-			Result == ENightResult::Won ? TEXT("6 AM - SHIFT SURVIVED") : TEXT("YOU DIED"), true, FVector2D(2.f, 2.f));
+		Player->SetCanBeDamaged(false);
 	}
 	FTimerHandle Timer;
-	GetWorldTimerManager().SetTimer(Timer, this, &AThirdShiftGameMode::RestartNight, RestartDelay, false);
+	GetWorldTimerManager().SetTimer(Timer, this, &AThirdShiftGameMode::ShowEndScreen, EndScreenDelay, false);
 }
 
-void AThirdShiftGameMode::RestartNight()
+void AThirdShiftGameMode::ShowEndScreen()
 {
-	UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	if (EndScreenClass && Controller && Controller->GetLocalPlayer())
+	{
+		EndScreen = CreateWidget<UEndScreenWidget>(Controller, EndScreenClass);
+		EndScreen->Open();
+	}
+}
+
+void AThirdShiftGameMode::GiveControlsBack() const
+{
+	// The next level does not change this by itself, and the guard needs the mouse.
+	if (APlayerController* Controller = GetWorld()->GetFirstPlayerController())
+	{
+		Controller->SetInputMode(FInputModeGameOnly());
+		Controller->SetShowMouseCursor(false);
+	}
+}
+
+void AThirdShiftGameMode::RestartNight(bool bSameSeed)
+{
+	GiveControlsBack();
+	const AShiftManager* Manager = AShiftManager::GetShiftManager(this);
+	// "Options" travel along to the next level. The shift manager reads the seed from there.
+	const FString Options = bSameSeed && Manager ? FString::Printf(TEXT("Seed=%d"), Manager->ActiveSeed) : FString();
+	UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)), true, Options);
+}
+
+void AThirdShiftGameMode::OpenMainMenu()
+{
+	if (MainMenuLevel.IsNull())
+	{
+		UE_LOG(LogThirdShift, Warning, TEXT("There is no main menu. Set Main Menu Level in the game mode."));
+		return;
+	}
+	UGameplayStatics::OpenLevelBySoftObjectPtr(this, MainMenuLevel);
 }
