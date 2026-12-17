@@ -56,6 +56,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Input")
 	TObjectPtr<UInputMappingContext> CameraMappingContext;
 
+	/** The same for a controller (LB/RB), in a context of our own, so Oscar's IMC_Cameras stays as it is. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Input")
+	TObjectPtr<UInputMappingContext> CameraPadMappingContext;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Input")
 	TObjectPtr<UInputAction> NextCameraAction;
 

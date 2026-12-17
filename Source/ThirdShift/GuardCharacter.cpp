@@ -28,6 +28,7 @@
 #include "Perception/AISense_Hearing.h"
 #include "SecurityDesk.h"
 #include "SecurityInteractable.h"
+#include "ThirdShiftSettings.h"
 #include "Weapon.h"
 
 AGuardCharacter::AGuardCharacter()
@@ -135,20 +136,10 @@ void AGuardCharacter::PawnClientRestart()
 {
 	Super::PawnClientRestart();
 
-	// Runs when a player takes control of this guard. Switch on their keys.
+	// Runs when a player takes control of this guard. Switch on their keys (with the ones they chose in the settings).
 	const APlayerController* PlayerController = GetController<APlayerController>();
 	const ULocalPlayer* LocalPlayer = PlayerController ? PlayerController->GetLocalPlayer() : nullptr;
-	UEnhancedInputLocalPlayerSubsystem* Input = LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
-	if (Input)
-	{
-		for (const UInputMappingContext* Context : MappingContexts)
-		{
-			if (Context)
-			{
-				Input->AddMappingContext(Context, 0);
-			}
-		}
-	}
+	ApplySettings();
 
 	if (LocalPlayer && HUDClass && !GuardHUD)
 	{
@@ -243,9 +234,41 @@ void AGuardCharacter::Move(const FInputActionValue& Value)
 
 void AGuardCharacter::Look(const FInputActionValue& Value)
 {
-	const FVector2D Input = Value.Get<FVector2D>();
+	const FVector2D Input = Value.Get<FVector2D>() * LookSensitivity;
 	AddControllerYawInput(Input.X);
-	AddControllerPitchInput(Input.Y);
+	AddControllerPitchInput(bInvertLook ? -Input.Y : Input.Y);
+}
+
+void AGuardCharacter::ApplySettings()
+{
+	UThirdShiftSettings* Settings = UThirdShiftSettings::Get();
+	LookSensitivity = FMath::Clamp(Settings->LookSensitivity, 0.1f, 5.f);
+	bInvertLook = Settings->bInvertY;
+	// Aiming zooms in by the same amount as before (90 -> 70).
+	const float Zoom = DefaultFOV - AimFOV;
+	DefaultFOV = FMath::Clamp(Settings->FieldOfView, 60.f, 120.f);
+	AimFOV = DefaultFOV - Zoom;
+
+	const APlayerController* PlayerController = GetController<APlayerController>();
+	const ULocalPlayer* LocalPlayer = PlayerController ? PlayerController->GetLocalPlayer() : nullptr;
+	UEnhancedInputLocalPlayerSubsystem* Input = LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+	if (!Input)
+	{
+		return;
+	}
+	for (const UInputMappingContext* Old : ActiveContexts)
+	{
+		Input->RemoveMappingContext(Old);
+	}
+	ActiveContexts.Reset();
+	for (const UInputMappingContext* Context : MappingContexts)
+	{
+		if (const UInputMappingContext* Used = Settings->WithPlayerKeys(Context))
+		{
+			Input->AddMappingContext(Used, 0);
+			ActiveContexts.Add(Used);
+		}
+	}
 }
 
 // --- Walking, sprinting, aiming ---

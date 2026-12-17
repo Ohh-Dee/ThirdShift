@@ -16,6 +16,8 @@ void AThirdShiftPlayerController::SetupInputComponent()
 	// Inside the editor, Escape stops Play. P works in both places.
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AThirdShiftPlayerController::HandlePauseKey);
 	InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AThirdShiftPlayerController::HandlePauseKey);
+	InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &AThirdShiftPlayerController::HandlePauseKey);   // Start
+
 }
 
 void AThirdShiftPlayerController::HandlePauseKey()

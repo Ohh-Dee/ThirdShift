@@ -98,7 +98,7 @@ def guard(weapon_classes):
     cdo.get_editor_property("ammo_widget").set_editor_property("widget_class", ts.load("/Game/ThirdShift/UI/WBP_AmmoHUD").generated_class())
     ts.set_all(
         cdo,
-        mapping_contexts=[ts.load(ts.INPUT + "/IMC_GuardMove"), ts.load(ts.INPUT + "/IMC_Guard")],
+        mapping_contexts=[ts.load(ts.INPUT + "/IMC_GuardMove"), ts.load(ts.INPUT + "/IMC_Guard"), ts.load(ts.INPUT + "/IMC_GuardPad")],
         move_action=ts.load(ts.INPUT + "/IA_GuardMove"),
         look_action=ts.load(ts.INPUT + "/IA_GuardLook"),
         sprint_action=ts.load(ts.INPUT + "/IA_Sprint"),
@@ -319,6 +319,7 @@ def desk():
     ts.set_all(
         cdo,
         camera_mapping_context=ts.load(ts.INPUT + "/IMC_Cameras"),
+        camera_pad_mapping_context=ts.load(ts.INPUT + "/IMC_CamerasPad"),
         next_camera_action=ts.load(ts.INPUT + "/IA_CameraNext"),
         previous_camera_action=ts.load(ts.INPUT + "/IA_CameraPrev"),
         camera_switch_sound=sound("CameraSwitch"),

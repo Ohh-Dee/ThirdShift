@@ -66,5 +66,54 @@ def main():
         ts.fail("expected 8 key mappings")
 
 
+def pad():
+    """Controller buttons in contexts of our own: IMC_GuardPad for walking, IMC_CamerasPad for the desk.
+    Oscar's IMC_Guard and IMC_Cameras stay as they are; we only point to his input actions."""
+    def ia(name):
+        return ts.load(ts.INPUT + "/" + name)
+    context = ts.create(ts.INPUT + "/IMC_GuardPad", unreal.InputMappingContext, unreal.InputMappingContext_Factory())
+    context.unmap_all()
+
+    def modifier(kind, **values):
+        made = unreal.new_object(kind, context)
+        ts.set_all(made, **values)
+        return made
+    # Sticks: a little dead zone, so a worn stick does not drift. Looking: 180 degrees a second at full tilt, up = up.
+    zone = lambda: modifier(unreal.InputModifierDeadZone, lower_threshold=0.18)
+    lines = [("IA_GuardMove", "Gamepad_Left2D", [zone()]),
+             ("IA_GuardLook", "Gamepad_Right2D", [zone(), modifier(unreal.InputModifierNegate, x=False, y=True),
+                                                  modifier(unreal.InputModifierScalar, scalar=unreal.Vector(180, 120, 1)),
+                                                  modifier(unreal.InputModifierScaleByDeltaTime)]),
+             ("IA_GuardJump", "Gamepad_FaceButton_Bottom", []), ("IA_Interact", "Gamepad_FaceButton_Left", []),
+             ("IA_Reload", "Gamepad_FaceButton_Right", []), ("IA_Aim", "Gamepad_LeftTriggerAxis", []), ("IA_Fire", "Gamepad_RightTriggerAxis", []),
+             ("IA_Sprint", "Gamepad_LeftThumbstick", []), ("IA_SwitchShoulder", "Gamepad_RightThumbstick", []),
+             ("IA_Flashlight", "Gamepad_DPad_Up", []), ("IA_Weapon1", "Gamepad_DPad_Left", []), ("IA_Weapon2", "Gamepad_DPad_Right", [])]
+    mappings = []
+    for action_name, key_name, modifiers in lines:
+        mapping = unreal.EnhancedActionKeyMapping()
+        ts.set_all(mapping, action=ia(action_name), key=key(key_name), modifiers=modifiers)
+        mappings.append(mapping)
+    data = context.get_editor_property("default_key_mappings")
+    data.set_editor_property("mappings", mappings)
+    context.set_editor_property("default_key_mappings", data)
+    ts.save(context)
+
+    cameras = ts.create(ts.INPUT + "/IMC_CamerasPad", unreal.InputMappingContext, unreal.InputMappingContext_Factory())
+    cameras.unmap_all()
+    mappings = []
+    for action_name, key_name in (("IA_CameraNext", "Gamepad_RightShoulder"), ("IA_CameraPrev", "Gamepad_LeftShoulder")):
+        mapping = unreal.EnhancedActionKeyMapping()
+        ts.set_all(mapping, action=ia(action_name), key=key(key_name))
+        mappings.append(mapping)
+    data = cameras.get_editor_property("default_key_mappings")
+    data.set_editor_property("mappings", mappings)
+    cameras.set_editor_property("default_key_mappings", data)
+    ts.save(cameras)
+    for made, count in ((context, len(lines)), (cameras, 2)):
+        if len(made.get_editor_property("default_key_mappings").get_editor_property("mappings")) != count:
+            ts.fail("%s: expected %d mappings" % (made.get_name(), count))
+
+
 main()
+pad()
 unreal.log("INPUT OK")

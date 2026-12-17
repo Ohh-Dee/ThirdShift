@@ -848,3 +848,34 @@ scare (it needs a real monster to kill you), the daze, and how the sounds sound.
 
 **Oscar, in the editor:**
 1. Still too steep somewhere? Open `BP_NightGuard`, Class Defaults, Character Movement: Walkable Floor Angle and Max Step Height.
+
+
+## 9.3 to 9.5 Nicer menus, settings, controller and your own keys (2026-12-17)
+**What I did**
+- **9.3 Menus.** No more boxes. The menus are now big words: the title in wide bold letters, and the things you click in large
+  letters that light up and slide a little to the right with a red mark when you point at them. Same for the pause menu and the
+  end screen.
+- **9.4 Settings.** A new SETTINGS item in the main menu and the pause menu. Volume, look speed, field of view, invert look,
+  picture quality (low, medium, high, epic) and window (fullscreen, borderless, windowed). Changes work at once and are saved
+  for next time (in `Saved/SaveGames/Settings.sav`; picture and window in Unreal's own settings file).
+- **9.5 Keys and controller.** In the settings, under KEYS, click a line and press the new key (or a mouse button). Esc cancels,
+  RESET KEYS puts them all back. A controller works everywhere: left stick walk, right stick look, LT aim, RT shoot, A jump,
+  X use, B reload, L3 sprint, R3 shoulder, d-pad up flashlight, d-pad left/right pistol/shotgun, LB/RB cameras at the desk,
+  Start pause. In menus the stick moves between the words, A clicks, B goes back.
+
+**Files:** new `ThirdShiftSettings.h/.cpp`; `MenuWidget`, `GuardCharacter`, `SecurityDesk`, `ThirdShiftPlayerController`, a new
+test `ThirdShift.UI.SettingsKeys`, and a `settings` view in the screenshot tool. `create_input.py` now also makes `IMC_GuardPad` and
+`IMC_CamerasPad`.
+
+**Choices**
+- Your `IMC_Guard` and `IMC_Cameras` are not changed. Your own keys work through a copy made while the game runs, and the
+  controller has contexts of its own.
+- Controller buttons cannot be changed in the menu yet, only keyboard and mouse.
+
+**Tested:** builds, 24 of 24 tests pass, screenshots of the main menu, pause menu and settings. **Not tested:** a real
+controller (I have none), clicking through the menus by hand.
+
+**Oscar, in the editor:**
+1. Press Play in `L_Night_MainMenu` and click SETTINGS. Try the keys: click "Jump / vault" and press C.
+2. Stick too fast or slow? Open `Content/ThirdShift/Input/IMC_GuardPad`, open the Gamepad Right 2D line and change the Scalar
+   (180 left-right, 120 up-down, in degrees per second). Or use Look speed in the settings.

@@ -22,6 +22,7 @@
 #include "ShiftManager.h"
 #include "ShiftRoom.h"
 #include "ThirdShiftPlayerController.h"
+#include "MenuWidget.h"
 #include "Engine/DamageEvents.h"
 #include "EngineUtils.h"
 #include "Tests/AutomationCommon.h"
@@ -86,6 +87,16 @@ bool FScreenshotTool::RunTest(const FString&)
 			if (View == TEXT("pause"))
 			{
 				Cast<AThirdShiftPlayerController>(Controller)->SetNightPaused(true);
+				return true;
+			}
+			if (View == TEXT("settings"))
+			{
+				AThirdShiftPlayerController* Player = Cast<AThirdShiftPlayerController>(Controller);
+				Player->SetNightPaused(true);
+				if (Player->PauseMenu)
+				{
+					Player->PauseMenu->OpenSettings();
+				}
 				return true;
 			}
 			if (View == TEXT("resume"))

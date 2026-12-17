@@ -181,6 +181,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera")
 	float AimFOV = 70.f;
 
+	/** Use the player's settings (UThirdShiftSettings): keys, look speed, invert, field of view. Runs again when they change. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Settings")
+	void ApplySettings();
+
 	/** Seconds to zoom in or out. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera", meta = (ClampMin = "0.01"))
 	float AimZoomTime = 0.2f;
@@ -398,6 +402,13 @@ protected:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void PawnClientRestart() override;
 	virtual void Landed(const FHitResult& Hit) override;
+
+	/** The mapping contexts in use right now: the originals, or copies with the player's own keys. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<const UInputMappingContext>> ActiveContexts;
+
+	float LookSensitivity = 1.f;
+	bool bInvertLook = false;
 
 	/** Runs in Blueprint when the guard dies. Use it for sounds or a death animation. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "ThirdShift|Health", meta = (DisplayName = "On Died"))

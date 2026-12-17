@@ -141,15 +141,18 @@ void ASecurityDesk::SetCameraKeysActive(bool bActive)
 
 	if (const ULocalPlayer* LocalPlayer = Controller->GetLocalPlayer())
 	{
-		if (UEnhancedInputLocalPlayerSubsystem* Input = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(); Input && CameraMappingContext)
+		if (UEnhancedInputLocalPlayerSubsystem* Input = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
 		{
-			if (bActive)
+			for (const UInputMappingContext* Context : { CameraMappingContext.Get(), CameraPadMappingContext.Get() })
 			{
-				Input->AddMappingContext(CameraMappingContext, CameraMappingPriority);
-			}
-			else
-			{
-				Input->RemoveMappingContext(CameraMappingContext);
+				if (Context && bActive)
+				{
+					Input->AddMappingContext(Context, CameraMappingPriority);
+				}
+				else if (Context)
+				{
+					Input->RemoveMappingContext(Context);
+				}
 			}
 		}
 	}

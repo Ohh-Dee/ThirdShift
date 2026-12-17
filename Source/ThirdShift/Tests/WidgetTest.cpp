@@ -7,6 +7,9 @@
 #include "CameraOverlayWidget.h"
 #include "Components/Button.h"
 #include "MenuWidget.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "ThirdShiftSettings.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "ShiftHUDWidget.h"
@@ -49,6 +52,27 @@ bool FShiftHUDTest::RunTest(const FString&)
 	TestEqual(TEXT("The pause menu shows the seed"), Pause->InfoText->GetText().ToString(), FString::Printf(TEXT("Seed %d"), Manager->ActiveSeed));
 	TestTrue(TEXT("The pause menu has its buttons"), Pause->ResumeButton && Pause->RestartButton && Pause->MainMenuButton);
 	TestEqual(TEXT("Camera name"), Overlay->CameraNameText->GetText().ToString(), FString(TEXT("CAM 02")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSettingsKeysTest, "ThirdShift.UI.SettingsKeys", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSettingsKeysTest::RunTest(const FString&)
+{
+	UThirdShiftSettings* Settings = NewObject<UThirdShiftSettings>();
+	UInputMappingContext* Context = NewObject<UInputMappingContext>();
+	UInputAction* Jump = NewObject<UInputAction>(GetTransientPackage(), TEXT("IA_TestJump"));
+	Context->MapKey(Jump, EKeys::SpaceBar);
+	TestTrue(TEXT("Nothing changed: the original is used"), Settings->WithPlayerKeys(Context) == Context);
+	Settings->Keys.Add(UThirdShiftSettings::MappingId(Jump, EKeys::SpaceBar), EKeys::C);
+	const UInputMappingContext* Mine = Settings->WithPlayerKeys(Context);
+	TestTrue(TEXT("A copy with the new key"), Mine != Context && Mine->GetMappings().Num() == 1 && Mine->GetMappings()[0].Key == EKeys::C);
+	TestTrue(TEXT("The original asset stays as it is"), Context->GetMappings()[0].Key == EKeys::SpaceBar);
+
+	FTestWorld World;
+	World.BeginPlay();
+	USettingsMenuWidget* Menu = CreateWidget<USettingsMenuWidget>(World.Get(), USettingsMenuWidget::StaticClass());
+	const TSharedRef<SWidget> Keep = Menu->TakeWidget();
+	TestNotNull(TEXT("The settings menu builds"), Menu->TitleText.Get());
 	return true;
 }
 
