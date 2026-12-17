@@ -584,3 +584,34 @@ I looked at screenshots of all four menus.
 **Not done from this list:** the mannequin and the eye-carriers, see "Needs from Oscar".
 
 **Oscar, in the editor:** open `BP_NightSupervisor`, click Class Defaults and search for "Supervisor" to change the numbers.
+
+---
+
+## 5.1 The guard works like BP_Guard (2026-12-17)
+**Can the game just use BP_Guard?** Not directly. It is built on the Combat template, and the new desk, panels and
+enemies cannot talk to it. But everything you made inside it can be used, and now is.
+
+**What I did**
+- Read every Blueprint, Animation Blueprint and input file of yours as text (nothing was changed) and copied the logic.
+- `ABP_NightGuard` is a copy of your `ABP_Guard`. Its graph is yours. Only the questions to `BP_Guard` ("are you aiming?")
+  now go to the C++ class `UGuardAnimInstance`.
+- Your gun models, holster sockets, fire and reload montages, empty cases, reticle and the ammo counter next to the gun.
+- Your numbers: zoom in 0.2 s, shoulder offset 40, how fast the guard starts, stops and turns, and headshots that
+  forgive a near miss of 15 cm.
+- **Q** switches the shoulder (new: `IA_SwitchShoulder`, in `IMC_GuardMove`).
+
+**Files:** `GuardCharacter.*`, `GuardAnimInstance.*`, `Weapon.*`, `WeaponData.h`, `GuardHUDWidget.*`,
+`Tools/Unreal/build_guard_anim.py`, `Tools/Unreal/build_blueprints.py`, `Tools/Unreal/create_input.py`
+
+**Good to know**
+- Changed something in `ABP_Guard`? Close the editor and run `Tools/build_guard_anim.sh` to make the copy again.
+- The pistol model is in `Content/M1911`, which git ignores. On another PC the pistol would be invisible.
+- Not copied: your E key looked 150 cm ahead of the body. The C++ guard uses what is in the middle of the screen.
+
+---
+
+## 5.2 The zombie works like BP_Zombie (2026-12-17)
+- `BP_NightEnemy` now walks with your `ABP_Zombie` and has the 5 health and speed 75 of `BP_Zombie`.
+- Its brain stays in C++, because `ST_Zombie` only runs on the template's enemy.
+- The zombie animations are in `Content/Mixamo`, which git ignores. On another PC the zombie would not move its legs.
+

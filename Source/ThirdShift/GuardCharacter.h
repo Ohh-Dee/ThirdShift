@@ -13,6 +13,8 @@ class UGuardHUDWidget;
 class UInputAction;
 class UInputMappingContext;
 class USpringArmComponent;
+class UUserWidget;
+class UWidgetComponent;
 struct FInputActionValue;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnGuardHealthChanged, float, Health, float, MaxHealth);
@@ -38,6 +40,10 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Camera")
 	TObjectPtr<UCameraComponent> Camera;
+
+	/** The ammo counter that floats next to the gun. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|HUD")
+	TObjectPtr<UWidgetComponent> AmmoWidget;
 
 	// --- Movement ---
 
@@ -72,9 +78,21 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera")
 	float AimFOV = 70.f;
 
-	/** Higher = the camera moves to the shoulder faster. */
+	/** Seconds to zoom in or out. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera", meta = (ClampMin = "0.01"))
+	float AimZoomTime = 0.2f;
+
+	/** How far the camera stands to the side, in cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera")
-	float AimZoomSpeed = 10.f;
+	float ShoulderOffset = 40.f;
+
+	/** How far the camera stands above the guard's middle, in cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera")
+	float CameraHeight = 70.f;
+
+	/** Seconds to move from one shoulder to the other. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Camera", meta = (ClampMin = "0.01"))
+	float ShoulderSwitchTime = 0.5f;
 
 	// --- Interacting ---
 
@@ -107,20 +125,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapons")
 	TArray<TSubclassOf<AWeapon>> WeaponClasses;
 
-	/** The spot on the skeleton that holds the gun. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapons")
-	FName WeaponSocket = TEXT("HandGrip_R");
-
-	/** Turns the gun in the hand. Our guns point along +X, but Manny's hand socket expects +Y, so turn them 90 degrees. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
-	FRotator WeaponRotation = FRotator(0.f, 90.f, 0.f);
-
 	/** Seconds without aiming before the guard puts the gun away. Aiming takes it out again. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapons")
 	float HolsterDelay = 30.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|HUD")
 	TSubclassOf<UGuardHUDWidget> HUDClass;
+
+	/** Shown in the middle of the screen while aiming. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|HUD")
+	TSubclassOf<UUserWidget> ReticleClass;
 
 	// --- Input (set in the Blueprint child) ---
 
@@ -149,6 +163,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
 	TObjectPtr<UInputAction> ReloadAction;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
+	TObjectPtr<UInputAction> SwitchShoulderAction;
+
 	/** One action per weapon, in the same order as WeaponClasses. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
 	TArray<TObjectPtr<UInputAction>> WeaponActions;
@@ -173,6 +190,13 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
 	bool IsHolstered() const { return bHolstered; }
+
+	/** 0 = first weapon, 1 = second, -1 = none. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
+	int32 GetEquippedIndex() const { return EquippedIndex; }
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
+	bool IsOverLeftShoulder() const { return bLeftShoulder; }
 
 	/** Aiming, not at the desk, and the gun itself is ready. */
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
@@ -202,6 +226,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
 	void EquipWeapon(int32 Index);
 
+	/** Look over the other shoulder. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
+	void SwitchShoulder();
+
+	/** Fill the spare ammo of every gun. Returns false when all of it was full already. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
+	bool RefillReserveAmmo();
+
+	/** Whether any gun has room for spare ammo. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Actions")
+	bool NeedsAmmo() const;
+
 	/** What E would use right now, or nothing. The HUD uses this to show a hint. */
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Actions")
 	AActor* FindInteractable() const;
@@ -227,6 +263,9 @@ private:
 	void StopSprint() { SetSprinting(false); }
 	void UpdateMoveSpeed();
 	void UpdateSprintNoise(float DeltaTime);
+	void UpdateCamera(float DeltaTime);
+	void UpdateAmmoWidget();
+	void AttachWeapons();
 	void SpawnWeapons();
 	void SetHolstered(bool bNewHolstered);
 	void Die();
@@ -237,6 +276,9 @@ private:
 	bool bHolstered = true;
 	float SecondsSinceAiming = 0.f;
 	float NextNoiseIn = 0.f;
+	float AimAlpha = 0.f;       // 0 = normal camera, 1 = fully zoomed in.
+	bool bLeftShoulder = false;
+	float ShoulderAlpha = 0.f;  // 0 = right shoulder, 1 = left.
 
 	UPROPERTY()
 	TArray<TObjectPtr<AWeapon>> Weapons;
@@ -244,6 +286,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UGuardHUDWidget> GuardHUD;
+
+	UPROPERTY()
+	TObjectPtr<UUserWidget> Reticle;
 
 	/** The thing E is being held on, so it can be told when E is released. */
 	TWeakObjectPtr<AActor> CurrentInteractable;

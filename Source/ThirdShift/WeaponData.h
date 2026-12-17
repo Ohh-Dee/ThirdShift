@@ -3,9 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Templates/SubclassOf.h"
 #include "WeaponData.generated.h"
 
 class UAnimMontage;
+class UAnimationAsset;
 class UNiagaraSystem;
 class USoundBase;
 
@@ -56,11 +58,27 @@ struct THIRDSHIFT_API FWeaponData
 	float FireDelay = 0.15f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ClampMin = "1"))
-	float Range = 6000.f;
+	float Range = 5000.f;
+
+	/** The thickness of a bullet, in cm. Thicker is more forgiving. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ClampMin = "0"))
+	float BulletRadius = 12.f;
+
+	/** A shot that passes the head this closely still counts as a headshot, in cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ClampMin = "0"))
+	float HeadshotRadius = 15.f;
 
 	/** How far away enemies hear a shot, in cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ClampMin = "0"))
 	float NoiseRange = 3500.f;
+
+	// --- Where it sits on the guard's skeleton ---
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	FName HandSocket = TEXT("PistolSocket");
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	FName HolsterSocket = TEXT("HolsterSocket");
 
 	// --- Looks and sounds. All of these may stay empty. ---
 
@@ -72,6 +90,18 @@ struct THIRDSHIFT_API FWeaponData
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
 	TObjectPtr<UNiagaraSystem> ImpactEffect;
+
+	/** The gun's own movement when it fires, such as the slide or the pump. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	TObjectPtr<UAnimationAsset> GunFireAnimation;
+
+	/** The empty case that flies out, from the gun's "ShellEject" socket. Empty = none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	TSubclassOf<AActor> ShellClass;
+
+	/** Speed of the empty case: X = to the guard's right, Y = up. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	FVector2D ShellSpeed = FVector2D(220.f, 180.f);
 
 	/** Played on the guard. Needs a matching Slot in the Animation Blueprint. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")

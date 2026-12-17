@@ -59,6 +59,23 @@ Needs Epic's Third Person content pack in the project (Oscar adds it once).
 - [x] 4.2 Escape corridor after a shift (east door + red light leads back to the hub).
 - [x] 4.3 Menus in C++/UMG: main menu, pause (shows the seed), win screen, lose screen.
 
+## Phase 5 — Oscar's requests (2026-12-17)
+Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy their numbers and behavior exactly.
+- [x] 5.1 Guard like `BP_Guard`: his Animation Blueprint (a copy without the link to `BP_Guard`), montages, gun models,
+      holster sockets, floating ammo counter, reticle, zoom curve and movement numbers. Q switches the shoulder.
+- [x] 5.2 Zombie like `BP_Zombie`: his `ABP_Zombie` and numbers, on our own C++ brain.
+- [ ] 5.3 Safe room: doors that close with a button and cost a little power. After a few seconds behind closed
+      doors, enemies forget the player. A blackout opens the doors.
+- [ ] 5.4 Eye-carriers fill a suspicion meter. When it is full the demi-boss comes, until the player is back in the
+      safe room with the doors closed.
+- [ ] 5.5 Wooden mannequin enemy, from Oscar's CC0 file.
+- [ ] 5.6 Bigger building, with the safe room as the security office and an ammo box in it.
+- [ ] 5.7 Lost places: repairing the panel in the shift room can drop the player in a large strange place, such as a
+      forest. Find the door with the EXIT sign to get back to the office. Which place and where the door is are random.
+- [ ] 5.8 POM (parallax occlusion mapping): depth in walls, floors and bark.
+- [ ] 5.9 Security guard model for the player.
+- [ ] 5.10 Use Oscar's other CC0 files: the eye (eye-carriers), the skull (demi-boss) and the muzzle flashes.
+
 ## Later (do not start overnight unless everything above is done)
 - Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny).
 - [x] Supervisor boss (first version).

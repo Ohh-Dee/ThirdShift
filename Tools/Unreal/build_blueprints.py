@@ -20,13 +20,13 @@ def sound(name):
     return ts.load(ts.GENERATED + "/Audio/SFX_" + name)
 
 
-def manny(character):
-    """Give a character Manny's body and Epic's basic walking animation."""
+def manny(character, animation=UNARMED):
+    """Give a character Manny's body and an Animation Blueprint (Epic's basic walk by default)."""
     mesh = character.get_editor_property("mesh")
     ts.set_all(
         mesh,
         skeletal_mesh_asset=ts.load(MANNY),
-        anim_class=ts.load(UNARMED).generated_class(),
+        anim_class=ts.load(animation).generated_class(),
         relative_location=unreal.Vector(0, 0, -90),       # The capsule's center is 90 cm above the feet.
         relative_rotation=unreal.Rotator(roll=0, pitch=0, yaw=-90),  # Manny's mesh faces sideways.
     )
@@ -34,7 +34,7 @@ def manny(character):
 
 def weapon(name, mesh, **data):
     bp, cdo = ts.blueprint(name, unreal.Weapon)
-    cdo.get_editor_property("mesh").set_editor_property("static_mesh", ts.load(MESHES + mesh))
+    cdo.get_editor_property("mesh").set_editor_property("skeletal_mesh_asset", ts.load(mesh))
     values = cdo.get_editor_property("data")
     ts.set_all(
         values,
@@ -49,20 +49,32 @@ def weapon(name, mesh, **data):
 
 
 def weapons():
-    """The numbers come from Oscar's BP_Guard."""
+    """Everything here comes from Oscar's BP_Guard: models, numbers, sockets and animations."""
+    anims = "/Game/ThirdShift/Animation/"
     return [
-        weapon("BP_NightPistol", "SM_Pistol", weapon_name="M1911", magazine_size=7, start_reserve=28, max_reserve=42,
+        # The pistol model is in Content/M1911, which is not on GitHub.
+        weapon("BP_NightPistol", "/Game/M1911/Meshes/SkeletalMesh/Custom/SK_M1911_Fire",
+               weapon_name="M1911", magazine_size=7, start_reserve=28, max_reserve=42,
                reload_time=2.0, loads_one_at_a_time=False, pellet_count=1, spread_degrees=0.0,
-               damage_per_pellet=2.0, fire_delay=0.15),
-        weapon("BP_NightShotgun", "SM_Shotgun", weapon_name="Shotgun", magazine_size=6, start_reserve=12, max_reserve=24,
+               damage_per_pellet=2.0, fire_delay=0.15, hand_socket="PistolSocket", holster_socket="HolsterSocket",
+               fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
+               reload_montage=ts.load(anims + "AM_Pistol_Reload"),
+               gun_fire_animation=ts.load("/Game/M1911/Meshes/SkeletalMesh/Custom/SK_M1911_Fire_Anim"),
+               shell_class=ts.load("/Game/ThirdShift/Blueprints/BP_ShellCasing").generated_class()),
+        weapon("BP_NightShotgun", "/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun",
+               weapon_name="Shotgun", magazine_size=6, start_reserve=12, max_reserve=24,
                reload_time=0.85, loads_one_at_a_time=True, pellet_count=8, spread_degrees=4.0,
-               damage_per_pellet=1.0, fire_delay=0.9),
+               damage_per_pellet=1.0, fire_delay=0.9, hand_socket="ShotgunSocket", holster_socket="ShotgunBackSocket",
+               fire_montage=ts.load(anims + "AM_ShotgunFire"),
+               reload_montage=ts.load(anims + "AM_Shotgun_LoadShell"),
+               gun_fire_animation=ts.load("/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun_Anim")),
     ]
 
 
 def guard(weapon_classes):
     bp, cdo = ts.blueprint("BP_NightGuard", unreal.GuardCharacter)
-    manny(cdo)
+    manny(cdo, ts.GENERATED + "/Animation/ABP_NightGuard")  # Run build_guard_anim.py first.
+    cdo.get_editor_property("ammo_widget").set_editor_property("widget_class", ts.load("/Game/ThirdShift/UI/WBP_AmmoHUD").generated_class())
     ts.set_all(
         cdo,
         mapping_contexts=[ts.load(ts.INPUT + "/IMC_GuardMove"), ts.load(ts.INPUT + "/IMC_Guard")],
@@ -73,8 +85,10 @@ def guard(weapon_classes):
         interact_action=ts.load(ts.INPUT + "/IA_Interact"),
         fire_action=ts.load(ts.INPUT + "/IA_Fire"),
         reload_action=ts.load(ts.INPUT + "/IA_Reload"),
+        switch_shoulder_action=ts.load(ts.INPUT + "/IA_SwitchShoulder"),
         weapon_actions=[ts.load(ts.INPUT + "/IA_Weapon1"), ts.load(ts.INPUT + "/IA_Weapon2")],
         weapon_classes=weapon_classes,
+        reticle_class=ts.load("/Game/ThirdShift/UI/WBP_Reticle").generated_class(),
     )
     ts.finish(bp)
     return bp.generated_class()
@@ -90,9 +104,13 @@ def surfaces(*names):
 
 
 def enemy():
-    """Grey and dirty, so nobody mistakes it for the white guard."""
+    """Oscar's zombie: the animation and numbers of BP_Zombie. Grey and dirty, so nobody mistakes it for the guard.
+
+    ABP_Zombie plays animations from Content/Mixamo, which is not on GitHub. Without that folder the zombie slides.
+    """
     bp, cdo = ts.blueprint("BP_NightEnemy", unreal.ShiftEnemy)
-    manny(cdo)
+    manny(cdo, "/Game/ThirdShift/Animation/ABP_Zombie")
+    ts.set_all(cdo, max_health=5.0, walk_speed=75.0, chase_speed=75.0)
     cdo.get_editor_property("mesh").set_editor_property("override_materials", surfaces("DeadSkin", "DeadDark"))
     cdo.set_editor_property("attack_animations", attacks())
     ts.finish(bp)

@@ -7,8 +7,10 @@
 #include "GuardAnimInstance.generated.h"
 
 /**
- * The parent class for the guard's Animation Blueprint. It copies the guard's state into simple
- * variables every frame, so the graph only has to read them.
+ * The parent class of ABP_NightGuard, our copy of Oscar's ABP_Guard.
+ *
+ * It does what "UpdateAimState" and "UpdateShotgunHandOffset" do in ABP_Guard, but reads the C++ guard instead
+ * of BP_Guard. Tools/Unreal/build_guard_anim.py connects the graph to these variables.
  */
 UCLASS()
 class THIRDSHIFT_API UGuardAnimInstance : public UAnimInstance
@@ -16,29 +18,32 @@ class THIRDSHIFT_API UGuardAnimInstance : public UAnimInstance
 	GENERATED_BODY()
 
 public:
-	/** Walking speed over the ground, in cm per second. */
+	/** How far up or down the player looks: -0.8 to 0.8, as the Aim Offsets expect. */
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
-	float Speed = 0.f;
+	double GuardAimPitch = 0.0;
 
-	/** Which way the guard walks compared to where the body faces: 0 = forward, 90 = right, -90 = left. */
+	/** 0 = arms walk along, 1 = arms aim. */
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
-	float Direction = 0.f;
+	double GuardAimWeight = 0.0;
 
-	/** How far up or down the player looks, for an Aim Offset. */
+	/** 1 while reloading. Frees the left hand from the gun. */
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
-	float AimPitch = 0.f;
+	double GuardReloadWeight = 0.0;
+
+	/** 0 = pistol pose, 1 = shotgun pose. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
+	int32 GuardWeaponIndex = 0;
+
+	/** Where the left hand holds the shotgun, seen from the right hand. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
+	FVector PumpHandOffset = FVector::ZeroVector;
 
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
-	bool bIsAiming = false;
+	FRotator PumpHandRotation = FRotator(45.f, 90.f, 90.f);
 
-	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
-	bool bIsSprinting = false;
-
-	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
-	bool bAtDesk = false;
-
-	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Animation")
-	bool bIsDead = false;
+	/** How fast the arms move between poses. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Animation")
+	float BlendSpeed = 12.f;
 
 	virtual void NativeUpdateAnimation(float DeltaSeconds) override;
 };

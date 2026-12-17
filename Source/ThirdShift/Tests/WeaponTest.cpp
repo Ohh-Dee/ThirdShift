@@ -7,6 +7,7 @@
 #include "Components/BoxComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "GuardCharacter.h"
 #include "TestWorld.h"
 #include "Weapon.h"
@@ -22,7 +23,7 @@ bool FWeaponTest::RunTest(const FString&)
 	Guard->WeaponClasses = { AWeapon::StaticClass(), AWeapon::StaticClass() };
 
 	// A second guard is the target: it already knows how to lose health.
-	AGuardCharacter* Target = World.Spawn<AGuardCharacter>(FVector(600.f, 55.f, 65.f));
+	AGuardCharacter* Target = World.Spawn<AGuardCharacter>(FVector(600.f, 40.f, 70.f));
 	Target->GetCharacterMovement()->GravityScale = 0.f;
 	UBoxComponent* Body = NewObject<UBoxComponent>(Target);
 	Body->SetBoxExtent(FVector(40.f));
@@ -63,7 +64,23 @@ bool FWeaponTest::RunTest(const FString&)
 
 	Guard->EquipWeapon(1);
 	TestTrue(TEXT("Switched weapon"), Guard->GetEquippedWeapon() != Pistol);
-	TestTrue(TEXT("The old gun is hidden"), Pistol->IsHidden());
+	TestTrue(TEXT("Spare ammo is needed"), Guard->NeedsAmmo());
+	TestTrue(TEXT("The ammo box fills it"), Guard->RefillReserveAmmo());
+	TestEqual(TEXT("Every gun is full"), Guard->GetEquippedWeapon()->ReserveAmmo, 42);
+	TestFalse(TEXT("Then nothing is needed"), Guard->RefillReserveAmmo());
+	Guard->Fire();
+	Guard->Reload();
+	Guard->EquipWeapon(0);
+	TestTrue(TEXT("No switching while reloading"), Guard->GetEquippedWeapon() != Pistol);
+
+	const float Right = Guard->CameraArm->SocketOffset.Y;
+	Guard->SwitchShoulder();
+	World.Advance(0.6f);
+	TestEqual(TEXT("Q moves the camera to the other shoulder"), (float)Guard->CameraArm->SocketOffset.Y, -Right);
+	TestEqual(TEXT("Fully zoomed in"), Guard->CameraArm->TargetArmLength, 75.f);
+	Guard->SetAiming(false);
+	World.Advance(0.1f);
+	TestEqual(TEXT("Half way back after 0.1 s"), Guard->CameraArm->TargetArmLength, 87.5f, 1.f);
 	return true;
 }
 

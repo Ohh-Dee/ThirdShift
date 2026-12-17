@@ -1,4 +1,4 @@
-"""Make the input assets the C++ guard needs and that did not exist yet: moving and looking.
+"""Make the input assets the C++ guard needs and that did not exist yet: moving, looking and switching shoulders.
 
 Aim, Fire, Interact, Reload, Sprint and the weapon keys are Oscar's own assets. They are used as they are.
 """
@@ -11,9 +11,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ts_common as ts
 
 
-def action(name):
+def action(name, value_type=unreal.InputActionValueType.AXIS2D):
     asset = ts.create(ts.INPUT + "/" + name, unreal.InputAction, unreal.InputAction_Factory())
-    asset.set_editor_property("value_type", unreal.InputActionValueType.AXIS2D)
+    asset.set_editor_property("value_type", value_type)
     ts.save(asset)
     return asset
 
@@ -26,6 +26,7 @@ def key(name):
 
 def main():
     move, look = action("IA_GuardMove"), action("IA_GuardLook")
+    shoulder = action("IA_SwitchShoulder", unreal.InputActionValueType.BOOLEAN)
     context = ts.create(ts.INPUT + "/IMC_GuardMove", unreal.InputMappingContext, unreal.InputMappingContext_Factory())
     context.unmap_all()
 
@@ -44,6 +45,7 @@ def main():
         (move, "A", [negate()]),
         (move, "D", []),
         (look, "Mouse2D", [negate(x=False)]),  # Moving the mouse up must look up.
+        (shoulder, "Q", []),
     ):
         mapping = unreal.EnhancedActionKeyMapping()
         ts.set_all(mapping, action=input_action, key=key(key_name), modifiers=modifiers)
@@ -56,8 +58,8 @@ def main():
 
     saved = context.get_editor_property("default_key_mappings").get_editor_property("mappings")
     unreal.log("INPUT %s" % [(m.action.get_name(), m.key.export_text(), len(m.modifiers)) for m in saved])
-    if len(saved) != 5:
-        ts.fail("expected 5 key mappings")
+    if len(saved) != 6:
+        ts.fail("expected 6 key mappings")
 
 
 main()

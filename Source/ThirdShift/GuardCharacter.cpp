@@ -4,6 +4,8 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/TextBlock.h"
+#include "Components/WidgetComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
@@ -29,18 +31,31 @@ AGuardCharacter::AGuardCharacter()
 	bUseControllerRotationYaw = false;
 	bUseControllerRotationRoll = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
-	GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
+	// These give the guard some weight: he needs a moment to start and to stop. The numbers are BP_Guard's.
+	GetCharacterMovement()->RotationRate = FRotator(0.f, 200.f, 0.f);
+	GetCharacterMovement()->MaxAcceleration = 900.f;
+	GetCharacterMovement()->GroundFriction = 4.f;
+	GetCharacterMovement()->BrakingFrictionFactor = 1.5f;
+	GetCharacterMovement()->BrakingDecelerationWalking = 900.f;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 
 	CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
 	CameraArm->SetupAttachment(RootComponent);
 	CameraArm->TargetArmLength = DefaultArmLength;
-	CameraArm->SocketOffset = FVector(0.f, 55.f, 65.f); // Over the right shoulder.
+	CameraArm->TargetOffset = FVector(0.f, 0.f, CameraHeight);
+	CameraArm->SocketOffset = FVector(0.f, ShoulderOffset, 0.f); // Over the right shoulder.
 	CameraArm->bUsePawnControlRotation = true;
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
 	Camera->bUsePawnControlRotation = false;
+
+	AmmoWidget = CreateDefaultSubobject<UWidgetComponent>(TEXT("AmmoWidget"));
+	AmmoWidget->SetupAttachment(RootComponent);
+	AmmoWidget->SetWidgetSpace(EWidgetSpace::Screen); // Always the same size and facing the player.
+	AmmoWidget->SetDrawSize(FVector2D(500.f, 500.f));
+	AmmoWidget->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	AmmoWidget->SetVisibility(false);
 
 	HUDClass = UGuardHUDWidget::StaticClass();
 }
@@ -78,6 +93,12 @@ void AGuardCharacter::PawnClientRestart()
 	{
 		GuardHUD = CreateWidget<UGuardHUDWidget>(GetController<APlayerController>(), HUDClass);
 		GuardHUD->AddToViewport();
+	}
+	if (LocalPlayer && ReticleClass && !Reticle)
+	{
+		Reticle = CreateWidget<UUserWidget>(GetController<APlayerController>(), ReticleClass);
+		Reticle->AddToViewport();
+		Reticle->SetVisibility(ESlateVisibility::Hidden);
 	}
 }
 
@@ -122,6 +143,10 @@ void AGuardCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	if (ReloadAction)
 	{
 		Input->BindAction(ReloadAction, ETriggerEvent::Started, this, &AGuardCharacter::Reload);
+	}
+	if (SwitchShoulderAction)
+	{
+		Input->BindAction(SwitchShoulderAction, ETriggerEvent::Started, this, &AGuardCharacter::SwitchShoulder);
 	}
 	for (int32 i = 0; i < WeaponActions.Num(); ++i)
 	{
@@ -174,6 +199,18 @@ void AGuardCharacter::SetAiming(bool bNewAiming)
 	{
 		SetHolstered(false);
 	}
+	if (Reticle)
+	{
+		Reticle->SetVisibility(bIsAiming ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+	}
+}
+
+void AGuardCharacter::SwitchShoulder()
+{
+	if (!bIsDead && !IsAtDesk())
+	{
+		bLeftShoulder = !bLeftShoulder;
+	}
 }
 
 void AGuardCharacter::UpdateMoveSpeed()
@@ -185,16 +222,54 @@ void AGuardCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// Glide to the new camera position instead of jumping there.
-	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, bIsAiming ? AimArmLength : DefaultArmLength, DeltaTime, AimZoomSpeed);
-	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bIsAiming ? AimFOV : DefaultFOV, DeltaTime, AimZoomSpeed));
-
+	UpdateCamera(DeltaTime);
+	UpdateAmmoWidget();
 	UpdateSprintNoise(DeltaTime);
 
-	SecondsSinceAiming = bIsAiming ? 0.f : SecondsSinceAiming + DeltaTime;
+	const AWeapon* Weapon = GetEquippedWeapon();
+	SecondsSinceAiming = bIsAiming || (Weapon && Weapon->IsReloading()) ? 0.f : SecondsSinceAiming + DeltaTime;
 	if (!bHolstered && SecondsSinceAiming > HolsterDelay)
 	{
 		SetHolstered(true);
+	}
+}
+
+void AGuardCharacter::UpdateCamera(float DeltaTime)
+{
+	// These two numbers run from 0 to 1 and back, like the timelines in BP_Guard.
+	AimAlpha = FMath::FInterpConstantTo(AimAlpha, bIsAiming ? 1.f : 0.f, DeltaTime, 1.f / AimZoomTime);
+	ShoulderAlpha = FMath::FInterpConstantTo(ShoulderAlpha, bLeftShoulder ? 1.f : 0.f, DeltaTime, 1.f / ShoulderSwitchTime);
+
+	CameraArm->TargetArmLength = FMath::Lerp(DefaultArmLength, AimArmLength, AimAlpha);
+	Camera->SetFieldOfView(FMath::Lerp(DefaultFOV, AimFOV, AimAlpha));
+
+	// SmoothStep starts and ends slowly, so the camera does not jerk.
+	const float Side = FMath::Lerp(1.f, -1.f, FMath::SmoothStep(0.f, 1.f, ShoulderAlpha));
+	CameraArm->TargetOffset = FVector(0.f, 0.f, CameraHeight);
+	CameraArm->SocketOffset = FVector(0.f, Side * ShoulderOffset, 0.f);
+}
+
+void AGuardCharacter::UpdateAmmoWidget()
+{
+	const AWeapon* Weapon = GetEquippedWeapon();
+	const bool bShow = Weapon && !bIsDead && !IsAtDesk() && (bIsAiming || Weapon->IsReloading());
+	AmmoWidget->SetVisibility(bShow);
+	if (!bShow)
+	{
+		return;
+	}
+
+	// The counter stands on the free side of the guard, away from his body. Positive = he is right of the camera.
+	const float Side = FVector::DotProduct(GetActorLocation() - Camera->GetComponentLocation(), Camera->GetRightVector());
+	const FVector2D From(-20.f, 20.f);
+	AmmoWidget->SetPivot(FVector2D(
+		FMath::GetMappedRangeValueClamped(From, FVector2D(-0.25f, 1.6f), Side),
+		FMath::GetMappedRangeValueClamped(From, FVector2D(0.5f, 1.5f), Side)));
+
+	const UUserWidget* Widget = AmmoWidget->GetUserWidgetObject();
+	if (UTextBlock* Text = Widget ? Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("AmmoText"))) : nullptr)
+	{
+		Text->SetText(FText::Format(NSLOCTEXT("Guard", "Ammo", "{0}/{1}"), Weapon->AmmoInMagazine, Weapon->ReserveAmmo));
 	}
 }
 
@@ -297,18 +372,46 @@ void AGuardCharacter::SpawnWeapons()
 	for (const TSubclassOf<AWeapon>& WeaponClass : WeaponClasses)
 	{
 		AWeapon* Weapon = WeaponClass ? GetWorld()->SpawnActor<AWeapon>(WeaponClass, GetActorTransform(), Params) : nullptr;
-		if (Weapon)
-		{
-			Weapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, WeaponSocket);
-			Weapon->SetActorRelativeRotation(WeaponRotation);
-			Weapon->SetActorHiddenInGame(true);
-		}
 		Weapons.Add(Weapon); // Also when empty, so key 2 is always the second weapon.
 	}
 	if (Weapons.Num() > 0)
 	{
 		EquippedIndex = 0;
 	}
+	AttachWeapons();
+}
+
+void AGuardCharacter::AttachWeapons()
+{
+	for (int32 i = 0; i < Weapons.Num(); ++i)
+	{
+		if (Weapons[i])
+		{
+			Weapons[i]->AttachTo(GetMesh(), i == EquippedIndex && !bHolstered);
+		}
+	}
+	if (const AWeapon* Weapon = GetEquippedWeapon())
+	{
+		AmmoWidget->AttachToComponent(Weapon->Mesh, FAttachmentTransformRules(EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget, EAttachmentRule::KeepWorld, false), TEXT("Muzzle"));
+	}
+}
+
+bool AGuardCharacter::NeedsAmmo() const
+{
+	return Weapons.ContainsByPredicate([](const AWeapon* Weapon) { return Weapon && Weapon->ReserveAmmo < Weapon->Data.MaxReserve; });
+}
+
+bool AGuardCharacter::RefillReserveAmmo()
+{
+	const bool bNeeded = NeedsAmmo();
+	for (AWeapon* Weapon : Weapons)
+	{
+		if (Weapon)
+		{
+			Weapon->AddReserveAmmo(Weapon->Data.MaxReserve);
+		}
+	}
+	return bNeeded;
 }
 
 AWeapon* AGuardCharacter::GetEquippedWeapon() const
@@ -322,10 +425,10 @@ void AGuardCharacter::EquipWeapon(int32 Index)
 	{
 		return;
 	}
-	if (AWeapon* Old = GetEquippedWeapon(); Old && Index != EquippedIndex)
+	// Finish reloading first, as in BP_Guard.
+	if (const AWeapon* Old = GetEquippedWeapon(); Old && Old->IsReloading())
 	{
-		Old->CancelReload();
-		Old->SetActorHiddenInGame(true);
+		return;
 	}
 	EquippedIndex = Index;
 	SecondsSinceAiming = 0.f;
@@ -335,10 +438,7 @@ void AGuardCharacter::EquipWeapon(int32 Index)
 void AGuardCharacter::SetHolstered(bool bNewHolstered)
 {
 	bHolstered = bNewHolstered;
-	if (AWeapon* Weapon = GetEquippedWeapon())
-	{
-		Weapon->SetActorHiddenInGame(bHolstered);
-	}
+	AttachWeapons();
 }
 
 bool AGuardCharacter::CanFire() const

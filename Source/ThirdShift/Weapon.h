@@ -7,7 +7,7 @@
 #include "WeaponData.h"
 #include "Weapon.generated.h"
 
-class UStaticMeshComponent;
+class USkeletalMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnAmmoChanged, int32, AmmoInMagazine, int32, ReserveAmmo);
 
@@ -25,7 +25,7 @@ public:
 
 	/** The gun's model. Give the mesh a socket named "Muzzle" at the end of the barrel. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapon")
-	TObjectPtr<UStaticMeshComponent> Mesh;
+	TObjectPtr<USkeletalMeshComponent> Mesh;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ShowOnlyInnerProperties))
 	FWeaponData Data;
@@ -64,11 +64,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapon")
 	int32 AddReserveAmmo(int32 Amount);
 
+	/** Hold the gun in the hand, or put it in its holster. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapon")
+	void AttachTo(USkeletalMeshComponent* Body, bool bInHand);
+
 protected:
 	virtual void BeginPlay() override;
 
 private:
 	void FirePellet(const FVector& Start, const FVector& Direction);
+	void EjectShell() const;
 	void FinishReloadStep();
 	void PlayOnOwner(UAnimMontage* Montage) const;
 

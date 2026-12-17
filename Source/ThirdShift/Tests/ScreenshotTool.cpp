@@ -106,6 +106,24 @@ bool FScreenshotTool::RunTest(const FString&)
 				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(1);
 				return true;
 			}
+			if (View == TEXT("aim") || View == TEXT("noaim"))
+			{
+				Cast<AGuardCharacter>(Controller->GetPawn())->SetAiming(View == TEXT("aim"));
+				return true;
+			}
+			if (View == TEXT("shoulder"))
+			{
+				Cast<AGuardCharacter>(Controller->GetPawn())->SwitchShoulder();
+				return true;
+			}
+			// "look-20,90" = the player looks 20 degrees down, toward 90.
+			if (View.StartsWith(TEXT("look")))
+			{
+				FString Pitch, Yaw;
+				View.RightChop(4).Split(TEXT(","), &Pitch, &Yaw);
+				Controller->SetControlRotation(FRotator(FCString::Atof(*Pitch), FCString::Atof(*Yaw), 0.f));
+				return true;
+			}
 			if (View == TEXT("blackout"))
 			{
 				AShiftManager::GetShiftManager(World)->Power = 0.f;

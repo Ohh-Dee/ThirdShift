@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "Weapon.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
@@ -10,12 +11,13 @@
 #include "TimerManager.h"
 
 static const FName MuzzleSocket(TEXT("Muzzle"));
+static const FName HeadBone(TEXT("head"));
 
 AWeapon::AWeapon()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
-	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	Mesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Mesh"));
 	SetRootComponent(Mesh);
 	// The gun is only for show. With collision on, it would push its own guard around.
 	Mesh->SetCollisionProfileName(TEXT("NoCollision"));
@@ -69,7 +71,12 @@ bool AWeapon::Fire(const FVector& Start, const FVector& Direction)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAttached(Data.MuzzleFlash, Mesh, MuzzleSocket, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
 	}
+	if (Data.GunFireAnimation)
+	{
+		Mesh->PlayAnimation(Data.GunFireAnimation, false);
+	}
 	PlayOnOwner(Data.FireMontage);
+	EjectShell();
 
 	// The Supervisor will have to ignore the "Gunfire" tag. Every other enemy walks toward it.
 	UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetActorLocation(), 1.f, GetOwner(), Data.NoiseRange, TEXT("Gunfire"));
@@ -84,9 +91,17 @@ void AWeapon::FirePellet(const FVector& Start, const FVector& Direction)
 	Params.AddIgnoredActor(GetOwner());
 
 	FHitResult Hit;
-	if (!GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Direction * Data.Range, TraceChannel_Weapon, Params))
+	const FVector End = Start + Direction * Data.Range;
+	if (!GetWorld()->SweepSingleByChannel(Hit, Start, End, FQuat::Identity, TraceChannel_Weapon, FCollisionShape::MakeSphere(Data.BulletRadius), Params))
 	{
 		return;
+	}
+
+	// A near miss of the head counts as a headshot. Measure from the head to the path of the bullet.
+	const USkeletalMeshComponent* Body = Hit.GetActor() ? Hit.GetActor()->FindComponentByClass<USkeletalMeshComponent>() : nullptr;
+	if (Body && Body->DoesSocketExist(HeadBone) && FMath::PointDistToSegment(Body->GetSocketLocation(HeadBone), Start, End) <= Data.HeadshotRadius)
+	{
+		Hit.BoneName = HeadBone;
 	}
 
 	// "Point damage" carries the hit along, including the bone. That is how the enemy knows it was a headshot.
@@ -97,6 +112,29 @@ void AWeapon::FirePellet(const FVector& Start, const FVector& Direction)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Data.ImpactEffect, Hit.ImpactPoint, Hit.ImpactNormal.Rotation());
 	}
+}
+
+void AWeapon::EjectShell() const
+{
+	static const FName EjectSocket(TEXT("ShellEject"));
+	if (!Data.ShellClass || !GetOwner())
+	{
+		return;
+	}
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FTransform Socket = Mesh->GetSocketTransform(EjectSocket);
+	const AActor* Shell = GetWorld()->SpawnActor<AActor>(Data.ShellClass, FTransform(Socket.GetRotation(), Socket.GetLocation()), Params);
+	if (UStaticMeshComponent* Case = Shell ? Shell->FindComponentByClass<UStaticMeshComponent>() : nullptr)
+	{
+		const FVector Speed = GetOwner()->GetActorRightVector() * Data.ShellSpeed.X + GetOwner()->GetActorUpVector() * Data.ShellSpeed.Y;
+		Case->AddImpulse(Speed, NAME_None, true); // true = a speed, no matter how heavy it is.
+	}
+}
+
+void AWeapon::AttachTo(USkeletalMeshComponent* Body, bool bInHand)
+{
+	AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, bInHand ? Data.HandSocket : Data.HolsterSocket);
 }
 
 void AWeapon::StartReload()
