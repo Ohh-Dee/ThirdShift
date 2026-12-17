@@ -59,6 +59,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Spawner", meta = (ClampMin = "0"))
 	float MinPlayerDistance = 700.f;
 
+	/** Bosses can appear here too. Turn this off in lost places, or a boss may come where nobody is. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Spawner")
+	bool bBossesComeHere = true;
+
+	/** Off = a blackout changes nothing here. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Spawner")
+	bool bReactsToBlackout = true;
+
+	/** Take away every enemy that came from here. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Spawner")
+	void RemoveEnemies();
+
 	/** Try to spawn enemies now. Returns how many appeared. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Spawner")
 	int32 SpawnEnemies(int32 Count);

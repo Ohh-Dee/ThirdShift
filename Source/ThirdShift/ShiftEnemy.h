@@ -88,12 +88,14 @@ public:
 	bool TryAttack(AActor* Target);
 
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Movement")
-	void SetChasing(bool bChasing);
+	virtual void SetChasing(bool bChasing);
 
 	virtual float TakeDamage(float Damage, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
 protected:
 	virtual void BeginPlay() override;
+
+	virtual void Die();
 
 	/** Stop a swing that has not landed yet. */
 	void CancelAttack();
@@ -104,7 +106,6 @@ protected:
 
 private:
 	void LandAttack();
-	void Die();
 
 	bool bIsDead = false;
 	double NextAttackTime = 0.0;

@@ -5,6 +5,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GuardCharacter.h"
 #include "Kismet/GameplayStatics.h"
+#include "SafeRoom.h"
 #include "TimerManager.h"
 
 ASupervisor::ASupervisor()
@@ -78,7 +79,7 @@ void ASupervisorController::Tick(float DeltaTime)
 	}
 	HuntLeft = HuntInterval;
 	const AGuardCharacter* Guard = Cast<AGuardCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
-	if (Guard && !Guard->IsDead())
+	if (Guard && !Guard->IsDead() && !ASafeRoom::IsPlayerLockedIn(this))
 	{
 		Investigate(Guard->GetActorLocation());
 	}

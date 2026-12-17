@@ -78,11 +78,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Behavior")
 	void Investigate(const FVector& Location);
 
+	/** Stop hunting and walk back to where it came from. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Behavior")
+	void Forget();
+
 	virtual void Tick(float DeltaTime) override;
 
 protected:
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result) override;
+
+	/** Every frame while it sees the player. */
+	virtual void TickChase(float DeltaTime);
+
+	TWeakObjectPtr<AActor> Target;
 
 private:
 	UFUNCTION()
@@ -90,7 +99,6 @@ private:
 
 	void StartWander();
 	void StartChase(AActor* NewTarget);
-	void TickChase();
 	void StrollSomewhere();
 
 	UPROPERTY(VisibleAnywhere, Category = "ThirdShift|Senses")
@@ -102,7 +110,6 @@ private:
 	UPROPERTY()
 	TObjectPtr<UAISenseConfig_Hearing> Hearing;
 
-	TWeakObjectPtr<AActor> Target;
 	FVector Home = FVector::ZeroVector;
 
 	/** Seconds left of standing still. */

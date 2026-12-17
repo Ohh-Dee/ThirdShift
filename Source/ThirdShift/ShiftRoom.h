@@ -7,6 +7,8 @@
 #include "Math/RandomStream.h"
 #include "ShiftRoom.generated.h"
 
+class AGuardCharacter;
+class ALostPlace;
 class ARoomVariant;
 class USoundBase;
 
@@ -32,6 +34,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Room", meta = (ClampMin = "0"))
 	int32 CurrentVariantIndex = 0;
 
+	/** Strange places the player can end up in instead of a changed room. May be empty. */
+	UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "ThirdShift|Room")
+	TArray<TObjectPtr<ALostPlace>> LostPlaces;
+
+	/** How often a repair leads to a lost place. 0 = never, 1 = always. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Room", meta = (ClampMin = "0", ClampMax = "1"))
+	float LostChance = 0.5f;
+
 	/** The rumble while the room changes. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
 	TObjectPtr<USoundBase> ShiftSound;
@@ -54,6 +64,10 @@ public:
 	/** Change to a random version that is never the current one. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Room")
 	void ShiftToRandom();
+
+	/** The panel calls this after a repair: change the room, and sometimes take the player somewhere else. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Room")
+	void ShiftAround(AGuardCharacter* Guard, const FTransform& Panel);
 
 	/** The shift manager calls this, so the same seed always gives the same order of rooms. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Room")

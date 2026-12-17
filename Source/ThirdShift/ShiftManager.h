@@ -11,6 +11,7 @@ class ARepairPanel;
 class ASupervisor;
 class UShiftHUDWidget;
 class USoundBase;
+class USuspicionComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPowerChanged, float, Power, float, MaxPower);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnClockChanged, FText, ClockText);
@@ -57,6 +58,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
 	float BrokenPanelDrain = 0.3f;
 
+	/** Extra power lost per second for each closed safe door. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
+	float DoorDrain = 0.1f;
+
 	/** The security desk sets this while the player watches the cameras. */
 	UPROPERTY(BlueprintReadWrite, Category = "ThirdShift|Power")
 	bool bCamerasInUse = false;
@@ -78,6 +83,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Power")
 	TObjectPtr<ASupervisor> Supervisor;
+
+	/** The suspicion meter and the demi-boss. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Suspicion")
+	TObjectPtr<USuspicionComponent> Suspicion;
 
 	// --- Clock ---
 
@@ -171,6 +180,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Panel")
 	int32 GetBrokenPanelCount() const;
 
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Power")
+	int32 GetClosedDoorCount() const;
+
+	/** Make a boss appear at the enemy spawner farthest from the player. Returns nothing if there is no spawner. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Shift")
+	ASupervisor* SpawnBoss(TSubclassOf<ASupervisor> BossClass);
+
 	/** Break one random working panel. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Panel")
 	void BreakRandomPanel();
@@ -189,7 +205,6 @@ private:
 	void TickClock(float DeltaTime);
 	void StartBlackout();
 	void HandleSupervisorTimer();
-	void SpawnSupervisor();
 	void ScheduleNextBreak();
 	void HandleBreakTimer();
 	int32 GetHour() const;

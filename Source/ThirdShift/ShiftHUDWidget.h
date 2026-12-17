@@ -30,6 +30,13 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidget))
 	TObjectPtr<UTextBlock> ClockText;
 
+	/** Hidden while nothing suspects the player. "Optional": a Widget Blueprint may leave these out. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> SuspicionBar;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|HUD", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> SuspicionText;
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
@@ -38,6 +45,12 @@ protected:
 private:
 	UFUNCTION()
 	void HandlePowerChanged(float Power, float MaxPower);
+
+	UFUNCTION()
+	void HandleSuspicionChanged(float Suspicion, float MaxSuspicion);
+
+	UFUNCTION()
+	void HandleDemiBossChanged(bool bHere);
 
 	UFUNCTION()
 	void HandleClockChanged(FText NewClockText);

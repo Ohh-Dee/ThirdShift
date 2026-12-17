@@ -38,7 +38,7 @@ void AEnemySpawner::BeginPlay()
 	{
 		Trigger->OnActorBeginOverlap.AddDynamic(this, &AEnemySpawner::HandleTrigger);
 	}
-	if (AShiftManager* Manager = AShiftManager::GetShiftManager(this))
+	if (AShiftManager* Manager = AShiftManager::GetShiftManager(this); Manager && bReactsToBlackout)
 	{
 		Manager->OnPowerOut.AddDynamic(this, &AEnemySpawner::HandlePowerOut);
 	}
@@ -74,6 +74,18 @@ void AEnemySpawner::HandlePowerOut()
 	MaxAlive += PowerOutExtra;
 	SpawnEnemies(PowerOutExtra);
 	StartTimer(PowerOutInterval); // Replaces the normal timer.
+}
+
+void AEnemySpawner::RemoveEnemies()
+{
+	for (const TWeakObjectPtr<AShiftEnemy>& Enemy : Spawned)
+	{
+		if (Enemy.IsValid())
+		{
+			Enemy->Destroy();
+		}
+	}
+	Spawned.Reset();
 }
 
 int32 AEnemySpawner::GetAliveCount() const

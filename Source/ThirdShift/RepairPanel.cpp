@@ -2,6 +2,7 @@
 
 #include "RepairPanel.h"
 #include "Components/LightComponent.h"
+#include "GuardCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "ShiftRoom.h"
 #include "SurfaceGlow.h"
@@ -90,6 +91,7 @@ void ARepairPanel::StopRepair()
 
 void ARepairPanel::FinishRepair()
 {
+	AGuardCharacter* Guard = Cast<AGuardCharacter>(Repairer.Get()); // StopRepair forgets who it was.
 	StopRepair();
 	bIsBroken = false;
 	RepairProgress = 0.f;
@@ -100,7 +102,7 @@ void ARepairPanel::FinishRepair()
 	// Last, while the player is still looking at the panel and not at the room behind them.
 	if (ShiftRoomToTrigger)
 	{
-		ShiftRoomToTrigger->ShiftToRandom();
+		ShiftRoomToTrigger->ShiftAround(Guard, GetActorTransform());
 	}
 }
 

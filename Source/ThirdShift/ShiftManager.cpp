@@ -10,11 +10,13 @@
 #include "Kismet/GameplayStatics.h"
 #include "RepairPanel.h"
 #include "RoomVariant.h"
+#include "SafeDoor.h"
 #include "ShiftHUDWidget.h"
 #include "ShiftLight.h"
 #include "ShiftRoom.h"
 #include "Supervisor.h"
 #include "SurfaceGlow.h"
+#include "SuspicionComponent.h"
 #include "ThirdShift.h"
 #include "TimerManager.h"
 
@@ -26,6 +28,7 @@ AShiftManager::AShiftManager()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	HUDClass = UShiftHUDWidget::StaticClass();
+	Suspicion = CreateDefaultSubobject<USuspicionComponent>(TEXT("Suspicion"));
 }
 
 AShiftManager* AShiftManager::GetShiftManager(const UObject* WorldContextObject)
@@ -93,7 +96,17 @@ void AShiftManager::Tick(float DeltaTime)
 
 float AShiftManager::GetDrainRate() const
 {
-	return BaseDrain + (bCamerasInUse ? CameraDrain : 0.f) + BrokenPanelDrain * GetBrokenPanelCount();
+	return BaseDrain + (bCamerasInUse ? CameraDrain : 0.f) + BrokenPanelDrain * GetBrokenPanelCount() + DoorDrain * GetClosedDoorCount();
+}
+
+int32 AShiftManager::GetClosedDoorCount() const
+{
+	int32 Count = 0;
+	for (TActorIterator<ASafeDoor> It(GetWorld()); It; ++It)
+	{
+		Count += It->bClosed ? 1 : 0;
+	}
+	return Count;
 }
 
 int32 AShiftManager::GetBrokenPanelCount() const
@@ -159,15 +172,16 @@ void AShiftManager::StartBlackout()
 
 void AShiftManager::HandleSupervisorTimer()
 {
-	SpawnSupervisor();
+	Suspicion->CalmDown(); // The demi-boss makes room for the real one.
+	Supervisor = SpawnBoss(SupervisorClass);
 	OnSupervisorSpawn.Broadcast();
 }
 
-void AShiftManager::SpawnSupervisor()
+ASupervisor* AShiftManager::SpawnBoss(TSubclassOf<ASupervisor> BossClass)
 {
-	if (!SupervisorClass)
+	if (!BossClass)
 	{
-		return;
+		return nullptr;
 	}
 
 	// The farthest spawner, so he never appears in front of the player.
@@ -177,7 +191,7 @@ void AShiftManager::SpawnSupervisor()
 	for (TActorIterator<AEnemySpawner> It(GetWorld()); It; ++It)
 	{
 		const float Distance = Player ? It->GetDistanceTo(Player) : 0.f;
-		if (Distance > BestDistance)
+		if (It->bBossesComeHere && Distance > BestDistance)
 		{
 			Best = *It;
 			BestDistance = Distance;
@@ -185,16 +199,17 @@ void AShiftManager::SpawnSupervisor()
 	}
 	if (!Best)
 	{
-		UE_LOG(LogThirdShift, Warning, TEXT("The Supervisor has no place to appear: this level has no enemy spawner."));
-		return;
+		UE_LOG(LogThirdShift, Warning, TEXT("The boss has no place to appear: this level has no enemy spawner."));
+		return nullptr;
 	}
 
 	// A spawner stands on the floor, a character's position is its middle.
-	const float HalfHeight = GetDefault<ASupervisor>(SupervisorClass)->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const float HalfHeight = GetDefault<ASupervisor>(BossClass)->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-	Supervisor = GetWorld()->SpawnActor<ASupervisor>(SupervisorClass, FTransform(Best->GetActorRotation(), Best->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + 2.f)), Params);
-	UE_LOG(LogThirdShift, Display, TEXT("The Supervisor is here"));
+	ASupervisor* Boss = GetWorld()->SpawnActor<ASupervisor>(BossClass, FTransform(Best->GetActorRotation(), Best->GetActorLocation() + FVector(0.f, 0.f, HalfHeight + 2.f)), Params);
+	UE_LOG(LogThirdShift, Display, TEXT("%s is here"), *GetNameSafe(Boss));
+	return Boss;
 }
 
 void AShiftManager::TickClock(float DeltaTime)

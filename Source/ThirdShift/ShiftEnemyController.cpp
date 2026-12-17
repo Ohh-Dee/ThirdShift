@@ -98,6 +98,18 @@ void AShiftEnemyController::Investigate(const FVector& Location)
 	MoveToLocation(Location, 60.f);
 }
 
+void AShiftEnemyController::Forget()
+{
+	if (State == EEnemyState::Wander || !GetPawn())
+	{
+		return;
+	}
+	Target.Reset();
+	StopMovement();
+	StartWander();
+	MoveToLocation(Home, 60.f);
+}
+
 void AShiftEnemyController::StartChase(AActor* NewTarget)
 {
 	Target = NewTarget;
@@ -118,7 +130,7 @@ void AShiftEnemyController::Tick(float DeltaTime)
 	}
 	if (State == EEnemyState::Chase)
 	{
-		TickChase();
+		TickChase(DeltaTime);
 		return;
 	}
 
@@ -142,17 +154,14 @@ void AShiftEnemyController::Tick(float DeltaTime)
 	}
 }
 
-void AShiftEnemyController::TickChase()
+void AShiftEnemyController::TickChase(float DeltaTime)
 {
 	AShiftEnemy* Enemy = GetPawn<AShiftEnemy>();
 	AActor* Prey = Target.Get();
 	const AGuardCharacter* Guard = Cast<AGuardCharacter>(Prey);
 	if (!Enemy || !Guard || Guard->IsDead())
 	{
-		Target.Reset();
-		ClearFocus(EAIFocusPriority::Gameplay);
-		StopMovement();
-		StartWander();
+		Forget();
 		return;
 	}
 
@@ -162,7 +171,7 @@ void AShiftEnemyController::TickChase()
 		StopMovement();
 		FRotator Facing = (Prey->GetActorLocation() - Enemy->GetActorLocation()).Rotation();
 		Facing.Pitch = 0.f;
-		Enemy->SetActorRotation(FMath::RInterpTo(Enemy->GetActorRotation(), Facing, GetWorld()->GetDeltaSeconds(), 6.f));
+		Enemy->SetActorRotation(FMath::RInterpTo(Enemy->GetActorRotation(), Facing, DeltaTime, 6.f));
 		Enemy->TryAttack(Prey);
 	}
 	else if (GetMoveStatus() == EPathFollowingStatus::Idle)
