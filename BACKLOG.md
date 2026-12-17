@@ -16,7 +16,7 @@ Oscar may reorder or add items. Don't skip ahead unless an item is blocked.
 - [x] 1.1 `ARoomVariant` (SetVariantActive) and `AShiftRoom` (Variants, ShowVariant, ShiftToRandom
       with FRandomStream, rebuild navigation after a shift). Set the NavMesh to dynamic generation
       in Config/DefaultEngine.ini. Morning steps: reparent BP_RoomVariant / BP_ShiftRoom.
-- [ ] 1.2 `AShiftManager`: power, clock, seed, panel breaking, HUD updates.
+- [x] 1.2 `AShiftManager`: power, clock, seed, panel breaking, HUD updates.
       Delegates: OnPowerChanged, OnPowerOut, OnShiftWon, OnPanelBroken. Same defaults as the BP.
 - [ ] 1.3 `ISecurityInteractable` (C++ interface: Interact, StopInteract, CanInteract) and
       `ARepairPanel` (hold to repair, keeps progress, cancel by distance, triggers ShiftRoom).

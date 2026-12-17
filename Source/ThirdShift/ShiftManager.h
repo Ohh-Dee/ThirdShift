@@ -1,0 +1,155 @@
+// Third Shift
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Math/RandomStream.h"
+#include "ShiftManager.generated.h"
+
+class ARepairPanel;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnPowerChanged, float, Power, float, MaxPower);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnClockChanged, FText, ClockText);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPowerOut);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnShiftWon);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPanelBroken, ARepairPanel*, Panel);
+
+/**
+ * Runs the night: power, the clock, the seed and when panels break. Place exactly one per level.
+ *
+ * It announces what happens through the events below. The HUD, lights and enemies listen to those,
+ * so this class does not need to know about them.
+ */
+UCLASS(Blueprintable)
+class THIRDSHIFT_API AShiftManager : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AShiftManager();
+
+	/** Find the shift manager of this level. Returns nothing if the level has none. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Shift", meta = (WorldContext = "WorldContextObject"))
+	static AShiftManager* GetShiftManager(const UObject* WorldContextObject);
+
+	// --- Power ---
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "1"))
+	float MaxPower = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power")
+	float Power = 100.f;
+
+	/** Power lost per second, always. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
+	float BaseDrain = 0.15f;
+
+	/** Extra power lost per second while someone watches the cameras. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
+	float CameraDrain = 0.35f;
+
+	/** Extra power lost per second for each broken panel. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
+	float BrokenPanelDrain = 0.3f;
+
+	/** The security desk sets this while the player watches the cameras. */
+	UPROPERTY(BlueprintReadWrite, Category = "ThirdShift|Power")
+	bool bCamerasInUse = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Power")
+	bool bPowerOut = false;
+
+	// --- Clock ---
+
+	/** Real seconds from 12 AM to 6 AM. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Shift", meta = (ClampMin = "1"))
+	float ShiftLengthSeconds = 480.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Shift")
+	float ElapsedTime = 0.f;
+
+	/** True once the night has ended, by winning or by losing. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Shift")
+	bool bShiftOver = false;
+
+	// --- Seed ---
+
+	/** 0 = a new random night each time. Any other number replays that exact night. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Shift")
+	int32 Seed = 0;
+
+	/** The seed this night really uses. Show this one to the player. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Shift")
+	int32 ActiveSeed = 0;
+
+	// --- Panels ---
+
+	/** Panels that can break. Leave empty to use every panel in the level. */
+	UPROPERTY(EditInstanceOnly, BlueprintReadWrite, Category = "ThirdShift|Panel")
+	TArray<TObjectPtr<ARepairPanel>> RepairPanels;
+
+	/** Shortest and longest wait, in seconds, before the next panel breaks. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0.1"))
+	float BreakIntervalMin = 40.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0.1"))
+	float BreakIntervalMax = 70.f;
+
+	// --- Events ---
+
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Power")
+	FOnPowerChanged OnPowerChanged;
+
+	/** Fires once, when the power reaches zero. */
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Power")
+	FOnPowerOut OnPowerOut;
+
+	/** Fires when the hour on the clock changes. */
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Shift")
+	FOnClockChanged OnClockChanged;
+
+	/** Fires once, at 6 AM. */
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Shift")
+	FOnShiftWon OnShiftWon;
+
+	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Panel")
+	FOnPanelBroken OnPanelBroken;
+
+	// --- Functions ---
+
+	/** Power lost per second right now. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Power")
+	float GetDrainRate() const;
+
+	/** The time as the HUD shows it: "12 AM", "1 AM" ... "6 AM". */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Shift")
+	FText GetClockText() const;
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Panel")
+	int32 GetBrokenPanelCount() const;
+
+	/** Break one random working panel. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Panel")
+	void BreakRandomPanel();
+
+	/** Stop the night without winning. The game mode calls this when the player dies. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Shift")
+	void EndShift();
+
+	virtual void Tick(float DeltaTime) override;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	void TickPower(float DeltaTime);
+	void TickClock(float DeltaTime);
+	void ScheduleNextBreak();
+	void HandleBreakTimer();
+	int32 GetHour() const;
+
+	FRandomStream BreakStream;
+	FTimerHandle BreakTimer;
+	int32 LastHour = 0;
+};

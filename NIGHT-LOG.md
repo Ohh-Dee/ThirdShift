@@ -106,3 +106,32 @@ gives the same order. The NavMesh update needs a real level, so I test that in 2
 6. In your level, select the shift room. In Details > ThirdShift > Room, fill `Variants` again with the room
    variants placed in the level. The old list is lost when its variable is deleted.
 7. If a node in another Blueprint shows an error, right-click it > Refresh Nodes, then Compile.
+
+---
+
+## 1.2 Shift manager (2026-12-17)
+**What I did**
+- `AShiftManager` runs the night: power, the clock (12 AM to 6 AM), the seed and when panels break. The default
+  numbers are the same as in your Blueprint.
+- Other objects listen to its events: `OnPowerChanged`, `OnPowerOut`, `OnClockChanged`, `OnShiftWon`, `OnPanelBroken`.
+- It gives its seed to every shift room, so one number replays the whole night.
+
+**Files:** `ShiftManager.*`, `RepairPanel.*` (finished in 1.3), `Tests/ShiftManagerTest.cpp`, `Tests/TestWorld.h`
+
+**Choices**
+- `Seed` is what you type in, and 0 still means random. `ActiveSeed` is the seed the night really uses, and it is also
+  written to the log.
+- If `RepairPanels` is empty, the manager uses every panel in the level.
+- Panels stop breaking after the power goes out.
+- Broken panels are counted fresh each time, so there is no `BrokenCount` to keep in step.
+
+**Tested:** drain per second, power out, the clock and winning at 6 AM, and that the same seed breaks the same panels at
+the same times.
+
+**For balancing:** if nobody repairs anything, the power runs out around 2 AM.
+
+**Oscar, in the editor:** do this together with 1.3, because the manager needs the new panels.
+1. Open `BP_ShiftManager`. Delete its functions and everything in the Event Graph, then delete its variables. C++ has them
+   all. The HUD is connected again in 1.5.
+2. File > Reparent Blueprint > choose `ShiftManager`. Compile and Save.
+3. In the level, select the shift manager. Check that Base Drain is 0.15 and Shift Length Seconds is 480.

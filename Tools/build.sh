@@ -5,5 +5,5 @@ LOG=Saved/Logs/night-build.log
 ~/Unreal/5.8.1/Engine/Build/BatchFiles/Linux/Build.sh ThirdShiftEditor Linux Development \
   -Project="$PWD/ThirdShift.uproject" -WaitMutex -NoUBA > "$LOG" 2>&1
 CODE=$?
-grep -E 'error|warning:|^Result' "$LOG" | sort -u | head -40
+grep -E 'error:|warning:|^Result' "$LOG" | sort -u | head -40
 exit $CODE

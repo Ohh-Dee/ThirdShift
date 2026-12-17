@@ -1,0 +1,98 @@
+// Third Shift
+
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "RepairPanel.h"
+#include "ShiftManager.h"
+#include "TestWorld.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShiftPowerTest, "ThirdShift.Shift.Power", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FShiftPowerTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	AShiftManager* Manager = World.Spawn<AShiftManager>();
+	ARepairPanel* Panel = World.Spawn<ARepairPanel>();
+	World.BeginPlay();
+
+	TestEqual(TEXT("Found the panel by itself"), Manager->RepairPanels.Num(), 1);
+	World.Advance(10.f);
+	TestEqual(TEXT("10 seconds of base drain"), Manager->Power, 98.5f, 0.02f);
+
+	Manager->bCamerasInUse = true;
+	Panel->BreakPanel();
+	TestEqual(TEXT("Cameras and a broken panel add up"), Manager->GetDrainRate(), 0.8f, 0.001f);
+
+	Manager->Power = 0.1f;
+	World.Advance(1.f);
+	TestTrue(TEXT("Power out at zero"), Manager->bPowerOut);
+	TestFalse(TEXT("A blackout does not end the shift"), Manager->bShiftOver);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShiftClockTest, "ThirdShift.Shift.ClockAndWin", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FShiftClockTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	AShiftManager* Manager = World.Spawn<AShiftManager>();
+	World.BeginPlay();
+
+	TestEqual(TEXT("Starts at midnight"), Manager->GetClockText().ToString(), FString(TEXT("12 AM")));
+	World.Advance(81.f, 0.1f);
+	TestEqual(TEXT("One hour is 80 seconds"), Manager->GetClockText().ToString(), FString(TEXT("1 AM")));
+	TestFalse(TEXT("Not over yet"), Manager->bShiftOver);
+	World.Advance(401.f, 0.1f);
+	TestEqual(TEXT("Ends at 6 AM"), Manager->GetClockText().ToString(), FString(TEXT("6 AM")));
+	TestTrue(TEXT("Shift is over"), Manager->bShiftOver);
+	TestTrue(TEXT("Base drain alone leaves power"), Manager->Power > 20.f);
+	return true;
+}
+
+/** Play a night and write down which panel broke when. */
+static TArray<FString> RecordBreaks(int32 Seed)
+{
+	FTestWorld World;
+	AShiftManager* Manager = World.Spawn<AShiftManager>();
+	Manager->Seed = Seed;
+	Manager->MaxPower = Manager->Power = 10000.f; // A blackout would stop the panels from breaking.
+	for (int32 i = 0; i < 4; ++i)
+	{
+		FActorSpawnParameters Params;
+		Params.Name = *FString::Printf(TEXT("Panel%d"), i);
+		World->SpawnActor<ARepairPanel>(Params);
+	}
+	World.BeginPlay();
+
+	TArray<FString> Breaks;
+	int32 Broken = 0;
+	for (int32 Second = 0; Second < 300; ++Second)
+	{
+		World.Advance(1.f, 0.25f);
+		if (Manager->GetBrokenPanelCount() != Broken)
+		{
+			Broken = Manager->GetBrokenPanelCount();
+			FString Line = FString::Printf(TEXT("%d:"), Second);
+			for (const ARepairPanel* Panel : Manager->RepairPanels)
+			{
+				Line += Panel->bIsBroken ? TEXT("X") : TEXT("-");
+			}
+			Breaks.Add(Line);
+		}
+	}
+	return Breaks;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FShiftSeedTest, "ThirdShift.Shift.Seed", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FShiftSeedTest::RunTest(const FString&)
+{
+	const TArray<FString> First = RecordBreaks(77);
+	const TArray<FString> Again = RecordBreaks(77);
+	const TArray<FString> Other = RecordBreaks(78);
+	TestEqual(TEXT("All four panels break within 300 seconds"), First.Num(), 4);
+	TestTrue(TEXT("Same seed, same night"), First == Again);
+	TestFalse(TEXT("Different seed, different night"), First == Other);
+	return true;
+}
+
+#endif

@@ -1,0 +1,177 @@
+// Third Shift
+
+#include "ShiftManager.h"
+#include "Engine/Engine.h"
+#include "EngineUtils.h"
+#include "RepairPanel.h"
+#include "ShiftRoom.h"
+#include "ThirdShift.h"
+#include "TimerManager.h"
+
+#define LOCTEXT_NAMESPACE "ShiftManager"
+
+static constexpr int32 HoursInShift = 6;
+
+AShiftManager::AShiftManager()
+{
+	PrimaryActorTick.bCanEverTick = true;
+}
+
+AShiftManager* AShiftManager::GetShiftManager(const UObject* WorldContextObject)
+{
+	const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
+	if (!World)
+	{
+		return nullptr;
+	}
+	TActorIterator<AShiftManager> First(World);
+	return First ? *First : nullptr;
+}
+
+void AShiftManager::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// Seed 0 means "surprise me". The number we pick is kept and logged, so a good or
+	// broken night can be replayed by typing it into Seed.
+	ActiveSeed = Seed != 0 ? Seed : FMath::RandRange(1, 999999);
+	UE_LOG(LogThirdShift, Display, TEXT("Shift started with seed %d"), ActiveSeed);
+
+	BreakStream.Initialize(ActiveSeed);
+	for (TActorIterator<AShiftRoom> It(GetWorld()); It; ++It)
+	{
+		It->InitializeSeed(ActiveSeed);
+	}
+
+	if (RepairPanels.Num() == 0)
+	{
+		for (TActorIterator<ARepairPanel> It(GetWorld()); It; ++It)
+		{
+			RepairPanels.Add(*It);
+		}
+		// Actors are not always listed in the same order, and the seed picks by position in the list.
+		RepairPanels.Sort([](const ARepairPanel& A, const ARepairPanel& B) { return A.GetName() < B.GetName(); });
+	}
+
+	Power = FMath::Clamp(Power, 0.f, MaxPower);
+	ScheduleNextBreak();
+}
+
+void AShiftManager::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (!bShiftOver)
+	{
+		TickPower(DeltaTime);
+		TickClock(DeltaTime);
+	}
+}
+
+float AShiftManager::GetDrainRate() const
+{
+	return BaseDrain + (bCamerasInUse ? CameraDrain : 0.f) + BrokenPanelDrain * GetBrokenPanelCount();
+}
+
+int32 AShiftManager::GetBrokenPanelCount() const
+{
+	// Counted fresh each time, so the number can never get out of step with the real panels.
+	int32 Count = 0;
+	for (const ARepairPanel* Panel : RepairPanels)
+	{
+		Count += IsValid(Panel) && Panel->bIsBroken ? 1 : 0;
+	}
+	return Count;
+}
+
+void AShiftManager::TickPower(float DeltaTime)
+{
+	if (bPowerOut)
+	{
+		return;
+	}
+
+	// DeltaTime is the length of this frame. Multiplying by it drains the same amount per
+	// second on a fast PC and on a slow one.
+	Power = FMath::Max(0.f, Power - GetDrainRate() * DeltaTime);
+	OnPowerChanged.Broadcast(Power, MaxPower);
+
+	if (Power <= 0.f)
+	{
+		bPowerOut = true;
+		GetWorldTimerManager().ClearTimer(BreakTimer); // With no power left, there is nothing more to break.
+		UE_LOG(LogThirdShift, Display, TEXT("Power out at %s"), *GetClockText().ToString());
+		OnPowerOut.Broadcast();
+	}
+}
+
+void AShiftManager::TickClock(float DeltaTime)
+{
+	ElapsedTime = FMath::Min(ElapsedTime + DeltaTime, ShiftLengthSeconds);
+
+	const int32 Hour = GetHour();
+	if (Hour != LastHour)
+	{
+		LastHour = Hour;
+		OnClockChanged.Broadcast(GetClockText());
+	}
+
+	if (ElapsedTime >= ShiftLengthSeconds)
+	{
+		// The player can still win during a blackout. Only dying loses the game.
+		EndShift();
+		UE_LOG(LogThirdShift, Display, TEXT("6 AM: shift survived"));
+		OnShiftWon.Broadcast();
+	}
+}
+
+int32 AShiftManager::GetHour() const
+{
+	return FMath::Clamp(FMath::FloorToInt32(ElapsedTime / ShiftLengthSeconds * HoursInShift), 0, HoursInShift);
+}
+
+FText AShiftManager::GetClockText() const
+{
+	const int32 Hour = GetHour();
+	return FText::Format(LOCTEXT("Clock", "{0} AM"), FText::AsNumber(Hour == 0 ? 12 : Hour));
+}
+
+void AShiftManager::EndShift()
+{
+	bShiftOver = true;
+	GetWorldTimerManager().ClearTimer(BreakTimer);
+}
+
+void AShiftManager::ScheduleNextBreak()
+{
+	const float Delay = BreakStream.FRandRange(BreakIntervalMin, FMath::Max(BreakIntervalMin, BreakIntervalMax));
+	GetWorldTimerManager().SetTimer(BreakTimer, this, &AShiftManager::HandleBreakTimer, Delay, false);
+}
+
+void AShiftManager::HandleBreakTimer()
+{
+	BreakRandomPanel();
+	ScheduleNextBreak();
+}
+
+void AShiftManager::BreakRandomPanel()
+{
+	TArray<ARepairPanel*> Working;
+	for (ARepairPanel* Panel : RepairPanels)
+	{
+		if (IsValid(Panel) && !Panel->bIsBroken)
+		{
+			Working.Add(Panel);
+		}
+	}
+	if (Working.Num() == 0)
+	{
+		return; // Everything is broken already.
+	}
+
+	ARepairPanel* Panel = Working[BreakStream.RandRange(0, Working.Num() - 1)];
+	Panel->BreakPanel();
+	OnPanelBroken.Broadcast(Panel);
+}
+
+#undef LOCTEXT_NAMESPACE
