@@ -92,6 +92,36 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 7.5 Realistic vending machines, water cooler, desks, chair, monitors and small office things.
 - [x] 7.6 A more realistic Jimbo.
 
+## Phase 8 — Oscar's third play test (2026-12-17)
+- [x] 8.1 Power: base drain super slow; only broken breakers and closed doors empty it. No more fluorescent hum.
+- [x] 8.2 The moving room's breaker breaks at least 3 times a night, and more often than the others.
+- [x] 8.3 Flashlight: a lamp on Jimbo's chest strap with a visible beam; hands, gun and body no longer block it (also while aiming).
+- [x] 8.4 Jump, and vault over / climb onto low obstacles. Snow drifts get collision.
+- [x] 8.5 Win: fade to black, a pause, then "6 AM / YOU WON".
+- [x] 8.6 Health as a heart monitor: green FINE, yellow CAUTION, red DANGER, flat line at death.
+- [x] 8.7 Sounds: panting when sprinting, new pistol and shotgun shots, enemy voices, jump and landing, flatline.
+- [x] 8.8 Bosses: a headshot dazes them instead of killing.
+- [x] 8.9 Jump scare: the camera flies into the killer's face.
+- [x] 8.10 Ammo: a wall locker in the office, a detailed ammo can in the lost places.
+- [x] 8.11 Jimbo's hair: real strands instead of a blob.
+
+## Phase 9 — Oscar's list from his nap (2026-12-17), in this order
+- [ ] 9.1 The supervisor (mini boss): slower. Holds a clipboard and a pen. Hands up: every pen click he steps closer (like Baldi).
+      Shot while his hands are up: he charges at full speed; close a door and he waits 10 s, then vanishes. Clipboard down: 10 s to
+      shoot him in the head, or he chases you.
+- [ ] 9.2 Walk up small snow and dirt hills. The tree in the arctic sky must go.
+- [ ] 9.3 Menus nicer: no boxes, bigger text and bigger things to click.
+- [ ] 9.4 Settings menu (volume, mouse, graphics, field of view).
+- [ ] 9.5 Controller support and key remapping.
+- [ ] 9.6 Weighty movement: plant feet, lean into turns, slow down naturally.
+- [ ] 9.7 Feet and hands on uneven ground (IK), and climbing up ledges by context (parkour).
+- [ ] 9.8 Heavier metal safe doors: more detail, closes faster, sounds heavier.
+- [ ] 9.9 New bullet holes for pistol and shotgun. Shooting things: computers break, glass shatters.
+- [ ] 9.10 An SMG (like an MP5).
+- [ ] 9.11 A third weapon slot, a weapon wall/locker in the main room that keeps weapons for later nights.
+- [ ] 9.12 Nights 1 to 7.
+- [ ] 9.13 Ten new switch rooms.
+
 ## Later (do not start overnight unless everything above is done)
 - Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny).
 - [x] Supervisor boss (first version).

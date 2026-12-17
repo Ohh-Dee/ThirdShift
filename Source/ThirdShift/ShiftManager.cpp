@@ -283,7 +283,37 @@ void AShiftManager::BreakRandomPanel()
 		return; // Everything is broken already.
 	}
 
-	ARepairPanel* Panel = Working[BreakStream.RandRange(0, Working.Num() - 1)];
+	// The moving room's breaker is the heart of the game, so it must break several times a night. Its turns are
+	// spread over the night: the first a minute in, the last well before 6 AM. If it is due and still working, it goes now.
+	const int32 Due = FMath::Clamp(FMath::FloorToInt32(ElapsedTime / (ShiftLengthSeconds * 0.9f) * MinRoomPanelBreaks + 0.6f), 0, MinRoomPanelBreaks);
+	ARepairPanel* Panel = nullptr;
+	for (ARepairPanel* Candidate : Working)
+	{
+		if (Candidate->ShiftRoomToTrigger && RoomPanelBreaks < Due)
+		{
+			Panel = Candidate;
+		}
+	}
+	if (!Panel)
+	{
+		// Otherwise a weighted draw: imagine each panel as a slice of a wheel, the room's slice is wider.
+		float Total = 0.f;
+		for (const ARepairPanel* Candidate : Working)
+		{
+			Total += Candidate->ShiftRoomToTrigger ? RoomPanelWeight : 1.f;
+		}
+		float Pick = BreakStream.FRandRange(0.f, Total);
+		for (ARepairPanel* Candidate : Working)
+		{
+			Pick -= Candidate->ShiftRoomToTrigger ? RoomPanelWeight : 1.f;
+			Panel = Candidate;
+			if (Pick <= 0.f)
+			{
+				break;
+			}
+		}
+	}
+	RoomPanelBreaks += Panel->ShiftRoomToTrigger ? 1 : 0;
 	Panel->BreakPanel();
 	OnPanelBroken.Broadcast(Panel);
 }

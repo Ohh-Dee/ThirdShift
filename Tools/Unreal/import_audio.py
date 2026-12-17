@@ -13,7 +13,7 @@ DEST = ts.GENERATED + "/Audio"
 
 # Attenuation: (full volume up to this distance, silent after this much more), in cm.
 DISTANCES = {"SA_TS_Near": (80, 450), "SA_TS_Room": (250, 1400), "SA_TS_Far": (600, 4000), "SA_TS_Place": (6000, 3000),
-             "SA_TS_Breaker": (120, 2600)}  # Place: everywhere inside a lost place.
+             "SA_TS_Breaker": (120, 2600), "SA_TS_Gun": (1500, 6000)}  # Place: everywhere inside a lost place.
 
 # Sound: (volume, attenuation). None = heard everywhere at the same volume.
 SOUNDS = {
@@ -37,6 +37,25 @@ SOUNDS = {
     "Thunder": (1.0, None),
     "SnowWind_Loop": (0.5, "SA_TS_Place"),
     "ElectricBuzz_Loop": (0.85, "SA_TS_Breaker"),   # Finds the broken breaker by ear: louder and clearer as you get closer.
+    "PistolShot": (1.0, "SA_TS_Gun"),
+    "ShotgunShot": (1.0, "SA_TS_Gun"),
+    "Breathing_Loop": (0.5, "SA_TS_Near"),
+    "Jump": (0.45, "SA_TS_Near"),
+    "Land": (0.55, "SA_TS_Near"),
+    "JumpScare": (1.0, None),
+    "Flatline": (0.5, None),
+    "Zombie_Moan_1": (0.7, "SA_TS_Room"),
+    "Zombie_Moan_2": (0.7, "SA_TS_Room"),
+    "Zombie_Moan_3": (0.7, "SA_TS_Room"),
+    "Zombie_Alert_1": (0.9, "SA_TS_Room"),
+    "Zombie_Alert_2": (0.9, "SA_TS_Room"),
+    "Zombie_Attack_1": (0.9, "SA_TS_Room"),
+    "Zombie_Attack_2": (0.9, "SA_TS_Room"),
+    "Zombie_Hurt_1": (0.8, "SA_TS_Room"),
+    "Zombie_Hurt_2": (0.8, "SA_TS_Room"),
+    "Zombie_Death": (0.9, "SA_TS_Room"),
+    "Boss_Roar": (1.0, "SA_TS_Far"),
+    "Boss_Daze": (0.9, "SA_TS_Room"),
 }
 
 for name, (inner, falloff) in DISTANCES.items():

@@ -245,12 +245,32 @@ void UPauseMenuWidget::HandleMainMenu()
 UEndScreenWidget::UEndScreenWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	Darkness = 0.8f;
+	Darkness = 1.f; // Black: behind it is a dark screen anyway, after a fade or a death.
+}
+
+void UEndScreenWidget::NativeTick(const FGeometry& MyGeometry, float DeltaTime)
+{
+	Super::NativeTick(MyGeometry, DeltaTime);
+	Age += DeltaTime;
+	// Title first, then the result, then the rest.
+	const float Steps[] = { 0.f, 1.2f, 2.2f };
+	UWidget* Parts[][4] = { { TitleText, nullptr, nullptr, nullptr }, { ResultText, nullptr, nullptr, nullptr }, { InfoText, PlayAgainButton, SameNightButton, MainMenuButton } };
+	for (int32 Step = 0; Step < 3; ++Step)
+	{
+		for (UWidget* Part : Parts[Step])
+		{
+			if (Part)
+			{
+				Part->SetRenderOpacity(FMath::Clamp((Age - Steps[Step]) / 0.8f, 0.f, 1.f));
+			}
+		}
+	}
 }
 
 void UEndScreenWidget::BuildMenu(UVerticalBox* Column)
 {
-	TitleText = AddLine(Column, TEXT("TitleText"), FText::GetEmpty(), 56);
+	TitleText = AddLine(Column, TEXT("TitleText"), FText::GetEmpty(), 72);
+	ResultText = AddLine(Column, TEXT("ResultText"), FText::GetEmpty(), 34);
 	InfoText = AddLine(Column, TEXT("InfoText"), FText::GetEmpty(), 18);
 	PlayAgainButton = AddButton(Column, TEXT("PlayAgainButton"), LOCTEXT("PlayAgain", "NEW NIGHT"));
 	SameNightButton = AddButton(Column, TEXT("SameNightButton"), LOCTEXT("SameNight", "SAME NIGHT AGAIN"));
@@ -268,6 +288,11 @@ void UEndScreenWidget::NativeConstruct()
 	{
 		TitleText->SetText(bWon ? LOCTEXT("Won", "6 AM") : LOCTEXT("Lost", "YOU DIED"));
 		TitleText->SetColorAndOpacity(FSlateColor(bWon ? FLinearColor(0.80f, 0.95f, 0.84f) : FLinearColor(0.75f, 0.04f, 0.02f)));
+	}
+	if (ResultText)
+	{
+		ResultText->SetText(bWon ? LOCTEXT("YouWon", "YOU WON") : FText::GetEmpty());
+		ResultText->SetColorAndOpacity(FSlateColor(FLinearColor(0.95f, 0.85f, 0.55f)));
 	}
 	if (InfoText && Manager)
 	{

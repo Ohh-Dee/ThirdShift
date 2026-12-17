@@ -1,14 +1,16 @@
 # Night log
 
 ## Start here
-**New on 2026-12-17: Phase 7, your second feedback.** Breakers buzz louder as you get closer, the flashlight is brighter,
-there are two new lost places (arctic and pines), the mobs there are many and angry, the office furniture is new, and Jimbo has
-a new face and real gear. The details are at the bottom, in 7.1 to 7.6.
+**New on 2026-12-17: Phase 8, your third play test.** Everything from your list is in, see 8.1 to 8.11 at the bottom: power that
+only drains through broken breakers and closed doors, the moving room's breaker breaking at least 3 times a night, a lamp on Jimbo's
+chest, jump and vault, a heart monitor, a black win screen, new gun sounds, voices for the monsters, panting, a headshot that dazes
+the bosses, a jump scare when something kills you, an ammo locker, and real hair. The list you sent before your nap is in BACKLOG.md
+as Phase 9; I work on it next, top to bottom.
 
 1. Open `Content/ThirdShift/Maps/L_Night_MainMenu`, press Play and click START SHIFT.
    If Unreal asks to rebuild modules, click Yes.
-2. Keys: WASD, mouse, E to use things, Q for the other shoulder, F for the flashlight, A/D to switch cameras, P for pause.
-   The rest are your own keys.
+2. Keys: WASD, mouse, E to use things, Space to jump or vault, Q for the other shoulder, F for the flashlight, A/D to switch cameras,
+   P for pause. The rest are your own keys.
 3. When a breaker fails, its name appears in red at the top, its lamp turns red and its door hangs open. Repair the one in
    THE MOVING ROOM, then look at the door behind you. And run.
 
@@ -744,3 +746,58 @@ so about 90 to 180 per second on your PC. **Not tested:** playing by hand, how t
 3. Flashlight: open `BP_NightGuard`, click Class Defaults and change Flashlight Brightness.
 4. Lost places too hard? Open `BP_NightLostPlace`, click Class Defaults and change Reinforce Interval, Max Enemies, Hurry Factor
    and Boss Delay. Higher Reinforce Interval and Boss Delay make it easier.
+
+
+## 8.1 to 8.11 Your third play test (2026-12-17)
+**What I did**
+- **8.1 Power and the hum.** The power now drains super slowly by itself: 0.02 per second, so a whole night costs about 10%.
+  Cameras cost 0.05 per second. What really empties it: each broken breaker (0.35 per second) and each closed office door
+  (0.2 per second). The fluorescent hum of the ceiling lamps is gone. The crackle of a broken breaker stays, but its hum is much
+  softer.
+- **8.2 The moving room.** Its breaker breaks at least 3 times a night, spread over the shift. When the shift manager picks a breaker,
+  the moving room's breaker is also 3 times as likely as any other.
+- **8.3 Chest lamp.** Jimbo has a small lamp clipped to his right vest strap. The light comes from there and points where his body
+  faces, turned up to 70 degrees toward where you look. It starts 75 cm in front of him, so his hands, his gun and his own chest can
+  no longer block it. It also works right away while you aim. The lamp's glass glows when it is on, and you see a soft cone of
+  light in the air (it fades when the camera is inside the cone).
+- **8.4 Jump and vault.** Space jumps. In front of something between 30 and 140 cm high (a crate, a desk, a fence), Space vaults over
+  it, or climbs on top if there is no room behind it. He also walks up steeper hills now (52 degrees instead of 45) and steps over
+  things up to 50 cm. The snow drifts in the arctic are now solid: you walk over them instead of through them.
+- **8.5 Winning.** At 6 AM the screen fades to black, stays black for 2 seconds, then shows "6 AM", then "YOU WON", then the buttons.
+- **8.6 Heart monitor.** Top left, like Resident Evil: a green beating line (FINE). After enough hits it turns yellow (CAUTION) and beats
+  faster, then red (DANGER). When you die it goes flat with a long beep.
+- **8.7 Sounds.** All made from math like the others: a sharp pistol shot and a heavy shotgun blast with a pump, each with the echo of
+  the room. Panting when you sprint for more than 5 seconds. A jump and a landing. Monsters moan while they walk, growl when they
+  see you, snarl when they bite, grunt when hit, and rattle when they die. The bosses use the same voices deeper, and roar.
+  Your `SW_PistolShot` is still in the project, just no longer used.
+- **8.8 Bosses.** A headshot no longer kills the supervisor or the demi-boss. It dazes him: he staggers, holds his head and groans
+  for a while, and you can run.
+- **8.9 Jump scare.** When something kills you, the camera flies into its face and shakes, there is a scream, then black and the
+  flat line. Then the end screen.
+- **8.10 Ammo.** The ammo box in the office is now a steel locker on the wall, its door open, with boxes of .45 rounds and shotgun
+  shells on its shelves, a warning sticker and a sign-out sheet on the door (read the last line). In the lost places it is an army
+  ammo can with its lid open.
+- **8.11 Hair.** Jimbo's hair has about 2000 small see-through strips on top of it, each a bunch of single hairs. It is no longer a
+  smooth helmet.
+
+**Files:** `GuardCharacter`, `GuardHUDWidget`, `MenuWidget`, `ShiftEnemy`, `ShiftManager`, `Supervisor` and `ThirdShiftGameMode` in
+`Source/ThirdShift/`, and three tests. Sounds: `Tools/Audio/make_sounds.py`. Models: `make_office.py` (locker, can, light cone) and
+`make_people.py` (lamp, hair). Textures: `make_products.py` (ammo labels), `make_patches.py` (hair strands).
+Unreal: `build_blueprints.py`, `build_materials.py`, `build_nature_materials.py`, `create_input.py`, `import_audio.py`,
+`import_meshes.py`, `import_people.py`, `build_systems_level.py`, `lost_places.py`.
+
+**Choices**
+- Three tests checked the old numbers (power drain, the lamp hum, and when a blackout starts). I changed them to the new numbers you asked for.
+- The vault uses Manny's jump animation, so it looks like a jump over the thing, not a real vault. A real vault animation needs one from you.
+- One commit for all of 8.1 to 8.11, because most of them change the same files.
+
+**Tested:** the project builds, all 22 automatic tests pass, and I looked at screenshots of the chest lamp, the locker, the hair, the
+heart monitor, the black win screen and the flat line. A picture takes 6 to 13 ms. **Not tested:** the jump and vault by hand, the jump
+scare (it needs a real monster to kill you), the daze, and how the sounds sound.
+
+**Oscar, in the editor:**
+1. Jump too high or too low? Open `BP_NightGuard`, click Class Defaults, find Character Movement and change Jump Z Velocity (450).
+2. The vault heights are under ThirdShift|Vault in the same Class Defaults: Vault Min Height, Vault Max Height, Vault Time.
+3. Light cone too strong? Open `Content/ThirdShift/Generated/Materials/MI_TS_LightBeam` and lower Bright (0.35).
+4. Monster voices too loud? Open `Content/ThirdShift/Generated/Audio/` and change the Volume of the `SFX_Zombie_` sounds.
+5. Power: `BP_NightShiftManager`, Class Defaults: Base Drain, Camera Drain, Broken Panel Drain. Doors: `BP_NightSafeDoor`, Power Drain.

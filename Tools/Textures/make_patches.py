@@ -5,6 +5,8 @@ Run: python3 Tools/Textures/make_patches.py     Then: Tools/unreal_py.sh Tools/U
 """
 import math
 import os
+
+import numpy as np
 import random
 
 from PIL import Image, ImageDraw, ImageFont
@@ -87,4 +89,36 @@ draw = ImageDraw.Draw(image)
 draw.rectangle((0, 0, w, int(h * 0.42)), fill=(112, 112, 98))      # The folds are in the normal map anyway.
 draw.rectangle((int(w * 0.80), int(h * 0.94), w, h), fill=(112, 112, 98))
 image.save(shirt)
+
+
+def hair_strands():
+    """T_P_HairStrands: single hairs on a see-through sheet, for the hair cards on Jimbo's head. The roots are at the bottom
+    of the picture (that is where the card starts on his scalp), the thin tips at the top. Colors from his MakeHuman hair."""
+    rng = np.random.default_rng(12)
+    size = 1024
+    big = Image.new("RGBA", (size * 2, size * 2), (60, 46, 37, 0))
+    draw = ImageDraw.Draw(big)
+    # Four strips side by side, one per card type. Each is a clump: thick in the middle, a few stray hairs at its sides,
+    # so the card never shows its straight edges.
+    for _ in range(1500):
+        column = rng.integers(0, 4)
+        x = (column + 0.5) * size / 2 + rng.normal(0, size / 2 * 0.17)
+        length = rng.uniform(0.45, 1.0) * size * 2
+        bend = rng.normal(0, 30)
+        shade = rng.uniform(0.6, 1.35)
+        color = tuple(int(min(255, c * shade)) for c in (78, 61, 50))
+        points = [(x + bend * (k / 24) ** 2 + rng.normal(0, 1.2), size * 2 - k / 24 * length) for k in range(25)]
+        for k in range(24):
+            s = k / 24
+            width = max(2, int(round(5 * (1 - s) ** 0.5)))
+            alpha = int(255 * min(1.0, (1 - s) * 3))
+            draw.line(points[k] + points[k + 1], fill=color + (alpha,), width=width)
+    image = big.resize((size, size), Image.LANCZOS)
+    # Unreal fills the see-through parts with the color next to them: no dark or light fringes around the hairs.
+    pixels = np.asarray(image).astype(float)
+    pixels[..., :3] = np.where(pixels[..., 3:] > 0, pixels[..., :3], (66, 51, 42))
+    Image.fromarray(pixels.astype(np.uint8)).save(os.path.join(OUT, "T_P_HairStrands.png"))
+
+
+hair_strands()
 print("PATCHES OK")

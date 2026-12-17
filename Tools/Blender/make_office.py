@@ -549,7 +549,135 @@ def papers():
     m.export()
 
 
+LABEL = {"pistol": (0, 0.5, 0.5, 1), "shells": (0.5, 0.5, 1, 1), "warning": (0, 0, 0.5, 0.5), "sheet": (0.5, 0, 1, 0.5)}
+
+
+def ammo_carton(m, center, kind, turn=0):
+    """A small cardboard box of rounds with its label printed on the front (+X before the turn) and the top."""
+    x, y, z = center
+    wide, deep, tall = (11, 6.5, 8) if kind == "pistol" else (11.5, 7.5, 7)
+    m.box((x, y, z + tall / 2), (deep, wide, tall), "Cardboard", turn=(0, 0, turn), bevel=0.15)
+    a = math.radians(turn)
+    front = (x + math.cos(a) * (deep / 2 + 0.05), y + math.sin(a) * (deep / 2 + 0.05), z + tall / 2)
+    if abs(turn) < 1:
+        picture(m, "AmmoLabels", front, wide - 0.4, tall - 0.4, LABEL[kind])
+
+
+def ammo_locker():
+    """SM_AmmoLocker: a steel cabinet that hangs on the wall, its back on the wall (at -X), door open. 90 wide, 110 tall, bottom 70 above the floor.
+    Inside: shelves of .45 and shotgun boxes. You take ammo by walking up to it (the AmmoBox C++ does the rest)."""
+    rng = random.Random(1996)
+    m = Model("SM_AmmoLocker", nice=True)
+    bottom, tall, wide, deep = 70, 110, 90, 38
+    mid = bottom + tall / 2
+    # The shell: back, sides, top and bottom, all bent steel with round edges.
+    m.box((-deep / 2 + 1, 0, mid), (2, wide, tall), "LockerGrey", bevel=0.4)
+    for side in (-1, 1):
+        m.box((0, side * (wide / 2 - 1), mid), (deep, 2, tall), "LockerGrey", bevel=0.5, steps=3)
+    for z in (bottom + 1, bottom + tall - 1):
+        m.box((0, 0, z), (deep, wide, 2), "LockerGrey", bevel=0.5, steps=3)
+    m.box((-deep / 2 + 2.2, 0, mid), (0.3, wide - 4, tall - 4), "Void")                    # Shadowy inside back.
+    # A frame around the opening.
+    for side in (-1, 1):
+        m.box((deep / 2 + 0.5, side * (wide / 2 - 2.5), mid), (1.2, 5, tall), "LockerGrey", bevel=0.3)
+    for z in (bottom + 2.5, bottom + tall - 2.5):
+        m.box((deep / 2 + 0.5, 0, z), (1.2, wide, 5), "LockerGrey", bevel=0.3)
+    # Shelves with boxes of rounds.
+    for shelf, z in enumerate((bottom + 3.5, bottom + 38, bottom + 72)):
+        m.box((0, 0, z), (deep - 4, wide - 4, 1.2), "LockerGrey", bevel=0.2)
+        m.box((deep / 2 - 2.6, 0, z + 1.8), (0.6, wide - 4, 3.6), "LockerGrey", bevel=0.1)    # A lip so nothing slides off.
+        y = -wide / 2 + 9
+        while y < wide / 2 - 9:
+            kind = ("pistol", "shells", "pistol")[shelf]
+            stack = rng.randint(1, 3)
+            for k in range(stack):
+                ammo_carton(m, (rng.uniform(4, 8), y + rng.uniform(-0.6, 0.6), z + 0.6 + k * (8 if kind == "pistol" else 7)), kind,
+                            0 if rng.random() < 0.8 else rng.uniform(-14, 14))
+            y += 12.5 + rng.uniform(0, 2)
+        if shelf == 2:
+            for k in range(9):                                                                    # Loose shells and a few rounds on the top shelf.
+                at = (rng.uniform(-6, 10), rng.uniform(-30, 30), z + 1.6)
+                m.cylinder(at, 1.15, 5.5, "RedPaint", axis="y", sides=12, turn=(90, 0, rng.uniform(0, 180)))
+    # The open door: swung 110 degrees, so it stands out from the wall on the left. Inside it: a clipboard with the sign-out sheet.
+    # The door turns on its hinge at +Y. Closed, it runs from the hinge toward -Y. Open 110 degrees, it points forward and a bit out.
+    hinge = (deep / 2 + 1, wide / 2)
+    a = math.radians(110)
+    along = (math.sin(a), -math.cos(a))                  # From the hinge to the free end of the door.
+    dm = (hinge[0] + along[0] * (wide / 2 - 1), hinge[1] + along[1] * (wide / 2 - 1), mid)
+    yaw = math.degrees(math.atan2(along[1], along[0])) - 90
+    face = (math.cos(math.radians(yaw)), math.sin(math.radians(yaw)))   # The door's inner side: the side you see from in front.
+    left = (-face[1], face[0])
+
+    def on_door(off_along, off_face, z):
+        return (hinge[0] + along[0] * off_along + face[0] * off_face, hinge[1] + along[1] * off_along + face[1] * off_face, z)
+    m.box(dm, (2.2, wide - 2, tall), "LockerGrey", turn=(0, 0, yaw), bevel=0.5, steps=3)
+    for k in range(-3, 4):                                                                        # Air slits, pressed into the steel.
+        m.box(on_door(wide / 2 - 1, -1.2, mid + 34 + k * 2.6), (0.6, 30, 1.0), "Void", turn=(0, 0, yaw))
+    m.box(on_door(wide / 2 + 4, 1.4, mid - 8), (0.6, 23, 31), "WoodDark", turn=(0, 0, yaw))        # A clipboard with the sign-out sheet.
+    at = on_door(wide / 2 + 4, 1.8, mid - 9.5)
+    l, b, r, tp = LABEL["sheet"]
+    sheet(m, "AmmoLabels", lambda u, v: (at[0] + left[0] * (u - 0.5) * 21, at[1] + left[1] * (u - 0.5) * 21, at[2] + (v - 0.5) * 26), 1, 1,
+          lambda u, v: (r - (r - l) * u, b + (tp - b) * v))
+    m.box(on_door(wide / 2 + 4, 2.0, mid + 6.5), (1.2, 8, 2.2), "Chrome", turn=(0, 0, yaw))
+    m.box(on_door(wide - 8, -2.2, mid), (2, 2, 16), "Chrome", turn=(0, 0, yaw), bevel=0.4)            # Handle and lock outside.
+    m.cylinder(on_door(wide - 8, -1.8, mid + 14), 1.3, 1.2, "Brass", turn=(0, 90, yaw), sides=20)
+    # Hinges.
+    for z in (bottom + 15, bottom + tall - 15):
+        m.cylinder((hinge[0], hinge[1] - 0.5, z), 0.9, 10, "Chrome", sides=12)
+    # The yellow warning sticker on the side the player walks past, and a red stencil number.
+    picture(m, "AmmoLabels", (0, -wide / 2 - 0.06, bottom + tall - 26), 26, 26, LABEL["warning"], facing="-y")
+    m.text("A-2", (0, -wide / 2 - 0.1, bottom + 18), 9, "RedPaint", yaw=-90, depth=0.08)
+    # Two wall brackets it hangs from.
+    for y in (-30, 30):
+        m.box((-deep / 2 - 0.5, y, bottom + tall - 8), (1, 8, 12), "Metal", bevel=0.2)
+    m.collide((0, 0, mid), (deep, wide, tall))
+    m.collide(dm, (3, wide, tall), (0, 0, yaw))
+    m.export()
+
+
+def ammo_can():
+    """SM_AmmoCan: an army ammo can, lid open, full of cartons, with a strap. Stands on the ground in the lost places."""
+    rng = random.Random(7)
+    m = Model("SM_AmmoCan2", nice=True)
+    m.box((0, 0, 14), (26, 46, 28), "AmmoGreen", bevel=1.0, steps=3)
+    m.box((0, 0, 27.6), (24.4, 44.4, 0.6), "Void")
+    for y in (-14, 0, 14):                                                       # Stiffening ribs.
+        m.box((13.2, y, 14), (0.8, 2.4, 24), "AmmoGreen", bevel=0.3)
+        m.box((-13.2, y, 14), (0.8, 2.4, 24), "AmmoGreen", bevel=0.3)
+    # The lid, open and leaning back.
+    m.box((-17.5, 0, 34), (3, 47, 26), "AmmoGreen", turn=(0, -20, 0), bevel=0.8, steps=2)
+    m.text("CAL .45", (-15.4, 0, 37), 4.2, "Paper", yaw=0, depth=0.1)
+    for k in range(3):
+        y = -13 + k * 13
+        for j in range(2):
+            ammo_carton(m, (5 - j * 9, y, 21 + j * 0.5), "pistol" if (k + j) % 2 else "shells", rng.uniform(-6, 6) if j else 0)
+    m.box((13.6, 0, 18), (0.3, 16, 8), "Paper")                               # Stencil plate.
+    m.text("AMMO", (13.8, 0, 18), 4.5, "Void", depth=0.06)
+    for side in (-1, 1):                                                       # Handles.
+        m.loft([((0, side * 23, 22), 0.6, 0.6), ((0, side * 25.5, 20), 0.6, 0.6), ((0, side * 25.5, 14), 0.6, 0.6), ((0, side * 23, 12), 0.6, 0.6)], "Rubber", sides=8)
+    m.collide((0, 0, 15), (30, 50, 30))
+    m.export()
+
+
+def light_beam():
+    """SM_LightBeam: the flashlight's visible cone. Tip at the pivot, 100 long along +X, 44 wide at the end, open at both ends.
+    Texture v runs along it, so the material can fade it out. The guard scales it to the real length."""
+    m = Model("SM_LightBeam")
+    rings, sides = 12, 32
+
+    def spot(u, v):
+        x = 100 * v ** 1.0
+        radius = 0.4 + 44 * v
+        a = u * TAU
+        return (x, math.cos(a) * radius, math.sin(a) * radius)
+    sheet(m, "LightBeam", spot, sides, rings, lambda u, v: (u, 1 - v), closed=True)
+    m.export()
+
+
 start()
+light_beam()
+ammo_locker()
+ammo_can()
 vending("SM_VendingMachine", False, 4)
 vending("SM_VendingMachine_B", True, 6)
 water_cooler()

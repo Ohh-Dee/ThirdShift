@@ -131,11 +131,19 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> MainMenuButton;
 
+	/** "YOU WON" or nothing. It appears a moment after the title. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Menu", meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ResultText;
+
 	UEndScreenWidget(const FObjectInitializer& ObjectInitializer);
 
 protected:
 	virtual void BuildMenu(UVerticalBox* Column) override;
 	virtual void NativeConstruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float DeltaTime) override;
+
+	/** Seconds since it opened. The parts fade in one after the other. */
+	float Age = 0.f;
 
 private:
 	UFUNCTION()

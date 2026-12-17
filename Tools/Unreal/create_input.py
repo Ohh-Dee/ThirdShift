@@ -28,6 +28,7 @@ def main():
     move, look = action("IA_GuardMove"), action("IA_GuardLook")
     flashlight = action("IA_Flashlight", unreal.InputActionValueType.BOOLEAN)
     shoulder = action("IA_SwitchShoulder", unreal.InputActionValueType.BOOLEAN)
+    jump = action("IA_GuardJump", unreal.InputActionValueType.BOOLEAN)
     context = ts.create(ts.INPUT + "/IMC_GuardMove", unreal.InputMappingContext, unreal.InputMappingContext_Factory())
     context.unmap_all()
 
@@ -48,6 +49,7 @@ def main():
         (look, "Mouse2D", [negate(x=False)]),  # Moving the mouse up must look up.
         (shoulder, "Q", []),
         (flashlight, "F", []),
+        (jump, "SpaceBar", []),
     ):
         mapping = unreal.EnhancedActionKeyMapping()
         ts.set_all(mapping, action=input_action, key=key(key_name), modifiers=modifiers)
@@ -60,8 +62,8 @@ def main():
 
     saved = context.get_editor_property("default_key_mappings").get_editor_property("mappings")
     unreal.log("INPUT %s" % [(m.action.get_name(), m.key.export_text(), len(m.modifiers)) for m in saved])
-    if len(saved) != 7:
-        ts.fail("expected 7 key mappings")
+    if len(saved) != 8:
+        ts.fail("expected 8 key mappings")
 
 
 main()

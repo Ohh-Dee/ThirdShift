@@ -1,0 +1,25 @@
+{
+ "min": [
+  -19.999998092651367,
+  -45.13999938964844,
+  70.0
+ ],
+ "max": [
+  102.92076873779297,
+  76.25788116455078,
+  180.0
+ ],
+ "slots": [
+  "LockerGrey",
+  "Void",
+  "Cardboard",
+  "AmmoLabels",
+  "RedPaint",
+  "WoodDark",
+  "Chrome",
+  "Brass",
+  "Metal"
+ ],
+ "colliders": 2,
+ "sockets": {}
+}

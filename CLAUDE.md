@@ -30,7 +30,8 @@ Oscar deletes it at the end. The work queue is BACKLOG.md.
 - Our work goes in `Source/ThirdShift/` (C++), `Content/ThirdShift/` (assets),
   `SourceArt/` (Blender/texture/audio sources) and `Tools/` (scripts).
 - `.uasset` / `.umap` are binary: you cannot read Blueprints. This file describes them.
-- Keep tuning defaults: BreakIntervalMin/Max 40/70, BaseDrain 0.15, ShiftLengthSeconds 480.
+- Keep tuning defaults: BreakIntervalMin/Max 40/70, ShiftLengthSeconds 480. Power (Oscar, 2026-12-17): BaseDrain 0.02,
+  CameraDrain 0.05, BrokenPanelDrain 0.35, each closed safe door 0.2. Only broken breakers and doors should empty it.
 
 ## Overnight mode (Oscar is asleep, nobody can answer questions)
 - Work through BACKLOG.md top to bottom, one item at a time. Do not ask questions. Pick the
@@ -120,7 +121,7 @@ NOT alert the Supervisor. Camera: third-person, over the shoulder when aiming (l
 - People are real skinned bodies on Manny's skeleton: `make_people.py` (MakeHuman, CC0) → `make_patches.py` → `import_people.py`.
   The player is called Jimbo. `AShiftEnemy::Bodies` is the list of zombie bodies.
 - `UBodyPartsComponent` hangs stiff models on bones (eye, skull, mannequin). Model them on Manny's standard pose.
-- Safe room = security office: two `ASafeDoor` (0.1 power per second each), `ASafeRoom` calms all enemies after 5 s.
+- Safe room = security office: two `ASafeDoor` (0.2 power per second each), `ASafeRoom` calms all enemies after 5 s.
 - `USuspicionComponent` on the shift manager: eye-carriers fill it, full = demi-boss, the safe room sends it away.
 - `AMannequin` only moves while the player does not look at it.
 - Lost places (`ALostPlace`): repairing the shift room's panel always leads there (`LostChance` 1). A copy of the room comes
@@ -133,6 +134,11 @@ NOT alert the Supervisor. Camera: third-person, over the shoulder when aiming (l
 - Surfaces with a photo from a pack: `PHOTO` in `build_materials.py`. Without the packs they fall back to our own textures.
 - Sensors (`PawnSensor.h`) only overlap pawns. The preset OverlapOnlyPawn blocks sight and bullets, so do not use it.
 - POM: surfaces in `DEPTH` in `build_materials.py`.
+- Phase 8 (details in 8.1 to 8.11 of NIGHT-LOG.md): Space = jump or vault (`JumpOrVault`). The flashlight comes from a lamp on
+  Jimbo's chest (`ChestLampPosition`, printed by `make_people.py` as "LAMP AT"), with a visible cone `SM_LightBeam`/`M_TS_LightBeam`.
+  Health is an ECG in `GuardHUDWidget`. Bosses are dazed by headshots (`bHeadshotDazes`). Enemies have voice lists (`IdleSounds` etc.).
+  Death by a monster = jump scare (`JumpScareTime`). The moving room's breaker breaks at least `MinRoomPanelBreaks` times.
+  Jimbo's hair = `hair_cards()` in `make_people.py` with `T_P_HairStrands`. Snow drifts use complex collision.
 
 ## Existing Blueprints (what to port, and how they work)
 - **BP_Guard** (player, child of the template's `BP_CombatCharacter`): pistol + shotgun (`S_WeaponData` array: mag, reserve,

@@ -22,11 +22,11 @@ bool FShiftPowerTest::RunTest(const FString&)
 
 	TestEqual(TEXT("Found the panel by itself"), Manager->RepairPanels.Num(), 1);
 	World.Advance(10.f);
-	TestEqual(TEXT("10 seconds of base drain"), Manager->Power, 98.5f, 0.02f);
+	TestEqual(TEXT("10 seconds of base drain: super slow"), Manager->Power, 99.8f, 0.02f);
 
 	Manager->bCamerasInUse = true;
 	Panel->BreakPanel();
-	TestEqual(TEXT("Cameras and a broken panel add up"), Manager->GetDrainRate(), 0.8f, 0.001f);
+	TestEqual(TEXT("Cameras and a broken panel add up"), Manager->GetDrainRate(), 0.02f + 0.05f + 0.35f, 0.001f);
 
 	Manager->Power = 0.1f;
 	World.Advance(1.f);

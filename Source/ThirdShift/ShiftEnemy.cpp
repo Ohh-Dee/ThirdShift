@@ -47,6 +47,8 @@ void AShiftEnemy::BeginPlay()
 	Super::BeginPlay();
 	Health = MaxHealth;
 	SetChasing(false);
+	OwnPitch = VoicePitch * FMath::FRandRange(0.9f, 1.1f);
+	GetWorldTimerManager().SetTimer(MoanTimer, this, &AShiftEnemy::Moan, FMath::FRandRange(0.5f, IdleSoundInterval.Y), false);
 
 	// Enemies can squeeze past each other. If they were solid to each other, one that stands still in a doorway
 	// would lock out all the others. Avoidance (see the constructor) still keeps them apart where there is room.
@@ -68,9 +70,37 @@ void AShiftEnemy::Hurry(float Factor)
 	GetMesh()->GlobalAnimRateScale = Factor;
 }
 
-void AShiftEnemy::SetChasing(bool bChasing)
+void AShiftEnemy::SetChasing(bool bNewChasing)
 {
-	GetCharacterMovement()->MaxWalkSpeed = bChasing ? ChaseSpeed : WalkSpeed;
+	GetCharacterMovement()->MaxWalkSpeed = bNewChasing ? ChaseSpeed : WalkSpeed;
+	if (bNewChasing && !bChasing && HasActorBegunPlay())
+	{
+		Say(AlertSounds);
+	}
+	bChasing = bNewChasing;
+}
+
+void AShiftEnemy::Say(const TArray<TObjectPtr<USoundBase>>& Sounds)
+{
+	if (Sounds.Num() == 0 || (bIsDead && &Sounds != &DeathSounds))
+	{
+		return;
+	}
+	if (USoundBase* Sound = Sounds[FMath::RandRange(0, Sounds.Num() - 1)])
+	{
+		const FVector Mouth = GetMesh()->GetBoneIndex(TEXT("head")) != INDEX_NONE ? GetMesh()->GetSocketLocation(TEXT("head")) : GetActorLocation();
+		UGameplayStatics::PlaySoundAtLocation(this, Sound, Mouth, 1.f, OwnPitch * FMath::FRandRange(0.95f, 1.05f));
+	}
+}
+
+void AShiftEnemy::Moan()
+{
+	if (bIsDead)
+	{
+		return;
+	}
+	Say(IdleSounds);
+	GetWorldTimerManager().SetTimer(MoanTimer, this, &AShiftEnemy::Moan, FMath::FRandRange(IdleSoundInterval.X, FMath::Max(IdleSoundInterval.X, IdleSoundInterval.Y)), false);
 }
 
 // --- Attack ---
@@ -91,6 +121,7 @@ bool AShiftEnemy::TryAttack(AActor* Target)
 	NextAttackTime = Now + AttackInterval;
 	AttackTarget = Target;
 	GetWorldTimerManager().SetTimer(AttackTimer, this, &AShiftEnemy::LandAttack, AttackWindup, false);
+	Say(AttackSounds);
 
 	UAnimInstance* Animation = GetMesh()->GetAnimInstance();
 	if (Animation && AttackAnimations.Num() > 0)
@@ -143,7 +174,11 @@ float AShiftEnemy::TakeDamage(float Damage, const FDamageEvent& DamageEvent, ACo
 	{
 		Die();
 	}
-	else if (AShiftEnemyController* Brain = GetController<AShiftEnemyController>(); Brain && EventInstigator && EventInstigator->GetPawn())
+	else
+	{
+		Say(HurtSounds);
+	}
+	if (AShiftEnemyController* Brain = GetController<AShiftEnemyController>(); Brain && !bIsDead && EventInstigator && EventInstigator->GetPawn())
 	{
 		// Getting shot tells it where the shooter stands.
 		Brain->Investigate(EventInstigator->GetPawn()->GetActorLocation());
@@ -155,6 +190,8 @@ void AShiftEnemy::Die()
 {
 	bIsDead = true;
 	CancelAttack();
+	GetWorldTimerManager().ClearTimer(MoanTimer);
+	Say(DeathSounds);
 	ReceiveDied();
 	OnDied.Broadcast(this);
 

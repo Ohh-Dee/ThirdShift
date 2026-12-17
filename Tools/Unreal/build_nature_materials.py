@@ -133,6 +133,31 @@ return C * Shape * (0.12 + Ray * Ray) * End * Bright;
     instance("Aurora", m.finish())
 
 
+def light_beam():
+    """The visible cone of the flashlight: light that hits dust in the air. Brightest at the lamp, gone after a few metres,
+    soft at its sides, and it never shows a hard line where it touches a wall."""
+    m = Recipe("M_TS_LightBeam", blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True, shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
+    uv = m.node(unreal.MaterialExpressionTextureCoordinate)
+    edge = m.node(unreal.MaterialExpressionFresnel, exponent=1.0, base_reflect_fraction=0.0)
+    soft = m.node(unreal.MaterialExpressionDepthFade, fade_distance_default=60.0)
+    near = m.node(unreal.MaterialExpressionCameraPositionWS)
+    glow = m.formula("""
+float Along = 1 - UV.y;                                   // Unreal counts UV.y downward: 0 at the far end.
+float Shape = smoothstep(0.0, 0.04, Along) * pow(saturate(1 - Along), 1.8);
+float Side = pow(saturate(1 - Edge), 1.5);                 // Looking at the cone's edge = little dust in the way.
+float Close = saturate(distance(Cam, P) / 120);           // Fades when a piece of it is right in front of the camera.
+// Is the camera inside the cone? Then you would look through its walls everywhere and see only fog. Here, in the cone's own
+// numbers (tip at 0, 100 long along X, 44 wide at the end), it fades out.
+float Radius = length(Local.yz);
+float Inside = smoothstep(-15, 10, Local.x) * (1 - smoothstep(0.44 * max(Local.x, 0) + 0.4 - 6, 0.44 * max(Local.x, 0) + 0.4 + 10, Radius));
+return float3(1.0, 0.93, 0.80) * Shape * Side * Soft * Close * (1 - 0.9 * Inside) * Bright;
+""", FLOAT3, UV=uv, Edge=edge, Soft=soft, Cam=near, P=m.node(unreal.MaterialExpressionWorldPosition), Bright=m.number("Bright", 0.35),
+                     Local=m.link(near, m.node(unreal.MaterialExpressionTransformPosition, transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD,
+                                                    transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL)))
+    m.out(OUT.MP_EMISSIVE_COLOR, glow)
+    instance("LightBeam", m.finish())
+
+
 def bottles():
     """See-through plastic with water in it. At the edges you look through more of it, so there it is darker and shinier."""
     m = Recipe("M_TS_Bottle", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
@@ -152,6 +177,7 @@ def bottles():
 
 
 needles()
+light_beam()
 bottles()
 weather()
 aurora()

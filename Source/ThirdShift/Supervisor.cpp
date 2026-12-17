@@ -1,6 +1,10 @@
 // Third Shift
 
 #include "Supervisor.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimSequenceBase.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/DamageEvents.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GuardCharacter.h"
@@ -26,8 +30,13 @@ float ASupervisor::TakeDamage(float Damage, const FDamageEvent& DamageEvent, ACo
 	{
 		return 0.f;
 	}
+	bool bHead = false;
+	if (DamageEvent.IsOfType(FPointDamageEvent::ClassID))
+	{
+		bHead = HeadBones.Contains(static_cast<const FPointDamageEvent&>(DamageEvent).HitInfo.BoneName);
+	}
 	const float Taken = Super::TakeDamage(Damage, DamageEvent, EventInstigator, DamageCauser);
-	if (!IsDead() && MaxHealth - Health >= StunDamage)
+	if (!IsDead() && (MaxHealth - Health >= StunDamage || (bHead && bHeadshotDazes && Taken > 0.f)))
 	{
 		SetStunned(true);
 	}
@@ -44,14 +53,25 @@ void ASupervisor::SetStunned(bool bNewStunned)
 		Brain->StopMovement();
 		Brain->SetActorTickEnabled(!bStunned); // No ticking = no thinking.
 	}
+	UAnimInstance* Animation = GetMesh()->GetAnimInstance();
 	if (bStunned)
 	{
+		UGameplayStatics::PlaySoundAtLocation(this, DazeSound, GetActorLocation());
+		if (Animation && DazeAnimation)
+		{
+			const int32 Loops = FMath::CeilToInt32(StunTime * DazeAnimationSpeed / FMath::Max(0.1f, DazeAnimation->GetPlayLength())) + 1;
+			Animation->PlaySlotAnimationAsDynamicMontage(DazeAnimation, TEXT("DefaultSlot"), 0.2f, 0.4f, DazeAnimationSpeed, Loops);
+		}
 		CancelAttack();
 		GetCharacterMovement()->DisableMovement();
 		GetWorldTimerManager().SetTimer(StunTimer, this, &ASupervisor::HandleStunOver, StunTime, false);
 	}
 	else
 	{
+		if (Animation)
+		{
+			Animation->StopSlotAnimation(0.4f, TEXT("DefaultSlot"));
+		}
 		GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	}
 	ReceiveStunChanged(bStunned);

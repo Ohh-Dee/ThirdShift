@@ -30,9 +30,17 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Game")
 	ENightResult Result = ENightResult::Playing;
 
-	/** Seconds between the end of the night and the end screen. */
+	/** Seconds between the end of the night (or of the jump scare) and the lose screen. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Game", meta = (ClampMin = "0.1"))
 	float EndScreenDelay = 2.5f;
+
+	/** At 6 AM the screen fades to black in this many seconds... */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Game", meta = (ClampMin = "0"))
+	float WinFadeTime = 1.5f;
+
+	/** ...stays black and quiet for this long, and then "6 AM, YOU WON" appears. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Game", meta = (ClampMin = "0"))
+	float WinBlackTime = 2.f;
 
 	/** Use a Widget Blueprint child here, or leave the plain built-in screen. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Menu")

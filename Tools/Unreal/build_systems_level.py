@@ -211,7 +211,7 @@ def gameplay():
     doors = [place("BP_NightSafeDoor", "SafeDoor_Hub", (0, 300, 0), 180), place("BP_NightSafeDoor", "SafeDoor_Archive", (-400, 600, 0), -90)]
     room = place(unreal.SafeRoom, "SafeRoom", (-400, 300, 150), doors=doors)
     room.get_editor_property("area").set_editor_property("box_extent", unreal.Vector(385, 285, 160))
-    place("BP_NightAmmoBox", "AmmoBox", (-660, 70, 0), 90)
+    place("BP_NightAmmoBox", "AmmoBox", (-660, 34, 0), 90)       # Hangs on the wall: its back is 19 cm behind its middle.
 
     cameras = [place("BP_NightCamera", "Camera_" + label, spot, yaw, camera_name="CAM %02d - %s" % (i + 1, title)) for i, (label, title, spot, yaw) in enumerate((
         ("Hub", "OFFICE", (14, 1120, 270), -35),

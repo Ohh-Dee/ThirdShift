@@ -1,6 +1,13 @@
 // Third Shift
 
 #include "GuardCharacter.h"
+#include "AnimationRuntime.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimSequenceBase.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/AudioComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "BodyPartsComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -62,10 +69,12 @@ AGuardCharacter::AGuardCharacter()
 
 	BodyParts = CreateDefaultSubobject<UBodyPartsComponent>(TEXT("BodyParts"));
 
-	// It hangs in front of the chest. On the camera it would throw the guard's own shadow over everything.
+	// The light moves every frame (see UpdateFlashlight), so where it starts here does not matter.
 	Flashlight = CreateDefaultSubobject<USpotLightComponent>(TEXT("Flashlight"));
 	Flashlight->SetupAttachment(RootComponent);
-	Flashlight->SetRelativeLocation(FVector(35.f, 0.f, 45.f));
+	Flashlight->SetUsingAbsoluteLocation(true);
+	Flashlight->SetUsingAbsoluteRotation(true);
+	Flashlight->SetSourceRadius(4.f);       // A lamp, not a point: softer shadow edges.
 	Flashlight->SetIntensity(FlashlightBrightness);
 	Flashlight->SetAttenuationRadius(5000.f);
 	Flashlight->SetInnerConeAngle(11.f);
@@ -73,6 +82,25 @@ AGuardCharacter::AGuardCharacter()
 	Flashlight->SetLightColor(FLinearColor(1.f, 0.93f, 0.8f));
 	Flashlight->SetVolumetricScatteringIntensity(0.5f);
 	Flashlight->SetVisibility(false);
+
+	FlashlightBeam = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FlashlightBeam"));
+	FlashlightBeam->SetupAttachment(RootComponent);
+	FlashlightBeam->SetUsingAbsoluteLocation(true);
+	FlashlightBeam->SetUsingAbsoluteRotation(true);
+	FlashlightBeam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	FlashlightBeam->SetCastShadow(false);
+	FlashlightBeam->SetVisibility(false);
+
+	Breathing = CreateDefaultSubobject<UAudioComponent>(TEXT("Breathing"));
+	Breathing->SetupAttachment(RootComponent);
+	Breathing->SetAutoActivate(false);
+
+	// A small hop: he is a guard, not an athlete. Most obstacles are taken by vaulting.
+	GetCharacterMovement()->JumpZVelocity = 450.f;
+	// Walk up snow drifts and dirt hills (the default is 44.8 degrees), and over curbs and roots without jumping.
+	GetCharacterMovement()->SetWalkableFloorAngle(52.f);
+	GetCharacterMovement()->MaxStepHeight = 50.f;
+	GetCharacterMovement()->AirControl = 0.3f;
 
 	HUDClass = UGuardHUDWidget::StaticClass();
 }
@@ -84,6 +112,21 @@ void AGuardCharacter::BeginPlay()
 	ShoulderRoom = ShoulderOffset;
 	UpdateMoveSpeed();
 	SpawnWeapons();
+
+	// Where the lamp sits, as seen from its bone. Then it follows the bone in every animation.
+	if (const USkinnedAsset* Body = GetMesh()->GetSkinnedAsset())
+	{
+		const FReferenceSkeleton& Bones = Body->GetRefSkeleton();
+		const int32 Index = Bones.FindBoneIndex(ChestLampBone);
+		if (Index != INDEX_NONE)
+		{
+			LampFromBone = FAnimationRuntime::GetComponentSpaceTransformRefPose(Bones, Index).InverseTransformPosition(ChestLampPosition);
+		}
+	}
+	const int32 Lens = GetMesh()->GetMaterialIndex(TEXT("LampLens"));
+	LampLens = Lens != INDEX_NONE ? GetMesh()->CreateDynamicMaterialInstance(Lens) : nullptr;
+	SetLampGlow(false);
+	LightRotation = GetActorRotation();
 }
 
 // --- Input ---
@@ -166,6 +209,11 @@ void AGuardCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	{
 		Input->BindAction(SwitchShoulderAction, ETriggerEvent::Started, this, &AGuardCharacter::SwitchShoulder);
 	}
+	if (JumpAction)
+	{
+		Input->BindAction(JumpAction, ETriggerEvent::Started, this, &AGuardCharacter::JumpOrVault);
+		Input->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+	}
 	if (FlashlightAction)
 	{
 		Input->BindAction(FlashlightAction, ETriggerEvent::Started, this, &AGuardCharacter::ToggleFlashlight);
@@ -181,6 +229,10 @@ void AGuardCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 
 void AGuardCharacter::Move(const FInputActionValue& Value)
 {
+	if (IsVaulting())
+	{
+		return;
+	}
 	const FVector2D Input = Value.Get<FVector2D>(); // X = right, Y = forward
 
 	// "Forward" means where the camera looks, but flat. Otherwise looking down would walk into the floor.
@@ -244,7 +296,10 @@ void AGuardCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	UpdateVault(DeltaTime);
+	UpdateBreathing(DeltaTime);
 	UpdateCamera(DeltaTime);
+	UpdateJumpScare(DeltaTime);
 	UpdateAmmoWidget();
 	UpdateSprintNoise(DeltaTime);
 
@@ -267,34 +322,248 @@ FText AGuardCharacter::GetMessageText() const
 	return GetWorld()->GetTimeSeconds() < MessageEnd ? Message : FText::GetEmpty();
 }
 
+bool AGuardCharacter::IsFlashlightOn() const
+{
+	return Flashlight->IsVisible();
+}
+
 void AGuardCharacter::ToggleFlashlight()
 {
 	if (!bIsDead)
 	{
-		Flashlight->ToggleVisibility();
+		const bool bOn = !Flashlight->IsVisible();
+		Flashlight->SetVisibility(bOn);
+		FlashlightBeam->SetVisibility(bOn);
+		SetLampGlow(bOn);
 		UGameplayStatics::PlaySoundAtLocation(this, FlashlightSound, GetActorLocation());
 	}
 }
 
+void AGuardCharacter::SetLampGlow(bool bOn)
+{
+	if (LampLens)
+	{
+		LampLens->SetScalarParameterValue(TEXT("Glow"), bOn ? 60.f : 0.f);
+	}
+}
+
+FVector AGuardCharacter::GetChestLampLocation() const
+{
+	if (LampFromBone.IsZero() || GetMesh()->GetBoneIndex(ChestLampBone) == INDEX_NONE)
+	{
+		return GetActorLocation() + GetActorRotation().RotateVector(FVector(20.f, -10.f, 50.f)); // A body without the bone.
+	}
+	return GetMesh()->GetSocketTransform(ChestLampBone).TransformPosition(LampFromBone);
+}
+
 void AGuardCharacter::UpdateFlashlight(float DeltaTime)
 {
-	Flashlight->SetWorldRotation(GetBaseAimRotation());
+	// The lamp is fixed to his chest, so it mainly points where his body faces. The camera may pull it a bit to the side,
+	// and up or down, but only while it looks more or less the same way as he does: behind him it would shine into his back.
+	const FRotator Body = GetActorRotation();
+	const FRotator View = GetControlRotation();
+	const float Away = FRotator::NormalizeAxis(View.Yaw - Body.Yaw);
+	const float Pitch = FMath::Clamp(FRotator::NormalizeAxis(View.Pitch), -50.f, 35.f) * FMath::Max(0.f, FMath::Cos(FMath::DegreesToRadians(Away)));
+	const FRotator Wanted(Pitch, Body.Yaw + FMath::Clamp(Away, -FlashlightTurnLimit, FlashlightTurnLimit), 0.f);
+	LightRotation = FMath::RInterpTo(LightRotation, Wanted, DeltaTime, 12.f);
+
+	const FVector Lamp = GetChestLampLocation();
+	const FVector Ahead = LightRotation.Vector();
+	FlashlightBeam->SetWorldLocationAndRotation(Lamp, LightRotation);
 	if (!Flashlight->IsVisible())
 	{
 		return;
 	}
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(Flashlight), false, this);
+	TArray<AActor*> Attached; // The gun in his hands is not a wall.
+	GetAttachedActors(Attached);
+	Params.AddIgnoredActors(Attached);
+	FHitResult Hit;
+	float Reach = FlashlightReach;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Lamp, Lamp + Ahead * (FlashlightReach + 25.f), ECC_Visibility, Params))
+	{
+		Reach = FMath::Max(0.f, Hit.Distance - 25.f);
+	}
+	Flashlight->SetWorldLocationAndRotation(Lamp + Ahead * Reach, LightRotation);
+
 	// Light gets four times as strong at half the distance. Eyes get used to that, this camera does not. So measure, and dim.
 	const FVector Start = Flashlight->GetComponentLocation();
-	FHitResult Hit;
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(Flashlight), false, this);
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Flashlight->GetForwardVector() * 700.f, ECC_Visibility, Params);
 	const float Share = FMath::Clamp(FMath::Pow((bHit ? Hit.Distance : 700.f) / 700.f, 1.4f), 0.05f, 1.f);
 	Flashlight->SetIntensity(FMath::FInterpTo(Flashlight->Intensity, FlashlightBrightness * Share, DeltaTime, 10.f));
 }
 
+// --- Jumping and vaulting ---
+
+void AGuardCharacter::JumpOrVault()
+{
+	if (bIsDead || IsAtDesk() || IsVaulting() || GetCharacterMovement()->IsFalling())
+	{
+		return;
+	}
+	if (!TryVault())
+	{
+		Jump();
+		UGameplayStatics::PlaySoundAtLocation(this, JumpSound, GetActorLocation());
+	}
+}
+
+bool AGuardCharacter::TryVault()
+{
+	const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector Feet = GetActorLocation() - FVector(0.f, 0.f, Half);
+	// Forward is where he walks, or where he faces when he stands still.
+	FVector Forward = GetVelocity().GetSafeNormal2D();
+	if (Forward.IsNearlyZero())
+	{
+		Forward = GetActorForwardVector().GetSafeNormal2D();
+	}
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(Vault), false, this);
+	TArray<AActor*> Attached;
+	GetAttachedActors(Attached);
+	Params.AddIgnoredActors(Attached);
+	UWorld* World = GetWorld();
+
+	// 1. Is there something in front of his knees?
+	FHitResult Wall;
+	const FVector Knee = Feet + FVector(0.f, 0.f, VaultMinHeight + 5.f);
+	if (!World->SweepSingleByChannel(Wall, Knee, Knee + Forward * VaultReach, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(10.f), Params)
+		|| Cast<APawn>(Wall.GetActor()))
+	{
+		return false;
+	}
+
+	// 2. How high is it? Feel for its top just behind the front edge, from above.
+	const FVector Edge = Wall.ImpactPoint + Forward * 20.f;
+	FHitResult Top;
+	const FVector Above(Edge.X, Edge.Y, Feet.Z + VaultMaxHeight + 20.f);
+	if (!World->SweepSingleByChannel(Top, Above, FVector(Edge.X, Edge.Y, Feet.Z), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(8.f), Params)
+		|| Top.bStartPenetrating)
+	{
+		return false;
+	}
+	const float Height = Top.ImpactPoint.Z - Feet.Z;
+	if (Height < VaultMinHeight || Height > VaultMaxHeight)
+	{
+		return false;
+	}
+
+	// 3. Over it (a fence, a log) if there is floor behind it, or else onto it (a crate, a rock).
+	const FCollisionShape Body = FCollisionShape::MakeCapsule(Radius, Half);
+	const float Arc = Top.ImpactPoint.Z + Half + 12.f;
+	auto Fits = [&](const FVector& Spot) { return !World->OverlapBlockingTestByChannel(Spot, FQuat::Identity, ECC_Pawn, Body, Params); };
+	auto FloorAt = [&](const FVector& Spot, FVector& Out)
+	{
+		FHitResult Floor;
+		if (World->LineTraceSingleByChannel(Floor, FVector(Spot.X, Spot.Y, Arc), FVector(Spot.X, Spot.Y, Feet.Z - VaultMaxHeight), ECC_Pawn, Params)
+			&& Floor.ImpactNormal.Z > 0.7f)
+		{
+			Out = Floor.ImpactPoint + FVector(0.f, 0.f, Half + 2.f);
+			return true;
+		}
+		return false;
+	};
+	FVector Land;
+	bool bFound = false;
+	for (float Beyond = 70.f; Beyond <= 130.f && !bFound; Beyond += 30.f)
+	{
+		FVector Spot = Wall.ImpactPoint + Forward * (Beyond + Radius);
+		bFound = FloorAt(Spot, Land) && Land.Z < Arc && Fits(Land)
+			&& !World->SweepTestByChannel(FVector(GetActorLocation().X, GetActorLocation().Y, Arc), FVector(Land.X, Land.Y, Arc), FQuat::Identity, ECC_Pawn, Body, Params);
+	}
+	if (!bFound)
+	{
+		bFound = FloorAt(Edge + Forward * (Radius - 5.f), Land) && Fits(Land);
+	}
+	if (!bFound)
+	{
+		return false;
+	}
+
+	VaultStart = GetActorLocation();
+	VaultEnd = Land;
+	VaultTop = Arc;
+	VaultLeft = VaultTime;
+	SetAiming(false);
+	SetActorRotation(Forward.Rotation());
+	GetCharacterMovement()->SetMovementMode(MOVE_Flying); // We move him ourselves, along the arc.
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Ignore);
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Ignore);
+	if (UAnimInstance* Animation = GetMesh()->GetAnimInstance(); Animation && VaultAnimation)
+	{
+		Animation->PlaySlotAnimationAsDynamicMontage(VaultAnimation, TEXT("DefaultSlot"), 0.1f, 0.2f, VaultAnimation->GetPlayLength() / VaultTime);
+	}
+	UGameplayStatics::PlaySoundAtLocation(this, JumpSound, GetActorLocation());
+	return true;
+}
+
+void AGuardCharacter::UpdateVault(float DeltaTime)
+{
+	if (VaultLeft <= 0.f)
+	{
+		return;
+	}
+	VaultLeft = FMath::Max(0.f, VaultLeft - DeltaTime);
+	const float T = 1.f - VaultLeft / VaultTime;
+	// Up quickly, over, and down: a sine bump on top of a straight line.
+	const float Smooth = FMath::SmoothStep(0.f, 1.f, T);
+	FVector Spot = FMath::Lerp(VaultStart, VaultEnd, Smooth);
+	const float Base = FMath::Lerp(VaultStart.Z, VaultEnd.Z, Smooth);
+	Spot.Z = Base + (VaultTop - FMath::Lerp(VaultStart.Z, VaultEnd.Z, 0.5f)) * FMath::Sin(PI * FMath::Min(1.f, T * 1.15f));
+	SetActorLocation(Spot);
+	if (VaultLeft <= 0.f)
+	{
+		SetActorLocation(VaultEnd);
+		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+		GetCharacterMovement()->SetMovementMode(MOVE_Falling); // He finds the floor by himself.
+		UGameplayStatics::PlaySoundAtLocation(this, LandSound, GetActorLocation());
+	}
+}
+
+void AGuardCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	if (!IsVaulting())
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, LandSound, GetActorLocation());
+	}
+}
+
+// --- Breathing ---
+
+void AGuardCharacter::UpdateBreathing(float DeltaTime)
+{
+	const bool bRunning = IsSprinting() || IsVaulting();
+	OutOfBreath = FMath::Clamp(OutOfBreath + DeltaTime / (bRunning ? SecondsToOutOfBreath : -SecondsToCalmDown), 0.f, 1.f);
+	if (!Breathing->Sound || bIsDead)
+	{
+		Breathing->Stop();
+		return;
+	}
+	const float Loudness = FMath::SmoothStep(0.05f, 0.6f, OutOfBreath);
+	if (Loudness > 0.01f && !Breathing->IsPlaying())
+	{
+		Breathing->Play(FMath::FRandRange(0.f, 2.f));
+	}
+	else if (Loudness <= 0.01f && Breathing->IsPlaying())
+	{
+		Breathing->Stop();
+	}
+	Breathing->SetVolumeMultiplier(Loudness);
+	Breathing->SetPitchMultiplier(0.92f + 0.16f * OutOfBreath); // Faster when he is more tired.
+}
+
 void AGuardCharacter::UpdateCamera(float DeltaTime)
 {
 	UpdateFlashlight(DeltaTime);
+	if (ScareTime >= 0.f)
+	{
+		return; // The jump scare holds the camera.
+	}
 
 	// These two numbers run from 0 to 1 and back, like the timelines in BP_Guard.
 	AimAlpha = FMath::FInterpConstantTo(AimAlpha, bIsAiming ? 1.f : 0.f, DeltaTime, 1.f / AimZoomTime);
@@ -590,6 +859,10 @@ float AGuardCharacter::TakeDamage(float Damage, const FDamageEvent& DamageEvent,
 		CurrentDesk->ExitCameras();
 	}
 
+	if (Cast<APawn>(DamageCauser))
+	{
+		LastAttacker = DamageCauser; // Whoever lands the last hit gets the close-up.
+	}
 	Health = FMath::Max(0.f, Health - Taken);
 	OnHealthChanged.Broadcast(Health, MaxHealth);
 	if (Health <= 0.f)
@@ -619,6 +892,73 @@ void AGuardCharacter::Die()
 		GetMesh()->SetSimulatePhysics(true);
 	}
 
+	// The camera flies into the face of whoever did it. Without a killer (a test, a fall) there is no scare.
+	Killer = LastAttacker;
+	if (Killer.IsValid() && JumpScareTime > 0.f)
+	{
+		ScareTime = 0.f;
+		ScareFrom = Camera->GetComponentLocation();
+		Camera->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
+		Flashlight->SetVisibility(false);
+		FlashlightBeam->SetVisibility(false);
+		UGameplayStatics::PlaySound2D(this, JumpScareSound);
+		if (APawn* Attacker = Cast<APawn>(Killer.Get()); Attacker && Attacker->GetController())
+		{
+			Attacker->GetController()->StopMovement();
+		}
+	}
+	else
+	{
+		UGameplayStatics::PlaySound2D(this, FlatlineSound);
+	}
 	ReceiveDied();
 	OnDied.Broadcast();
+}
+
+float AGuardCharacter::GetJumpScareLength() const
+{
+	return ScareTime >= 0.f ? JumpScareTime : 0.f;
+}
+
+void AGuardCharacter::UpdateJumpScare(float DeltaTime)
+{
+	if (ScareTime < 0.f || ScareTime > JumpScareTime + 5.f)
+	{
+		return;
+	}
+	ScareTime += DeltaTime;
+	const AActor* Who = Killer.Get();
+	if (!Who)
+	{
+		return;
+	}
+	// The face: the head bone of a character, or somewhere high on anything else.
+	FVector Face = Who->GetActorLocation() + FVector(0.f, 0.f, 70.f);
+	if (const ACharacter* Body = Cast<ACharacter>(Who); Body && Body->GetMesh()->GetBoneIndex(TEXT("head")) != INDEX_NONE)
+	{
+		Face = Body->GetMesh()->GetSocketLocation(TEXT("head")) + FVector(0.f, 0.f, 4.f);
+	}
+	FVector Front = (ScareFrom - Face).GetSafeNormal2D();
+	if (Front.IsNearlyZero())
+	{
+		Front = Who->GetActorForwardVector();
+	}
+	// A fast lunge to right in front of the face, then it stays there and shakes.
+	const float Lunge = FMath::InterpEaseOut(0.f, 1.f, FMath::Clamp(ScareTime / 0.22f, 0.f, 1.f), 3.f);
+	const FVector Close = Face + Front * 34.f - FVector(0.f, 0.f, 3.f);
+	const float Shake = 3.f * FMath::Exp(-ScareTime * 1.5f);
+	const FVector Jitter(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f));
+	const FVector Spot = FMath::Lerp(ScareFrom, Close, Lunge) + Jitter * Shake * 0.4f;
+	const FRotator Look = (Face - Spot).Rotation() + FRotator(Jitter.X, Jitter.Y, Jitter.Z * 2.f) * Shake;
+	Camera->SetWorldLocationAndRotation(Spot, Look);
+	Camera->SetFieldOfView(FMath::Lerp(DefaultFOV, 60.f, Lunge));
+
+	if (ScareTime - DeltaTime < JumpScareTime && ScareTime >= JumpScareTime)
+	{
+		if (APlayerController* Player = GetController<APlayerController>(); Player && Player->PlayerCameraManager)
+		{
+			Player->PlayerCameraManager->StartCameraFade(0.f, 1.f, 0.15f, FLinearColor::Black, false, true);
+		}
+		UGameplayStatics::PlaySound2D(this, FlatlineSound);
+	}
 }

@@ -47,21 +47,21 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power")
 	float Power = 100.f;
 
-	/** Power lost per second, always. */
+	/** Power lost per second, always. Very little: the power only runs out when breakers stay broken or doors stay shut. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
-	float BaseDrain = 0.15f;
+	float BaseDrain = 0.02f;
 
 	/** Extra power lost per second while someone watches the cameras. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
-	float CameraDrain = 0.35f;
+	float CameraDrain = 0.05f;
 
 	/** Extra power lost per second for each broken panel. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
-	float BrokenPanelDrain = 0.3f;
+	float BrokenPanelDrain = 0.35f;
 
 	/** Extra power lost per second for each closed safe door. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Power", meta = (ClampMin = "0"))
-	float DoorDrain = 0.1f;
+	float DoorDrain = 0.2f;
 
 	/** The security desk sets this while the player watches the cameras. */
 	UPROPERTY(BlueprintReadWrite, Category = "ThirdShift|Power")
@@ -125,6 +125,16 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0.1"))
 	float BreakIntervalMax = 70.f;
 
+	/** How often the breaker of the moving room (the one with a Shift Room To Trigger) breaks at least in one night.
+	 *  Spread over the night, so the room changes several times in every run. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0"))
+	int32 MinRoomPanelBreaks = 3;
+	/** Other times, that breaker is this many times as likely to break as any other one. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Panel", meta = (ClampMin = "0"))
+	float RoomPanelWeight = 3.f;
+	/** How often the moving room's breaker broke this night. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Panel")
+	int32 RoomPanelBreaks = 0;
 	// --- Sound ---
 
 	/** The machines stop. */

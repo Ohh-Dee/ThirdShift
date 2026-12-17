@@ -34,6 +34,7 @@ SLOTS = {
     "Brows": (None, (0.5, 0.45, 0.4), 0.70, 0, None, 0, True),
     "Lashes": (None, (0.3, 0.3, 0.3), 0.70, 0, None, 0, True),
     "Hair": (None, (0.75, 0.68, 0.6), 0.55, 0, None, 0, True),
+    "HairCards": ("T_P_HairStrands", (0.85, 0.80, 0.75), 0.48, 0, None, 0, True),   # Single hairs over the hair, on Jimbo.
     "Shirt": (None, (0.50, 0.56, 0.70), 0.85, 0, "Fabric", 0.35, False),
     "Trousers": (None, (0.24, 0.24, 0.28), 0.85, 0, "Fabric", 0.35, False),
     "Cap": ("T_TS_Paint", (0.022, 0.028, 0.055), 0.88, 0, "Fabric", 0.7, False),
@@ -46,6 +47,7 @@ SLOTS = {
     "Leather": ("T_TS_Paint", (0.022, 0.019, 0.017), 0.42, 0, "Concrete", 0.5, False),
     "Metal": ("T_TS_Metal", (0.62, 0.60, 0.56), 0.28, 1, None, 0, False),
     "Plastic": ("T_TS_Paint", (0.022, 0.022, 0.024), 0.50, 0, "Concrete", 0.2, False),
+    "LampLens": ("T_TS_Paint", (1.0, 0.92, 0.78), 0.05, 0, None, 0, False),     # The chest lamp's glass. Glow set by C++.
     "Patch_Back": ("T_P_Patch_Back", WHITE, 0.85, 0, None, 0, True),
     "Patch_Cap": ("T_P_Patch_Cap", WHITE, 0.85, 0, None, 0, True),
     "Patch_Name": ("T_P_Patch_Name", WHITE, 0.30, 0.8, None, 0, False),
@@ -165,7 +167,9 @@ def build_master(name, skin):
                     F=(fine, "RGB"), Fine=number("FineAmount", 0, -1100, 1000))
     out = unreal.MaterialProperty
     for source, output, target in ((color, "", out.MP_BASE_COLOR), (rough, "", out.MP_ROUGHNESS), (bumps, "", out.MP_NORMAL), (shade, "", out.MP_AMBIENT_OCCLUSION),
-                                   (number("Metallic", 0, -600, 300), "", out.MP_METALLIC), (base, "A", out.MP_OPACITY_MASK)):
+                                   (number("Metallic", 0, -600, 300), "", out.MP_METALLIC), (base, "A", out.MP_OPACITY_MASK),
+                                   # Glow: only the lamp on Jimbo's chest uses it. The guard's C++ turns it up when the flashlight is on.
+                                   (formula("return Tint * Glow;", three, -600, 550, Tint=tint, Glow=number("Glow", 0, -1100, 1150)), "", out.MP_EMISSIVE_COLOR)):
         if not edit.connect_material_property(source, output, target):
             ts.fail("%s: could not connect %s" % (name, target))
     if skin:

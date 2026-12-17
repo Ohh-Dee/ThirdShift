@@ -8,6 +8,10 @@
 
 class ASecurityDesk;
 class AWeapon;
+class UAnimSequenceBase;
+class UAudioComponent;
+class UMaterialInstanceDynamic;
+class UStaticMeshComponent;
 class UBodyPartsComponent;
 class UCameraComponent;
 class UGuardHUDWidget;
@@ -52,9 +56,31 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Body")
 	TObjectPtr<UBodyPartsComponent> BodyParts;
 
-	/** On with F. Shines where the camera looks. */
+	/** On with F. The lamp hangs on his right shoulder strap and shines where his body faces, and up to
+	 *  FlashlightTurnLimit degrees toward where the camera looks. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Flashlight")
 	TObjectPtr<USpotLightComponent> Flashlight;
+
+	/** The soft visible cone of light that comes out of the lamp. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Flashlight")
+	TObjectPtr<UStaticMeshComponent> FlashlightBeam;
+
+	/** Where the lamp sits on the body, in the mesh's own space and standard pose (cm). make_people.py prints it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Flashlight")
+	FVector ChestLampPosition = FVector(-11.4f, 17.8f, 141.9f);
+
+	/** The bone the lamp moves with. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Flashlight")
+	FName ChestLampBone = TEXT("spine_05");
+
+	/** The light itself starts this far in front of the lamp, in cm: past his hands and the gun, so they never throw
+	 *  a shadow over everything. Close to a wall it comes back. The visible beam still starts at the lamp. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Flashlight", meta = (ClampMin = "0"))
+	float FlashlightReach = 75.f;
+
+	/** How far the light may turn away from where his body faces, toward the camera, in degrees. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Flashlight", meta = (ClampMin = "0", ClampMax = "180"))
+	float FlashlightTurnLimit = 70.f;
 
 	/** How bright it is on something far away. Close to a wall it dims by itself, or you would only see a white spot. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Flashlight", meta = (ClampMin = "0"))
@@ -73,6 +99,65 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
 	float AimWalkSpeed = 150.f;
+
+	/** Space: jump. In front of a low wall, a log or a rock he vaults over it or climbs onto it instead. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Input")
+	TObjectPtr<UInputAction> JumpAction;
+
+	/** Lowest and highest obstacle he vaults, in cm above his feet. Lower ones he simply steps on. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float VaultMinHeight = 30.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float VaultMaxHeight = 140.f;
+
+	/** How far in front of him an obstacle may be, in cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float VaultReach = 80.f;
+
+	/** Seconds a vault takes. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement", meta = (ClampMin = "0.1"))
+	float VaultTime = 0.6f;
+
+	/** Played during a vault, on the slot DefaultSlot. Swap it for a real vault animation if you get one. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	TObjectPtr<UAnimSequenceBase> VaultAnimation;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> JumpSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> LandSound;
+
+	/** Panting. It gets louder the longer he sprints, and calms down when he stops. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Sound")
+	TObjectPtr<UAudioComponent> Breathing;
+
+	/** Seconds of sprinting until he is fully out of breath. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0.1"))
+	float SecondsToOutOfBreath = 5.f;
+
+	/** Seconds to calm down again. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0.1"))
+	float SecondsToCalmDown = 7.f;
+
+	/** 0 = calm, 1 = out of breath. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Sound")
+	float OutOfBreath = 0.f;
+
+	// --- Dying ---
+
+	/** Seconds the camera stays in the face of whoever killed him. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Health", meta = (ClampMin = "0"))
+	float JumpScareTime = 1.6f;
+
+	/** The long tone of the heart monitor, when the screen goes black. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> FlatlineSound;
+
+	/** Played at full volume when he dies. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> JumpScareSound;
 
 	/** How far away enemies hear sprinting footsteps, in cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Noise")
@@ -261,6 +346,28 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
 	void ToggleFlashlight();
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Actions")
+	bool IsFlashlightOn() const;
+
+	/** Jump, or vault over what stands in front of him. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
+	void JumpOrVault();
+
+	/** Vault if there is something to vault over. Returns false when there is not. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
+	bool TryVault();
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
+	bool IsVaulting() const { return VaultLeft > 0.f; }
+
+	/** Seconds the close-up of his killer takes, or 0 when there is none. The end screen waits for it. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Health")
+	float GetJumpScareLength() const;
+
+	/** True from the end of the jump scare on: the screen is black and the heart monitor shows a flat line. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Health")
+	bool IsPastJumpScare() const { return bIsDead && (ScareTime < 0.f || ScareTime >= JumpScareTime); }
 	void UpdateFlashlight(float DeltaTime);
 
 	/** Show a text at the bottom of the screen, such as a note. */
@@ -290,6 +397,7 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void PawnClientRestart() override;
+	virtual void Landed(const FHitResult& Hit) override;
 
 	/** Runs in Blueprint when the guard dies. Use it for sounds or a death animation. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "ThirdShift|Health", meta = (DisplayName = "On Died"))
@@ -306,6 +414,25 @@ private:
 	void UpdateSprintNoise(float DeltaTime);
 	void UpdateCamera(float DeltaTime);
 	void UpdateAmmoWidget();
+	void UpdateVault(float DeltaTime);
+	void UpdateBreathing(float DeltaTime);
+	void UpdateJumpScare(float DeltaTime);
+	FVector GetChestLampLocation() const;
+	void SetLampGlow(bool bOn);
+
+	float VaultLeft = 0.f;
+	FVector VaultStart = FVector::ZeroVector;
+	FVector VaultEnd = FVector::ZeroVector;
+	float VaultTop = 0.f;           // Height of his middle at the top of the arc.
+	FVector LampFromBone = FVector::ZeroVector;
+	FRotator LightRotation = FRotator::ZeroRotator;
+	float ScareTime = -1.f;         // Seconds since the scare started, or below 0 when there is none.
+	TWeakObjectPtr<AActor> LastAttacker;
+	TWeakObjectPtr<AActor> Killer;
+	FVector ScareFrom = FVector::ZeroVector;
+
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> LampLens;
 
 	/** The largest shoulder offset that fits between the walls here. Side: 1 = right, -1 = left. */
 	float FindShoulderRoom(float Side, float ArmLength) const;

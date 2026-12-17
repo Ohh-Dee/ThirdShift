@@ -201,7 +201,7 @@ def electric_buzz():
         late = np.arange(length) / RATE
         crackle[int(start * RATE):int(start * RATE) + length] += 1.8 * rng.normal(size=length) * np.exp(-late * 30) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 120 * late)))
     hiss = noise(seconds, 2500, 9000) * (0.5 + 0.5 * np.sin(2 * np.pi * 120 * t)) ** 4 * contact
-    save("ElectricBuzz_Loop", np.tanh(0.55 * teeth * contact + 0.5 * hiss + 0.8 * crackle))
+    save("ElectricBuzz_Loop", np.tanh(0.18 * teeth * contact + 0.5 * hiss + 0.8 * crackle))
 
 
 def snow_wind():
@@ -232,6 +232,184 @@ def thunder():
     save("Thunder", fade(np.tanh(1.8 * (0.6 * crack + 2.2 * roll)), 0.002, 1.2))
 
 
+# --- Voices, guns and the guard. Added 2026-12-17 after Oscar's play test. ---
+
+VOWELS = {"uh": (620, 1150, 2500), "aa": (760, 1250, 2600), "oo": (380, 820, 2350), "ee": (300, 2250, 3000), "eh": (560, 1750, 2550), "hh": (700, 1500, 2700)}
+
+
+def shape(sound, envelope, frame=1024):
+    """Change the color of a sound over time. envelope(seconds, pitches) gives the loudness of every pitch at that moment."""
+    hop = frame // 4
+    window = np.hanning(frame)
+    padded = np.concatenate([np.zeros(frame), sound, np.zeros(frame)])
+    out = np.zeros_like(padded)
+    weight = np.zeros_like(padded)
+    pitches = np.fft.rfftfreq(frame, 1 / RATE)
+    for start in range(0, len(padded) - frame, hop):
+        spectrum = np.fft.rfft(padded[start:start + frame] * window)
+        spectrum *= envelope(max(start - frame + frame / 2, 0) / RATE, pitches)
+        out[start:start + frame] += np.fft.irfft(spectrum, frame) * window
+        weight[start:start + frame] += window ** 2
+    return (out / np.maximum(weight, 1e-3))[frame:frame + len(sound)]
+
+
+def formants(vowel_at, sharpness=1.0):
+    """A throat and mouth: three resonances that glide from vowel to vowel. vowel_at(seconds) gives (vowel, vowel, share)."""
+    def envelope(seconds, pitches):
+        a, b, share = vowel_at(seconds)
+        gain = np.zeros_like(pitches)
+        for k, (fa, fb) in enumerate(zip(VOWELS[a], VOWELS[b])):
+            center = fa + (fb - fa) * share
+            width = (90 + 40 * k) / sharpness
+            gain += (1.0, 0.6, 0.3)[k] * np.exp(-((pitches - center) / width) ** 2)
+        return gain + 0.004
+    return envelope
+
+
+def glide(*points):
+    """Vowels over time: glide((0, "uh"), (1.2, "aa")) goes from uh to aa in 1.2 s."""
+    def vowel_at(seconds):
+        for (t0, a), (t1, b) in zip(points, points[1:]):
+            if seconds <= t1:
+                return a, b, np.clip((seconds - t0) / max(t1 - t0, 1e-3), 0, 1)
+        return points[-1][1], points[-1][1], 1.0
+    return vowel_at
+
+
+def throat(t, pitch, rough=0.0, fry=0.0):
+    """The buzz of vocal cords: a saw wave with a shaky pitch. rough = rasping, fry = the creak of a broken voice."""
+    wobble = 1 + 0.025 * np.interp(t, np.linspace(0, t[-1] + 1e-3, 24), rng.normal(size=24))
+    phase = np.cumsum(pitch * wobble) / RATE
+    buzz = sum(np.sin(2 * np.pi * k * phase) / k for k in range(1, int(5000 / np.max(pitch)) + 1))
+    buzz *= 1 + fry * np.sin(np.pi * phase)                                     # Every second pulse weaker: a growl an octave down.
+    buzz *= 1 + rough * np.sin(2 * np.pi * 31 * t + 3 * np.sin(2 * np.pi * 7 * t))
+    return buzz
+
+
+def room(sound, seconds=0.7, dull=3500, wet=0.35):
+    """A room around the sound: many quick echoes that die away. dull = how much the walls swallow the highs."""
+    length = int(seconds * RATE)
+    tail = rng.normal(size=length) * np.exp(-np.arange(length) / RATE / (seconds / 6.9))
+    tail[:int(0.008 * RATE)] = 0
+    tail = np.fft.irfft(np.fft.rfft(tail) / (1 + (np.fft.rfftfreq(length, 1 / RATE) / dull) ** 2), length)
+    size = len(sound) + length
+    echo = np.fft.irfft(np.fft.rfft(sound, size) * np.fft.rfft(tail, size), size)
+    dry = np.concatenate([sound, np.zeros(length)])
+    return dry + wet * echo / np.abs(echo).max() * np.abs(sound).max()
+
+
+def band(sound, low, high):
+    count = len(sound)
+    pitch = np.fft.rfftfreq(count, 1 / RATE)
+    gain = 1 / (1 + (low / np.maximum(pitch, 1e-3)) ** 4) / (1 + (pitch / high) ** 4)
+    return np.fft.irfft(np.fft.rfft(sound) * gain, count)
+
+
+def voice(seconds, pitch, vowels, loud, rough=0.3, fry=0.3, breath=0.25, grit=1.5, sharp=1.0):
+    """A voice from a throat: pitch and loud are functions of time (0 to 1 of the length)."""
+    t = time(seconds)
+    s = t / seconds
+    cords = throat(t, pitch(s), rough, fry) + breath * 6 * rng.normal(size=len(t))
+    said = shape(cords, formants(vowels, sharp))
+    rough_edge = np.tanh(grit * said / np.abs(said).max())
+    return band(rough_edge, 60, 4200) * loud(s)          # The distortion makes hiss up high: a throat does not.
+
+
+def zombie_voices():
+    """Moans, growls and gasps. The bosses use the same voices, deeper (see VoicePitch on the enemies)."""
+    for i, (length, low, vowels) in enumerate(((2.3, 92, glide((0, "oo"), (0.9, "uh"), (2.0, "aa"))), (1.8, 78, glide((0, "uh"), (1.4, "oo"))),
+                                                (2.6, 105, glide((0, "aa"), (1.0, "uh"), (2.3, "oo"))))):
+        moan = voice(length, lambda s: low * (1 + 0.18 * np.sin(np.pi * s) - 0.12 * s), vowels,
+                     lambda s: np.sin(np.pi * np.clip(s * 1.1, 0, 1)) ** 0.8 * (0.8 + 0.2 * np.sin(17 * s)), rough=0.35, fry=0.5, breath=0.18)
+        save("Zombie_Moan_%d" % (i + 1), room(moan, 0.5, 3000, 0.25))
+    for i, (length, low) in enumerate(((1.1, 120), (0.9, 140))):
+        growl = voice(length, lambda s: low * (0.8 + 0.6 * s - 0.5 * s * s), glide((0, "uh"), (0.4, "aa"), (1.0, "aa")),
+                      lambda s: np.clip(s * 8, 0, 1) * (1 - s) ** 0.6, rough=0.8, fry=0.9, breath=0.5, grit=3.0)
+        save("Zombie_Alert_%d" % (i + 1), room(growl, 0.5, 3000, 0.2))
+    for i, low in enumerate((150, 170)):
+        snarl = voice(0.55, lambda s: low * (1.2 - 0.4 * s), glide((0, "eh"), (0.5, "aa")), lambda s: np.clip(s * 12, 0, 1) * (1 - s) ** 1.5,
+                      rough=1.0, fry=1.0, breath=0.7, grit=4.0)
+        save("Zombie_Attack_%d" % (i + 1), room(snarl, 0.35, 3500, 0.2))
+    for i, low in enumerate((130, 115)):
+        grunt = voice(0.35, lambda s: low * (1.1 - 0.3 * s), glide((0, "uh"), (0.3, "uh")), lambda s: np.clip(s * 20, 0, 1) * (1 - s) ** 2,
+                      rough=0.6, fry=0.6, breath=0.6, grit=3.0)
+        save("Zombie_Hurt_%d" % (i + 1), grunt)
+    death = voice(1.6, lambda s: 120 * (1 - 0.55 * s), glide((0, "aa"), (0.8, "uh"), (1.6, "oo")), lambda s: np.clip(s * 10, 0, 1) * (1 - s) ** 1.2,
+                  rough=0.9, fry=0.8, breath=0.4, grit=2.5)
+    gurgle = band(rng.normal(size=len(death)), 200, 900) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 9 * time(1.6)))) * np.linspace(0, 1, len(death)) * 0.4
+    save("Zombie_Death", room(death + gurgle * np.abs(death).max(), 0.6, 3000, 0.25))
+    roar = voice(2.0, lambda s: 70 * (0.9 + 0.5 * np.sin(np.pi * s)), glide((0, "uh"), (0.5, "aa"), (2.0, "aa")),
+                 lambda s: np.clip(s * 6, 0, 1) * (1 - s) ** 0.7, rough=1.2, fry=1.2, breath=0.6, grit=5.0)
+    sub = tone(time(2.0), 42) * np.clip(time(2.0) * 4, 0, 1) * np.exp(-time(2.0) * 1.2) * 0.6
+    save("Boss_Roar", room(roar + sub, 1.2, 2500, 0.35))
+    daze = voice(2.4, lambda s: 85 * (1 - 0.3 * s + 0.08 * np.sin(9 * s)), glide((0, "uh"), (1.2, "oo"), (2.4, "uh")),
+                 lambda s: np.sin(np.pi * s) * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * s) ** 2), rough=0.4, fry=0.6, breath=0.5, grit=1.8)
+    ring = tone(time(2.4), 2900) * np.exp(-time(2.4) * 1.1) * 0.25                           # The ringing in his ears.
+    save("Boss_Daze", room(daze + ring * np.abs(daze).max(), 0.8, 3000, 0.3))
+
+
+def gunshot(length, boom_pitch, boom_time, crack_time, tail, dull, metal):
+    """The bang: a crack of air (very short, all pitches), a boom (low and longer), the gun's metal, and the room."""
+    t = time(length)
+    crack = rng.normal(size=len(t)) * np.exp(-t / crack_time)
+    boom = tone(t, boom_pitch * (1 + 1.5 * np.exp(-t / 0.01))) * np.exp(-t / boom_time)
+    body = band(rng.normal(size=len(t)), 150, 3000) * np.exp(-t / (boom_time * 0.6))
+    clank = sum(np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) for f in metal) * np.exp(-np.maximum(t - 0.02, 0) / 0.03) * (t > 0.02) * 0.15
+    shot = np.tanh(2.5 * (0.9 * crack + 1.3 * boom + 0.8 * body + clank))
+    return room(shot, tail, dull, 0.5)
+
+
+def pump(t0, t, sound):
+    """A shotgun's pump: back, and forward again. Steel on steel, with a short slide in between."""
+    for at, size in ((t0, 1.0), (t0 + 0.17, 1.3)):
+        local = np.clip(t - at, 0, None) * (t >= at)
+        hit = (sum(np.sin(2 * np.pi * f * local) for f in (1900, 3100, 4700, 6300)) * np.exp(-local / 0.012)
+               + band(rng.normal(size=len(t)), 800, 7000) * np.exp(-local / 0.006)) * (t >= at)
+        sound += 0.35 * size * hit
+    slide = band(rng.normal(size=len(t)), 1500, 6000) * ((t > t0 + 0.02) & (t < t0 + 0.15)) * 0.05
+    return sound + slide
+
+
+def guns():
+    pistol = gunshot(1.4, 150, 0.035, 0.0025, 0.9, 4000, (2400, 3800, 5300))
+    save("PistolShot", pistol)
+    shotgun = gunshot(2.0, 78, 0.09, 0.006, 1.5, 2800, (1700, 2600))
+    t = time(len(shotgun) / RATE)
+    save("ShotgunShot", pump(0.5, t, shotgun / np.abs(shotgun).max()))
+
+
+def guard_sounds():
+    # Panting: in through the mouth (thin), out (fuller, with a bit of voice). 8 breaths in 4 s, so it loops.
+    seconds = 4
+    t = time(seconds)
+    beat = (t * 2) % 1.0
+    inhale = noise(seconds, 900, 5000) * np.sin(np.pi * np.clip(beat / 0.38, 0, 1)) ** 2 * (beat < 0.38) * 0.45
+    out_part = np.clip((beat - 0.42) / 0.5, 0, 1)
+    exhale = noise(seconds, 300, 2600) * np.sin(np.pi * out_part) ** 1.5 * (beat > 0.42)
+    hum = tone(t, 115) * np.sin(np.pi * out_part) ** 3 * (beat > 0.42) * 0.12
+    save("Breathing_Loop", inhale + exhale + hum)
+    # A jump: cloth and gear, and a short breath out.
+    t = time(0.45)
+    rustle = band(rng.normal(size=len(t)), 1500, 8000) * np.exp(-t / 0.12)
+    hup = voice(0.3, lambda s: 140 + 0 * s, glide((0, "hh"), (0.3, "uh")), lambda s: np.clip(s * 15, 0, 1) * (1 - s) ** 2, rough=0.1, fry=0.1, breath=1.0, grit=1.0)
+    save("Jump", rustle * 0.5 + np.concatenate([hup, np.zeros(len(t) - len(hup))]) * 0.4)
+    # Landing: boots on the floor, and everything on his belt rattles.
+    t = time(0.5)
+    thud = tone(t, 70 * (1 + np.exp(-t / 0.01))) * np.exp(-t / 0.05) + band(rng.normal(size=len(t)), 200, 3000) * np.exp(-t / 0.02)
+    rattle = sum(np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) for f in (3300, 4100, 5200, 6100)) * np.exp(-np.maximum(t - 0.03, 0) / 0.06) * (t > 0.03) * 0.08
+    save("Land", np.tanh(2 * thud) + rattle)
+    # Death: a hit of noise and a scream, over a deep slam.
+    t = time(2.2)
+    slam = tone(t, 38 * (1 + 2 * np.exp(-t / 0.05))) * np.exp(-t / 0.5) + band(rng.normal(size=len(t)), 40, 2000) * np.exp(-t / 0.08)
+    screech = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.3 * t) + 0 * t) / RATE) for f in (1480, 1566, 2093, 2217)) * np.exp(-t / 0.9) * 0.25
+    scream = voice(2.2, lambda s: 420 * (1 + 0.4 * s), glide((0, "aa"), (1.0, "ee"), (2.2, "ee")), lambda s: np.clip(s * 20, 0, 1) * (1 - s) ** 0.8,
+                   rough=1.0, fry=0.4, breath=0.6, grit=4.0, sharp=0.7)
+    save("JumpScare", room(np.tanh(2 * slam) + screech + 0.8 * scream, 1.0, 4000, 0.3))
+    # The heart monitor: one long tone.
+    t = time(4.0)
+    save("Flatline", (tone(t, 980) + 0.15 * tone(t, 1960)) * np.clip((4.0 - t) / 0.8, 0, 1))
+
+
 os.makedirs(OUT, exist_ok=True)
 fluorescent_hum()
 camera_switch()
@@ -242,7 +420,8 @@ beep("RepairDone", (880, 0.1), (1109, 0.1), (1319, 0.22))
 morning_chime()
 room_shift()
 door_thud()
-for make in (safe_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder):
+for make in (safe_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder,
+             zombie_voices, guns, guard_sounds):
     make()
 
 for file in sorted(os.listdir(OUT)):

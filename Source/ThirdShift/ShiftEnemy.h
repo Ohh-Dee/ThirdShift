@@ -9,6 +9,7 @@
 class UAnimSequenceBase;
 class UBodyPartsComponent;
 class USkeletalMesh;
+class USoundBase;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnEnemyDied, AShiftEnemy*, Enemy);
 
@@ -85,6 +86,36 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Attack")
 	TArray<TObjectPtr<UAnimSequenceBase>> AttackAnimations;
 
+	// --- Sounds. One of each list plays at random; empty lists stay quiet. ---
+
+	/** Moans now and then while it walks around. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<TObjectPtr<USoundBase>> IdleSounds;
+
+	/** Seconds between two moans, at least and at most. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	FVector2D IdleSoundInterval = FVector2D(4.f, 11.f);
+
+	/** When it starts to chase the player. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<TObjectPtr<USoundBase>> AlertSounds;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<TObjectPtr<USoundBase>> AttackSounds;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<TObjectPtr<USoundBase>> HurtSounds;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<TObjectPtr<USoundBase>> DeathSounds;
+
+	/** Lower = a bigger, deeper voice. Every enemy also gets a little random change, so a crowd does not sound like one. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0.1"))
+	float VoicePitch = 1.f;
+
+	/** Play one sound of the list from its head. */
+	void Say(const TArray<TObjectPtr<USoundBase>>& Sounds);
+
 	// --- Functions ---
 
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Health")
@@ -98,7 +129,7 @@ public:
 	bool TryAttack(AActor* Target);
 
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Movement")
-	virtual void SetChasing(bool bChasing);
+	virtual void SetChasing(bool bNewChasing);
 
 	/** Walk this many times faster, with the steps of the animation to match. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Movement")
@@ -120,6 +151,10 @@ protected:
 
 private:
 	void LandAttack();
+	void Moan();
+	FTimerHandle MoanTimer;
+	bool bChasing = false;
+	float OwnPitch = 1.f;
 
 	bool bIsDead = false;
 	double NextAttackTime = 0.0;

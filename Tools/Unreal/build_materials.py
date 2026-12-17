@@ -27,7 +27,7 @@ BUMPS = {"Uniform": 0.3, "Trousers": 0.3, "Vest": 0.35, "VestTrim": 0.35, "Glove
          # Smooth paint, plastic and glass. With the full strength they look like plaster.
          "Plastic": 0.10, "Beige": 0.10, "RedPaint": 0.08, "Glass": 0, "Water": 0, "Screen": 0, "CarPaint": 0.05, "Rubber": 0.25, "AmmoGreen": 0.3,
          "Paper": 0.15, "Void": 0, "LightWhite": 0, "LightRed": 0, "LightGreen": 0, "LightStatus": 0, "LightWarm": 0, "CableBlue": 0, "CableYellow": 0,
-         "CableGrey": 0, "Cardboard": 0.2, "Fabric": 0.5, "Wood": 0.2, "Laminate": 0.15, "TentCloth": 0.25, "TentInside": 0.25, "WhitePaint": 0.06, "Chrome": 0.1, "VendingRed": 0.05, "VendingBlue": 0.05, "VendingArt": 0, "VendingSign": 0, "Products": 0,
+         "CableGrey": 0, "Cardboard": 0.2, "Fabric": 0.5, "Wood": 0.2, "Laminate": 0.15, "TentCloth": 0.25, "TentInside": 0.25, "WhitePaint": 0.06, "Chrome": 0.1, "VendingRed": 0.05, "VendingBlue": 0.05, "VendingArt": 0, "VendingSign": 0, "Products": 0, "AmmoLabels": 0, "Brass": 0.05, "LockerGrey": 0.25,
          "MonitorScreen": 0, "CoffeeBlack": 0, "Ice": 0.06,
          "EyeBall": 0, "EyeWhite": 0.1, "EyeIris": 0, "Teeth": 0.15, "Bone": 0.5, "SuitBlack": 0.35, "SuitGrey": 0.35, "DeadDark": 0.5}
 
@@ -154,6 +154,9 @@ SURFACES = {
     "VendingArt":  ("VendingArt", WHITE, 0.30, 0, 0.25, None, 0),
     "VendingSign": ("VendingArt", (0.4, 0.4, 0.4), 0.25, 0, 0, WHITE, 2.2),
     "Products":    ("Products", WHITE, 0.35, 0, 0, None, 0),
+    "AmmoLabels":  ("AmmoLabels", WHITE, 0.55, 0, 0.25, None, 0),
+    "LockerGrey":  ("Metal", (0.20, 0.22, 0.21), 0.45, 0.6, 0.45, None, 0),
+    "Brass":       ("Metal", (0.55, 0.38, 0.12), 0.30, 1.0, 0.25, None, 0),
     "MonitorScreen": ("Monitor", (0.05, 0.05, 0.05), 0.12, 0, 0, WHITE, 2.0),
     "CoffeeBlack": ("Paint", (0.02, 0.01, 0.006), 0.06, 0, 0, None, 0),
     "LightStatus": ("Paint", GREY, 0.50, 0, 0, (0.1, 1.0, 0.2), 3.0),

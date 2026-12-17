@@ -238,7 +238,65 @@ def monitor():
     sheet.save(os.path.join(OUT, "T_TS_Monitor.png"))
 
 
+def ammo_labels():
+    """T_TS_AmmoLabels, 1024 square, four parts: a box of .45 rounds, a box of shotgun shells, a warning sticker, and the sign-out sheet."""
+    rng = random.Random(45)
+    sheet = Image.new("RGB", (1024, 1024), (230, 226, 214))
+    # Top left: .45 box. White cardboard, a red band, small print.
+    box = Image.new("RGB", (512, 512), (236, 232, 222))
+    draw = ImageDraw.Draw(box)
+    draw.rectangle((0, 150, 512, 300), fill=(176, 22, 26))
+    words(box, "KESTREL", (256, 80), 420, 90, (176, 22, 26))
+    words(box, ".45 AUTO", (256, 225), 440, 110, (250, 246, 236))
+    words(box, "230 GR  FMJ", (256, 345), 440, 40, (40, 36, 34), "Bold")
+    words(box, "50 CARTRIDGES", (256, 410), 300, 46, (40, 36, 34), "Black")
+    small_print(draw, 40, 455, 430, 3, (90, 86, 80), rng)
+    sheet.paste(worn(box, rng, 25), (0, 0))
+    # Top right: shotgun shells. Green and black, like hunting boxes.
+    box = Image.new("RGB", (512, 512), (28, 70, 42))
+    draw = ImageDraw.Draw(box)
+    draw.rectangle((0, 0, 512, 120), fill=(18, 20, 18))
+    words(box, "FIELDLINE", (256, 60), 400, 80, (226, 196, 90))
+    words(box, "12 GAUGE", (256, 210), 450, 120, (240, 236, 220))
+    words(box, "00 BUCK  2 3/4\"", (256, 320), 440, 60, (226, 196, 90), "Bold")
+    words(box, "25 SHELLS", (256, 400), 300, 50, (240, 236, 220), "Black")
+    for i in range(5):
+        x = 70 + i * 90
+        draw.rounded_rectangle((x, 440, x + 40, 500), 8, fill=(170, 30, 30))
+        draw.rectangle((x, 485, x + 40, 500), fill=(196, 160, 80))
+    sheet.paste(worn(box, rng, 30), (512, 0))
+    # Bottom left: the warning sticker.
+    box = Image.new("RGB", (512, 512), (240, 196, 20))
+    draw = ImageDraw.Draw(box)
+    for i in range(-10, 20):
+        draw.polygon([(i * 50, 0), (i * 50 + 25, 0), (i * 50 + 25 - 60, 60), (i * 50 - 60, 60)], fill=(20, 20, 20))
+        draw.polygon([(i * 50, 452), (i * 50 + 25, 452), (i * 50 + 25 - 60, 512), (i * 50 - 60, 512)], fill=(20, 20, 20))
+    words(box, "AMMUNITION", (256, 170), 440, 100, (20, 20, 20), "Black")
+    words(box, "AUTHORIZED", (256, 280), 400, 70, (20, 20, 20), "Black")
+    words(box, "STAFF ONLY", (256, 360), 420, 60, (20, 20, 20), "Black")
+    sheet.paste(worn(box, rng, 35), (0, 512))
+    # Bottom right: the sign-out sheet on a clipboard. The last line was never finished.
+    box = Image.new("RGB", (512, 512), (238, 236, 228))
+    draw = ImageDraw.Draw(box)
+    words(box, "SIGN-OUT", (256, 40), 400, 44, (30, 30, 40), "Black")
+    for i in range(12):
+        y = 90 + i * 34
+        draw.line((20, y, 492, y), fill=(150, 170, 200), width=2)
+    for x in (130, 300, 420):
+        draw.line((x, 70, x, 498), fill=(150, 170, 200), width=2)
+    names = ["R. HOLT", "D. PIKE", "M. ORTEGA", "R. HOLT", "J. WEISS", "T. BANKS", "D. PIKE", "?"]
+    for i, name in enumerate(names):
+        y = 96 + i * 34
+        ink = (40, 50, 120) if i < 7 else (150, 20, 20)
+        draw.text((26 + rng.randint(-3, 3), y), "12/%02d" % (2 + i * 2), font=font(20, "Regular"), fill=ink)
+        draw.text((140 + rng.randint(-3, 3), y), name, font=font(22, "Italic"), fill=ink)
+        draw.text((310 + rng.randint(-3, 3), y), rng.choice(("1 BOX .45", "2 BOX .45", "SHELLS x10", "1 BOX .45")) if i < 7 else "HELP", font=font(20, "Italic"), fill=ink)
+    sheet.paste(worn(box, rng, 15), (512, 512))
+    sheet.save(os.path.join(OUT, "T_TS_AmmoLabels.png"))
+
+
 products()
+ammo_labels()
 vending_art()
 monitor()
 print("PRODUCTS OK")

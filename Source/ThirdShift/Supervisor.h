@@ -27,6 +27,21 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Supervisor", meta = (ClampMin = "0.1"))
 	float StunTime = 6.f;
 
+	/** A shot to the head dazes him at once, however much damage it does. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Supervisor")
+	bool bHeadshotDazes = true;
+
+	/** Loops while he is dazed: he sways and holds his head. Played on the slot DefaultSlot. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Supervisor")
+	TObjectPtr<UAnimSequenceBase> DazeAnimation;
+
+	/** How fast the daze animation plays: slow looks groggy. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Supervisor", meta = (ClampMin = "0.05"))
+	float DazeAnimationSpeed = 0.45f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> DazeSound;
+
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Supervisor")
 	bool IsStunned() const { return bStunned; }
 

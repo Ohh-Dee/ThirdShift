@@ -33,7 +33,7 @@ bool FSpawnerTest::RunTest(const FString&)
 	World.Advance(2.1f);
 	TestEqual(TEXT("And are replaced"), Spawner->GetAliveCount(), 2);
 
-	Manager->Power = 0.01f;
+	Manager->Power = 0.001f;              // The base drain is tiny now: 0.02 per second.
 	World.Advance(0.2f);
 	TestEqual(TEXT("A blackout adds two at once"), Spawner->GetAliveCount(), 4);
 	World.Advance(5.f);

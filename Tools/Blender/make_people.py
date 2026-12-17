@@ -535,6 +535,54 @@ def cap(skin, eyes):
     return made + [tied(front, "head")], middle, crown
 
 
+def hair_cards(hair, crown, middle, count=2200, seed=5):
+    """Hair that is more than a painted helmet: many small see-through strips, each a bunch of hairs, that start on the hair
+    and lie down along it, a little lifted, every one with its own curve. Only where the cap does not cover it."""
+    rng = np.random.default_rng(seed)
+    triangles = [(f[0], f[k], f[k + 1]) for f in hair.faces for k in range(1, len(f) - 1)]
+    corners = hair.points[np.array(triangles)]
+    normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    area = np.linalg.norm(normal, axis=1)
+    normal = normal / np.maximum(area, 1e-12)[:, None]
+    outward = np.einsum("ij,ij->i", normal, corners.mean(axis=1) - middle) > 0
+    normal[~outward] *= -1
+    points, faces, uvs = [], [], []
+    chosen = rng.choice(len(triangles), count * 3, p=area / area.sum())
+    for t in chosen:
+        if len(faces) >= count * 3:
+            break
+        a, b = rng.random(2)
+        if a + b > 1:
+            a, b = 1 - a, 1 - b
+        root = corners[t, 0] + (corners[t, 1] - corners[t, 0]) * a + (corners[t, 2] - corners[t, 0]) * b
+        d = root - middle
+        edge = crown((math.atan2(d[0], -d[1]) / (2 * math.pi)) % 1.0, 0.0, 0.0)[2]
+        if root[2] > edge - 0.002:                       # Under the cap: nobody sees it, and it would poke through.
+            continue
+        n = normal[t]
+        down = np.array([0, 0, -1.0]) + (d / np.linalg.norm(d)) * 0.15 * np.array([1, 1, 0]) + rng.normal(0, 0.25, 3)
+        down -= n * (down @ n)
+        if np.linalg.norm(down) < 0.3:                   # The hair faces down here (under the back of the head): no way to lie down along it.
+            continue
+        down /= np.linalg.norm(down)
+        side = np.cross(n, down)
+        length, wide = rng.uniform(0.012, 0.026), rng.uniform(0.006, 0.011)
+        lift, curl = rng.uniform(0.0002, 0.0010), rng.uniform(-0.001, 0.0018)
+        column = rng.integers(0, 4) / 4
+        base = len(points)
+        for k in range(4):
+            s = k / 3
+            spine = root + down * length * s + n * (lift + curl * s * s)
+            for e in (-0.5, 0.5):
+                points.append(spine + side * wide * e * (1 - 0.45 * s))
+                uvs_row = (column + (e + 0.5) * 0.25, s)
+            if k:
+                i = base + k * 2
+                faces.append([i - 2, i - 1, i + 1, i])
+                uvs.append([(column, (k - 1) / 3), (column + 0.25, (k - 1) / 3), (column + 0.25, k / 3), (column, k / 3)])
+    return tied(Part("HairCards", np.array(points), faces, uvs, {}), "head")
+
+
 def tuck_hair(hair, middle, crown):
     """Press the hair that would stick out through the cap."""
     for i, p in enumerate(hair.points):
@@ -772,6 +820,22 @@ def gear(cloth, skin, eyes):
     for k in range(5):
         chest.append(rounded_box("Leather", mic + normal * 0.0125 + up * (0.020 - k * 0.0065), (0.030, 0.004, 0.0030), axes, 0.4, 3))
     chest.append(rounded_box("Metal", mic - up * 0.022 + normal * 0.012, (0.014, 0.005, 0.014), axes, 0.9, 4))
+    # The chest lamp on his right strap: the flashlight shines from here, so his hands and gun are never in its way.
+    hit, normal, _, _ = strap.ray_cast(Vector((-0.094, -0.5, 1.395)), Vector((0, 1, 0)), 1.0)
+    normal = np.array(normal) * (-1 if normal[1] > 0 else 1)
+    up = unit(np.array([0, 0, 1.0]) - normal * normal[2])
+    axes = np.stack([np.cross(up, normal) * -1, normal, up], axis=1)
+    body = np.array(hit) + normal * 0.020
+    chest.append(rounded_box("Webbing", np.array(hit) + normal * 0.003, (0.036, 0.008, 0.070), axes, 0.3, 4))       # The clip on the strap.
+    chest.append(rounded_box("Plastic", body, (0.042, 0.036, 0.062), axes, 0.25, 8))
+    for k in range(4):                                                                                              # Cooling ribs.
+        chest.append(rounded_box("Plastic", body + up * (0.026 - k * 0.006) + axes[:, 0] * 0.022, (0.004, 0.028, 0.0035), axes, 0.5, 3))
+    head = body + normal * 0.006 + up * 0.002
+    chest.append(rounded_box("Metal", head + normal * 0.017, (0.040, 0.008, 0.040), axes, 0.9, 6))                 # Bezel.
+    lens = head + normal * 0.0215
+    chest.append(rounded_box("LampLens", lens, (0.031, 0.002, 0.031), axes, 0.95, 6))
+    chest.append(rounded_box("Plastic", body - up * 0.024 + normal * 0.019, (0.012, 0.006, 0.008), axes, 0.6, 4))  # The switch.
+    print("LAMP AT (Unreal, cm): %.1f %.1f %.1f" % (lens[0] * 100, -lens[1] * 100, lens[2] * 100))
     for part in chest:
         stiff(part, cloth, rigid=True)
     # The curly cable from the microphone to the radio.
@@ -938,6 +1002,9 @@ def person(name, plan):
         surfaces["Skin"]["diffuseTexture"] = stubble(fine, parts["Eyes"], surfaces["Skin"]["diffuseTexture"])
         hat, middle, crown = cap(fine, parts["Eyes"])
         tuck_hair(parts["Hair"], middle, crown)
+        hat.append(hair_cards(parts["Hair"], crown, middle))
+        surfaces["HairCards"] = {"diffuseTexture": os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                                                                "SourceArt", "Generated", "People", "T_P_HairStrands.png")}
         extra, hidden = gear(cloth, fine, parts["Eyes"])
         everything += hat + extra
         # Shirt and trousers are one piece with one picture. As two materials they can have two colors.
@@ -1031,7 +1098,7 @@ def preview_material(slot, textures):
             links.new(bumps.outputs["Color"], normal.inputs["Color"])
             links.new(normal.outputs["Normal"], shader.inputs["Normal"])
             shader.inputs["Roughness"].default_value = 0.45
-        if slot in ("Hair", "Brows", "Lashes", "Eyes"):
+        if slot in ("Hair", "HairCards", "Brows", "Lashes", "Eyes"):
             links.new(node.outputs["Alpha"], shader.inputs["Alpha"])
     return material
 

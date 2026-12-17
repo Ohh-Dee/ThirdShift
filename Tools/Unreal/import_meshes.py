@@ -16,7 +16,7 @@ import ts_common as ts
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 SOURCE = os.path.join(PROJECT, "SourceArt", "Generated", "Meshes")
 DEST = ts.GENERATED + "/Meshes"
-SEE_THROUGH = {"WindowGlass", "BottleWater", "BottleClear", "Snowfall", "Rainfall", "Aurora", "Steam"}
+SEE_THROUGH = {"WindowGlass", "BottleWater", "BottleClear", "Snowfall", "Rainfall", "Aurora", "Steam", "LightBeam"}
 
 
 def import_all(files):
@@ -56,8 +56,9 @@ def main():
         with open(path[:-4] + ".json") as file:
             notes = json.load(file)
         mesh = ts.load(DEST + "/" + name)
-        if name.startswith("SM_Terrain_"):
-            # You walk on the hills themselves, not on boxes around them.
+        if name.startswith(("SM_Terrain_", "SM_SnowDrift_")):
+            # You walk on the hills themselves, not on boxes around them. Snow drifts too: before, you walked right through them.
+            # Complex as simple uses the triangles themselves, so the made-up box below can still go.
             mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         if notes["colliders"] == 0:
             # Unreal makes up a collision box when there is none. These pieces are decoration: remove it.

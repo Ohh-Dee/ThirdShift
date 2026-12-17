@@ -47,7 +47,6 @@ def weapon(name, mesh, **data):
         values,
         muzzle_flash=ts.load("/Game/ThirdShift/FX/NS_MuzzleFlash"),
         impact_effect=ts.load("/Game/ThirdShift/FX/NS_BulletImpact"),
-        fire_sound=ts.load("/Game/ThirdShift/Audio/SW_PistolShot"),
         flash_meshes=[ts.load(MESHES + "SM_MuzzleFlash_%d" % i) for i in range(1, 7)],
         **data
     )
@@ -68,6 +67,7 @@ def weapons():
                fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
                reload_montage=ts.load(anims + "AM_Pistol_Reload"),
                gun_fire_animation=ts.load("/Game/M1911/Meshes/SkeletalMesh/Custom/SK_M1911_Fire_Anim"),
+               fire_sound=sound("PistolShot"),      # Oscar's SW_PistolShot stays in the project; he found it too much like a BB gun.
                shell_class=ts.load("/Game/ThirdShift/Blueprints/BP_ShellCasing").generated_class()),
         weapon("BP_NightShotgun", "/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun",
                weapon_name="Shotgun", flash_size=1.4, magazine_size=6, start_reserve=12, max_reserve=24,
@@ -75,7 +75,8 @@ def weapons():
                damage_per_pellet=1.0, fire_delay=0.9, hand_socket="ShotgunSocket", holster_socket="ShotgunBackSocket",
                fire_montage=ts.load(anims + "AM_ShotgunFire"),
                reload_montage=ts.load(anims + "AM_Shotgun_LoadShell"),
-               gun_fire_animation=ts.load("/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun_Anim")),
+               gun_fire_animation=ts.load("/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun_Anim"),
+               fire_sound=sound("ShotgunShot")),    # With the pump at the end.
     ]
 
 
@@ -111,9 +112,35 @@ def guard(weapon_classes):
         weapon_actions=[ts.load(ts.INPUT + "/IA_Weapon1"), ts.load(ts.INPUT + "/IA_Weapon2")],
         weapon_classes=weapon_classes,
         reticle_class=ts.load("/Game/ThirdShift/UI/WBP_Reticle").generated_class(),
+        jump_action=ts.load(ts.INPUT + "/IA_GuardJump"),
+        vault_animation=ts.load(JUMPS + "MM_Jump"),
+        jump_sound=sound("Jump"),
+        land_sound=sound("Land"),
+        jump_scare_sound=sound("JumpScare"),
+        flatline_sound=sound("Flatline"),
     )
+    cdo.get_editor_property("breathing").set_editor_property("sound", sound("Breathing_Loop"))
+    # The visible cone of the chest lamp. The mesh is 100 long; this makes it 3.5 m.
+    ts.set_all(cdo.get_editor_property("flashlight_beam"), static_mesh=ts.load(MESHES + "SM_LightBeam"), relative_scale3d=unreal.Vector(3.5, 3.5, 3.5))
     ts.finish(bp)
     return bp.generated_class()
+
+
+JUMPS = "/Game/Characters/Mannequins/Anims/Unarmed/Jump/"
+
+
+def voices(character, pitch=1.0, boss=False):
+    """Moans while it walks, a growl when it sees you, a snarl when it bites, grunts when hit, and a death rattle.
+    The bosses use the same voices, deeper, and roar instead of growling."""
+    zombie = lambda *names: [sound("Zombie_" + n) for n in names]
+    ts.set_all(character, idle_sounds=zombie("Moan_1", "Moan_2", "Moan_3"), attack_sounds=zombie("Attack_1", "Attack_2"),
+               hurt_sounds=zombie("Hurt_1", "Hurt_2"), death_sounds=zombie("Death"), voice_pitch=pitch,
+               alert_sounds=[sound("Boss_Roar")] if boss else zombie("Alert_1", "Alert_2"))
+
+
+def dazed(character):
+    """A headshot stuns the boss instead of killing him: he staggers, holds his head and groans. Time to run."""
+    ts.set_all(character, daze_animation=ts.load("/Game/Characters/Mannequins/Anims/Rifle/HitReact/MM_HitReact_Front_Hvy_01"), daze_sound=sound("Boss_Daze"))
 
 
 def attacks():
@@ -134,6 +161,7 @@ def enemy():
     manny(cdo, "/Game/ThirdShift/Animation/ABP_Zombie", "ZombieA")
     ts.set_all(cdo, max_health=5.0, walk_speed=75.0, chase_speed=75.0, bodies=[ts.load(PEOPLE + "Zombie" + letter) for letter in "ABC"])
     cdo.set_editor_property("attack_animations", attacks())
+    voices(cdo)
     ts.finish(bp)
 
 
@@ -143,6 +171,8 @@ def supervisor():
     manny(cdo, body="Suit")
     cdo.get_editor_property("capsule_component").set_editor_property("relative_scale3d", unreal.Vector(1.12, 1.12, 1.12))
     cdo.set_editor_property("attack_animations", attacks())
+    voices(cdo, 0.72, boss=True)
+    dazed(cdo)
     ts.finish(bp)
     return bp.generated_class()
 
@@ -152,6 +182,7 @@ def eye_carrier():
     bp, cdo = ts.blueprint("BP_NightEyeCarrier", unreal.EyeCarrier)
     manny(cdo, "/Game/ThirdShift/Animation/ABP_Zombie", "CoatHeadless")
     dress(cdo, {"SM_EyeHead": "neck_01"}, hidden=())
+    voices(cdo, 1.15)                       # A bit higher: something wrong in its throat.
     ts.finish(bp)
 
 
@@ -165,6 +196,7 @@ def mannequin():
         for name, bone in (("UpperArm", "upperarm"), ("ForeArm", "lowerarm"), ("Hand", "hand"), ("Thigh", "thigh"), ("Shin", "calf"), ("Foot", "foot")):
             parts["SM_Mannequin_%s_%s" % (name, side)] = "%s_%s" % (bone, side.lower())
     dress(cdo, parts, hidden=(), hide_body=True)
+    ts.set_all(cdo, attack_sounds=[sound("Zombie_Attack_2")], voice_pitch=0.6)   # Wood does not moan. It only creaks when it bites.
     ts.finish(bp)
 
 
@@ -174,6 +206,8 @@ def demi_boss():
     manny(cdo, body="SuitHeadless")
     cdo.get_editor_property("capsule_component").set_editor_property("relative_scale3d", unreal.Vector(1.1, 1.1, 1.1))
     cdo.set_editor_property("attack_animations", attacks())
+    voices(cdo, 0.62, boss=True)
+    dazed(cdo)
     dress(cdo, {"SM_SkullHead": "neck_01"}, hidden=())
     ts.finish(bp)
     return bp.generated_class()
@@ -191,7 +225,13 @@ def safe_door():
 def small_things():
     bp, cdo = ts.blueprint("BP_NightAmmoBox", unreal.AmmoBox)
     ts.clear_components(bp)
-    ts.add_mesh(bp, "Box", MESHES + "SM_AmmoBox")
+    ts.add_mesh(bp, "Box", MESHES + "SM_AmmoLocker")      # A steel cabinet on the office wall, door open, full of boxes of rounds.
+    ts.set_all(cdo, refill_sound=sound("AmmoPickup"), use_distance=230.0)
+    ts.finish(bp)
+
+    bp, cdo = ts.blueprint("BP_NightAmmoCan", unreal.AmmoBox)   # The same, as an army can on the ground in the lost places.
+    ts.clear_components(bp)
+    ts.add_mesh(bp, "Box", MESHES + "SM_AmmoCan2")
     cdo.set_editor_property("refill_sound", sound("AmmoPickup"))
     ts.finish(bp)
 
@@ -280,7 +320,7 @@ def ceiling_light(name, flickers):
     bp, cdo = ts.blueprint(name, unreal.ShiftLight)
     cdo.get_editor_property("mesh").set_editor_property("static_mesh", ts.load(MESHES + "SM_CeilingLight"))
     cdo.get_editor_property("light").set_editor_property("intensity", 4000.0)
-    cdo.get_editor_property("hum").set_editor_property("sound", sound("FluorescentHum_Loop"))
+    cdo.get_editor_property("hum").set_editor_property("sound", None)      # Oscar found the hum annoying (2026-12-17).
     cdo.set_editor_property("flickers", flickers)
     ts.finish(bp)
 

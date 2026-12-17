@@ -2,6 +2,7 @@
 
 #include "ThirdShiftGameMode.h"
 #include "GuardCharacter.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "MenuWidget.h"
@@ -67,13 +68,32 @@ void AThirdShiftGameMode::EndNight(ENightResult NewResult)
 	UE_LOG(LogThirdShift, Display, TEXT("Night ended: %s"), Result == ENightResult::Won ? TEXT("WON") : TEXT("LOST"));
 	OnNightEnded.Broadcast(Result);
 
-	// Nobody should die behind the win screen.
-	if (APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0); Player && Result == ENightResult::Won)
+	float Delay = EndScreenDelay;
+	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+	if (Result == ENightResult::Won)
 	{
-		Player->SetCanBeDamaged(false);
+		// Nobody should die behind the win screen. The world fades to black, a moment of silence, and only then the words.
+		if (Player)
+		{
+			Player->SetCanBeDamaged(false);
+			if (Controller)
+			{
+				Player->DisableInput(Controller);
+			}
+		}
+		if (Controller && Controller->PlayerCameraManager)
+		{
+			Controller->PlayerCameraManager->StartCameraFade(0.f, 1.f, WinFadeTime, FLinearColor::Black, true, true);
+		}
+		Delay = WinFadeTime + WinBlackTime;
+	}
+	else if (const AGuardCharacter* Guard = Cast<AGuardCharacter>(Player))
+	{
+		Delay += Guard->GetJumpScareLength(); // Let the close-up of the killer finish first.
 	}
 	FTimerHandle Timer;
-	GetWorldTimerManager().SetTimer(Timer, this, &AThirdShiftGameMode::ShowEndScreen, EndScreenDelay, false);
+	GetWorldTimerManager().SetTimer(Timer, this, &AThirdShiftGameMode::ShowEndScreen, Delay, false);
 }
 
 void AThirdShiftGameMode::ShowEndScreen()

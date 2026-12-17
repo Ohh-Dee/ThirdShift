@@ -106,7 +106,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 		TestTrue(TEXT("The panels have their sounds"), Manager->RepairPanels.Num() > 0 && Manager->RepairPanels[0]->BreakSound && Manager->RepairPanels[0]->RepairBeep && Manager->RepairPanels[0]->RepairedSound);
 		TestNotNull(TEXT("The desk has its sound"), Desk->CameraSwitchSound.Get());
 		const AShiftLight* Lamp = FindFirst<AShiftLight>(World);
-		TestTrue(TEXT("The lamps hum"), Lamp && Lamp->Hum->Sound != nullptr);
+		TestTrue(TEXT("The lamps are quiet (Oscar found the hum annoying)"), Lamp && Lamp->Hum->Sound == nullptr);
 
 		const ARecastNavMesh* NavMesh = FindFirst<ARecastNavMesh>(World);
 		if (TestNotNull(TEXT("NavMesh"), NavMesh))

@@ -407,7 +407,7 @@ def arctic(back):
     put(name, origin, ground, "Lantern", "SM_Lantern", sx - 190, sy + 300, 0, 172)
     lamp(name, origin, ground, "LanternLight", sx - 150, sy + 260, 215, 500.0, 900.0, (255, 150, 70))
     lamp(name, origin, ground, "MastLight", sx + 480, sy + 120, 1400, 1500.0, 900.0, (255, 50, 40))
-    place("BP_NightAmmoBox", "Arctic_Ammo", (ox + sx + 120, oy + sy + 60, oz + ground(sx + 120, sy + 60)), 200, "Lost/Arctic")
+    place("BP_NightAmmoCan", "Arctic_Ammo", (ox + sx + 120, oy + sy + 60, oz + ground(sx + 120, sy + 60)), 200, "Lost/Arctic")
     for i, (x, y, yaw, mesh) in enumerate(((-60, -270, 90, "A"), (-330, 80, 0, "A"), (250, 170, 60, "A"), (320, -330, 170, "B"), (-210, 410, 20, "B"), (-640, 20, 180, "A"), (430, 470, 70, "A"), (480, 60, 10, "B"))):
         put(name, origin, ground, "Drift_%d" % i, "SM_SnowDrift_" + mesh, sx + x, sy + y, yaw)
 
@@ -417,7 +417,7 @@ def arctic(back):
     garden.plant([kit.MESHES + "SM_SpruceSnow_D"], 70, 200, (0.5, 1.15), False, deeper=4)
     garden.plant([NATURE + "Rocks/SM_rock_moss_set_02_rock" + n for n in ("07", "08", "09", "13")], 70, 160, (0.8, 2.6), True, skin=material("RockSnow"))
     garden.plant([NATURE + "Boulders/SM_boulder_01_1k"], 26, 240, (1.2, 3.4), True, deeper=12, skin=material("RockSnow"))
-    garden.plant([kit.MESHES + "SM_SnowDrift_A", kit.MESHES + "SM_SnowDrift_B"], 150, 150, (0.6, 1.6), False, shadow=False, own_list=True)
+    garden.plant([kit.MESHES + "SM_SnowDrift_A", kit.MESHES + "SM_SnowDrift_B"], 150, 150, (0.6, 1.6), True, shadow=False, own_list=True)   # Solid: you walk up and over them.
     garden.rim(trees, 150, (0.9, 1.3))
     scatter("Arctic_Plants", origin, garden.groups, "Lost/Arctic")
     for i, (mesh, x, y, yaw) in enumerate((("SM_OfficeDesk", 900, 850, 25), ("SM_OfficeChair", 800, 900, 190), ("SM_FilingCabinet", -1200, 500, 70), ("SM_WaterCooler", lx + 300, ly + 200, 120))):
@@ -447,7 +447,7 @@ def pines(back):
     lamp(name, origin, ground, "LanternLight", cx - 30, cy - 280, 125, 420.0, 1000.0, (255, 150, 60))
     put(name, origin, ground, "Lantern_2", "SM_Lantern", cx - 900, cy - 620, 0)
     lamp(name, origin, ground, "LanternLight_2", cx - 900, cy - 620, 45, 220.0, 600.0, (255, 150, 60))
-    place("BP_NightAmmoBox", "Pines_Ammo", (ox + cx + 110, oy + cy + 30, oz + ground(cx + 110, cy + 30)), 160, "Lost/Pines")
+    place("BP_NightAmmoCan", "Pines_Ammo", (ox + cx + 110, oy + cy + 30, oz + ground(cx + 110, cy + 30)), 160, "Lost/Pines")
 
     garden = Garden(name, 1986, ground, [(cx, cy, 520), (cx - 900, cy - 620, 60)])
     trees = [kit.MESHES + "SM_Spruce_" + c for c in "ABC"]

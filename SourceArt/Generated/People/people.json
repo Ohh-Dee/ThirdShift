@@ -34,6 +34,9 @@
   "Hair": {
    "diffuseTexture": "T_P_short02_diffuse"
   },
+  "HairCards": {
+   "diffuseTexture": "T_P_HairStrands"
+  },
   "Lashes": {
    "diffuseTexture": "T_P_eyelashes01"
   },
