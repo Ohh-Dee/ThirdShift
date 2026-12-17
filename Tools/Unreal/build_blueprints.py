@@ -234,7 +234,7 @@ def lost_places():
     ts.finish(bp)
 
     bp, cdo = ts.blueprint("BP_NightLostPlace", unreal.LostPlace)
-    ts.set_all(cdo, leave_sound=sound("LeavePlace"), boss_class=ts.load(ts.GENERATED + "/Blueprints/BP_NightDemiBoss").generated_class(), boss_sound=sound("ItKnows"))
+    ts.set_all(cdo, leave_sound=sound("LeavePlace"), boss_class=ts.load(ts.GENERATED + "/Blueprints/BP_NightDemiBoss").generated_class(), boss_sound=sound("ItKnows"), thunder_sound=sound("Thunder"))
     ts.finish(bp)
 
 
@@ -243,6 +243,7 @@ def panel():
     bp, cdo = ts.blueprint("BP_NightPanel", unreal.RepairPanel)
     ts.clear_components(bp)
     breaker_box(bp)
+    cdo.get_editor_property("buzz").set_editor_property("sound", sound("ElectricBuzz_Loop"))
     ts.set_all(cdo, break_sound=sound("PanelAlarm"), repair_beep=sound("RepairBeep"), repaired_sound=sound("RepairDone"))
     ts.finish(bp)
 

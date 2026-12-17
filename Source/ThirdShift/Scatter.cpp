@@ -2,6 +2,7 @@
 
 #include "Scatter.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 
 AScatter::AScatter()
 {
@@ -10,7 +11,7 @@ AScatter::AScatter()
 	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
-void AScatter::AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, bool bSolid, bool bShadow, float CullDistance)
+void AScatter::AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, bool bSolid, bool bShadow, float CullDistance, UMaterialInterface* Material)
 {
 	if (!Model || Places.Num() == 0)
 	{
@@ -21,6 +22,10 @@ void AScatter::AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, b
 	Copies->SetMobility(EComponentMobility::Static);
 	Copies->SetupAttachment(RootComponent);
 	Copies->SetStaticMesh(Model);
+	for (int32 i = 0; Material && i < Model->GetStaticMaterials().Num(); ++i)
+	{
+		Copies->SetMaterial(i, Material);
+	}
 	Copies->SetCollisionProfileName(bSolid ? TEXT("BlockAll") : TEXT("NoCollision"));
 	Copies->SetCanEverAffectNavigation(bSolid);
 	Copies->SetCastShadow(bShadow);

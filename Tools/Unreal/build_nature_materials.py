@@ -1,0 +1,139 @@
+"""Materials that do not fit the recipe of M_TS_Surface: needles, falling snow and rain, and northern lights.
+
+Run build_materials.py first, because it imports the pictures. Safe to re-run.
+"""
+import os
+import sys
+
+import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ts_common as ts
+
+TEXTURES = ts.GENERATED + "/Textures/T_TS_"
+MATERIALS = ts.GENERATED + "/Materials/"
+edit = unreal.MaterialEditingLibrary
+OUT = unreal.MaterialProperty
+FLOAT1, FLOAT3 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
+
+
+class Recipe:
+    """A new, empty material, with short ways to add and connect nodes."""
+
+    def __init__(self, name, **settings):
+        self.name = name
+        self.material = ts.create(MATERIALS + name, unreal.Material, unreal.MaterialFactoryNew())
+        edit.delete_all_material_expressions(self.material)
+        ts.set_all(self.material, **settings)
+
+    def node(self, kind, **properties):
+        made = edit.create_material_expression(self.material, kind, 0, 0)
+        ts.set_all(made, **properties)
+        return made
+
+    def link(self, a, b, pin="", output=""):
+        if not edit.connect_material_expressions(a, output, b, pin):
+            ts.fail("%s: could not connect %s to %s.%s" % (self.name, a.get_name(), b.get_name(), pin))
+        return b
+
+    def number(self, name, value):
+        return self.node(unreal.MaterialExpressionScalarParameter, parameter_name=name, default_value=value)
+
+    def formula(self, code, kind, **inputs):
+        pins = []
+        for title in inputs:
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", title)
+            pins.append(pin)
+        made = self.node(unreal.MaterialExpressionCustom, code=code, inputs=pins, output_type=kind)
+        for title, source in inputs.items():
+            source, output = source if isinstance(source, tuple) else (source, "")
+            self.link(source, made, title, output)
+        return made
+
+    def out(self, target, source, output=""):
+        if not edit.connect_material_property(source, output, target):
+            ts.fail("%s: could not connect %s" % (self.name, target))
+
+    def finish(self):
+        edit.layout_material_expressions(self.material)
+        edit.recompile_material(self.material)
+        ts.save(self.material)
+        return self.material
+
+
+def instance(name, parent, pictures=(), numbers=()):
+    made = ts.create(MATERIALS + "MI_TS_" + name, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    edit.set_material_instance_parent(made, parent)
+    for parameter, texture in pictures:
+        edit.set_material_instance_texture_parameter_value(made, parameter, ts.load(TEXTURES + texture))
+    for parameter, value in numbers:
+        edit.set_material_instance_scalar_parameter_value(made, parameter, value)
+    edit.update_material_instance(made)
+    ts.save(made)
+
+
+def needles():
+    """Flat pictures of boughs. Light from behind shines through, and the light comes mostly from above, so you do not see that they are flat."""
+    m = Recipe("M_TS_Foliage", blend_mode=unreal.BlendMode.BLEND_MASKED, two_sided=True, tangent_space_normal=False, opacity_mask_clip_value=0.4,
+               shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    picture = m.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name="BaseTexture", texture=ts.load(TEXTURES + "Spruce"))
+    # No two trees have exactly the same green. Near the trunk it is darker, because the light does not get there.
+    color = m.formula("return C * Bright * lerp(0.78, 1.18, R) * lerp(0.45, 1.1, saturate((1 - UV.y) * 1.4));", FLOAT3, C=(picture, "RGB"), Bright=m.number("Bright", 1.0),
+                      R=m.node(unreal.MaterialExpressionPerInstanceRandom), UV=m.node(unreal.MaterialExpressionTextureCoordinate))
+    m.out(OUT.MP_BASE_COLOR, color)
+    m.out(OUT.MP_OPACITY_MASK, picture, "A")
+    m.out(OUT.MP_ROUGHNESS, m.number("Roughness", 0.75))
+    m.out(OUT.MP_SUBSURFACE_COLOR, m.formula("return C * 0.35;", FLOAT3, C=color))
+    m.out(OUT.MP_NORMAL, m.formula("return normalize(N * 0.6 + float3(0, 0, 0.7));", FLOAT3, N=m.node(unreal.MaterialExpressionVertexNormalWS)))
+    ts.set_all(m.material, used_with_instanced_static_meshes=True)
+    parent = m.finish()
+    instance("Spruce", parent, [("BaseTexture", "Spruce")], [("Bright", 1.0), ("Roughness", 0.55)])
+    instance("SpruceSnow", parent, [("BaseTexture", "SpruceSnow")], [("Bright", 0.95), ("Roughness", 0.8)])
+
+
+def weather():
+    """The picture slides down (UV.y counts downward, so subtracting moves it down). It adds light, so it needs no shadow and no sorting."""
+    m = Recipe("M_TS_Weather", blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True, shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
+    uv = m.node(unreal.MaterialExpressionTextureCoordinate)
+    move = m.formula("return UV + float2(Side * T + 0.02 * sin(T * 0.9 + UV.y * 5) * Sway, -Speed * T);", unreal.CustomMaterialOutputType.CMOT_FLOAT2, UV=uv,
+                     T=m.node(unreal.MaterialExpressionTime), Speed=m.number("Speed", 0.3), Side=m.number("Side", 0.05), Sway=m.number("Sway", 1.0))
+    picture = m.node(unreal.MaterialExpressionTextureSampleParameter2D, parameter_name="Picture", texture=ts.load(TEXTURES + "Flakes"),
+                     sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    m.link(move, picture, "UVs")
+    soft = m.node(unreal.MaterialExpressionDepthFade, fade_distance_default=40.0)
+    m.link(m.formula("return P;", FLOAT1, P=(picture, "R")), soft, "Opacity")
+    m.out(OUT.MP_EMISSIVE_COLOR, m.formula("return float3(0.80, 0.90, 1.0) * P * Bright;", FLOAT3, P=soft, Bright=m.number("Bright", 0.2)))
+    parent = m.finish()
+    instance("Snowfall", parent, [("Picture", "Flakes")], [("Speed", 0.30), ("Side", 0.07), ("Sway", 1.0), ("Bright", 0.30)])
+    instance("Rainfall", parent, [("Picture", "Rain")], [("Speed", 2.6), ("Side", 0.10), ("Sway", 0.0), ("Bright", 0.05)])
+
+
+def aurora():
+    m = Recipe("M_TS_Aurora", blend_mode=unreal.BlendMode.BLEND_ADDITIVE, two_sided=True, shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
+    m.material.set_editor_property("use_translucency_vertex_fog", False)       # It is far above the fog.
+    uv = m.node(unreal.MaterialExpressionTextureCoordinate)
+    time = m.node(unreal.MaterialExpressionTime)
+
+    def rays(width, speed):
+        """Upright stripes: the picture is read along one line only, and slides sideways."""
+        at = m.formula("return float2(UV.x * %s + T * %s, 0.31 + T * 0.004);" % (width, speed), unreal.CustomMaterialOutputType.CMOT_FLOAT2, UV=uv, T=time)
+        return m.link(at, m.node(unreal.MaterialExpressionTextureSample, texture=ts.load(TEXTURES + "Grime"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS), "UVs"), "R"
+    # Unreal counts UV.y downward: 1 at the sharp lower edge, 0 at the top, where it fades out.
+    glow = m.formula("""
+float Up = 1 - UV.y;
+float Shape = smoothstep(0, 0.10, Up) * pow(saturate(1 - Up), 1.7);
+float Ray = saturate(Fine * 1.6) * 0.65 + saturate(Wide * 1.8) * 0.9;
+float End = 1 - smoothstep(5200, 8300, abs(P.y - O.y));
+float3 C = lerp(float3(0.10, 1.0, 0.45), float3(0.45, 0.16, 0.85), smoothstep(0.25, 0.8, Up));
+return C * Shape * (0.12 + Ray * Ray) * End * Bright;
+""", FLOAT3, UV=uv, Fine=rays("2.7", "0.011"), Wide=rays("0.45", "-0.006"), Bright=m.number("Bright", 0.8),
+                     P=m.node(unreal.MaterialExpressionWorldPosition), O=m.node(unreal.MaterialExpressionObjectPositionWS))
+    m.out(OUT.MP_EMISSIVE_COLOR, glow)
+    instance("Aurora", m.finish())
+
+
+needles()
+weather()
+aurora()
+unreal.log("NATURE MATERIALS OK")

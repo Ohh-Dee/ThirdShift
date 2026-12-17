@@ -24,7 +24,17 @@ DEPTH = {"WallLower": 2.5, "Block": 2.5, "Brick": 2.5, "Asphalt": 2.0}
 
 # How strong the small bumps are, 0 to 1. Clothes and skin would look like knitted rope with the full strength.
 BUMPS = {"Uniform": 0.3, "Trousers": 0.3, "Vest": 0.35, "VestTrim": 0.35, "Glove": 0.3, "Hair": 0.6, "Skin": 0.12, "Lips": 0.1,
+         # Smooth paint, plastic and glass. With the full strength they look like plaster.
+         "Plastic": 0.10, "Beige": 0.10, "RedPaint": 0.08, "Glass": 0, "Water": 0, "Screen": 0, "CarPaint": 0.05, "Rubber": 0.25, "AmmoGreen": 0.3,
+         "Paper": 0.15, "Void": 0, "LightWhite": 0, "LightRed": 0, "LightGreen": 0, "LightStatus": 0, "LightWarm": 0, "CableBlue": 0, "CableYellow": 0,
+         "CableGrey": 0, "Cardboard": 0.2, "Fabric": 0.5, "TentCloth": 0.25, "TentInside": 0.25, "WhitePaint": 0.06, "Chrome": 0.1, "Ice": 0.06,
          "EyeBall": 0, "EyeWhite": 0.1, "EyeIris": 0, "Teeth": 0.15, "Bone": 0.5, "SuitBlack": 0.35, "SuitGrey": 0.35, "DeadDark": 0.5}
+
+# How often the texture repeats per 200 cm, for surfaces with a fine pattern. The others: once.
+TILES = {"Fabric": 5, "TentCloth": 6, "TentInside": 6, "Ice": 0.35}
+
+# Snow on everything that looks up, 0 to 1.
+SNOW = {"BarkSnow": 1.0, "RockSnow": 1.0, "MetalSnow": 1.0}
 
 GREY, WHITE = (0.5, 0.5, 0.5), (1, 1, 1)
 
@@ -53,6 +63,8 @@ PHOTO = {
     "ForestFloor": (AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_diff_4k", AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_nor_dx_4k", None, (0.60, 0.56, 0.48), 0.95, 0.7),
     "Soil":        (AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_diff_4k", AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_nor_dx_4k", None, (0.60, 0.50, 0.42), 0.95, 1.0),
     "Rock":        (AL + "Rocks/Jagged_Granite_Cliff_Face/T_Jagged_Granite_Cliff_Face_BaseColor", AL + "Rocks/Jagged_Granite_Cliff_Face/T_Jagged_Granite_Cliff_Face_Normal", None, (0.7, 0.7, 0.7), 0.9, 1.0),
+    "Snow":        (AL + "Snow/Adv_Snow/T_Adv_Snow_BaseColor", AL + "Snow/Adv_Snow/T_Adv_Snow_Normal", None, (0.80, 0.86, 0.95), 0.70, 0.55),
+    "WetGround":   (AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_diff_4k", AL + "Ground/Brown_Mud/T_brown_mud_rocks_01_nor_dx_4k", None, (0.38, 0.31, 0.24), 0.42, 0.7),
     "Cardboard":   (OF + "ConcreteGrunge_BC", OF + "cardboard_N", OF + "cardboard_ORM", (0.50, 0.34, 0.20), 1.0, 1.0),
 }
 
@@ -122,6 +134,17 @@ SURFACES = {
     "Bone":        ("Concrete", (0.66, 0.58, 0.43), 0.65, 0, 0.65, None, 0),
     "Teeth":       ("Paint", (0.62, 0.52, 0.34), 0.35, 0, 0.35, None, 0),
     "Flash":       ("Paint", (1.0, 0.6, 0.2), 1.0, 0, 0, (1.0, 0.48, 0.12), 30.0),
+    "Snow":        ("Paint", (0.80, 0.86, 0.95), 0.70, 0, 0.02, None, 0),
+    "WetGround":   ("Ground", (0.18, 0.14, 0.10), 0.42, 0, 0.30, None, 0),
+    "Ice":         ("Ice", (0.42, 0.44, 0.46), 0.12, 0, 0.0, None, 0),
+    "BarkSnow":    ("Bark", (0.17, 0.14, 0.115), 0.95, 0, 0.30, None, 0),
+    "RockSnow":    ("Concrete", (0.20, 0.21, 0.20), 0.95, 0, 0.30, None, 0),
+    "MetalSnow":   ("Metal", (0.36, 0.40, 0.38), 0.42, 0.5, 0.40, None, 0),
+    "TentCloth":   ("Fabric", (0.75, 0.22, 0.04), 0.70, 0, 0.35, None, 0),
+    "TentInside":  ("Fabric", (0.40, 0.14, 0.05), 0.90, 0, 0.35, None, 0),
+    "LightWarm":   ("Paint", WHITE, 0.50, 0, 0, (1.0, 0.55, 0.18), 12.0),
+    "WhitePaint":  ("Paint", (0.72, 0.73, 0.71), 0.32, 0, 0.22, None, 0),
+    "Chrome":      ("Metal", (0.72, 0.73, 0.74), 0.20, 0.95, 0.08, None, 0),
     "LightStatus": ("Paint", GREY, 0.50, 0, 0, (0.1, 1.0, 0.2), 3.0),
 }
 
@@ -140,8 +163,11 @@ def import_textures():
         # Only colors are "sRGB". Masks and normal maps hold plain numbers and must not be brightened.
         if name.endswith("_N"):
             ts.set_all(texture, srgb=False, compression_settings=unreal.TextureCompressionSettings.TC_NORMALMAP)
-        elif name.endswith("Grime") or name.endswith("_H"):
+        elif name.endswith(("Grime", "_H", "Flakes", "Rain")):
             ts.set_all(texture, srgb=False, compression_settings=unreal.TextureCompressionSettings.TC_MASKS)
+        elif "Spruce" in name:
+            # Small copies for far away blur the needles. This keeps as many of them visible as before, or the trees go bald.
+            texture.set_editor_property("alpha_coverage_thresholds", unreal.Vector4(0, 0, 0, 0.4))
         ts.save(texture)
     return len(tasks)
 
@@ -266,6 +292,28 @@ def build_master():
     link(normal_picture, bumps, "B")
     link(number("BumpAmount", 1.0, -350, 950), bumps, "Alpha")
 
+    # Snow lies on what looks up. The grime picture makes its edge ragged.
+    up = node(unreal.MaterialExpressionVertexNormalWS, -600, -700)
+    pins = []
+    for name in ("N", "Ragged", "Amount"):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    snow = node(unreal.MaterialExpressionCustom, -350, -650, inputs=pins, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+                code="return saturate((N.z - 0.30 + (Ragged - 0.3) * 0.7) * 5) * Amount;")
+    link(up, snow, "N")
+    link(grime_picture, snow, "Ragged", "R")
+    link(number("Snow", 0.0, -600, -550), snow, "Amount")
+    white = node(unreal.MaterialExpressionLinearInterpolate, -100, -350)
+    link(final_color, white, "A")
+    link(node(unreal.MaterialExpressionConstant3Vector, -350, -450, constant=unreal.LinearColor(0.78, 0.84, 0.92, 1)), white, "B")
+    link(snow, white, "Alpha")
+    final_color = white
+    dull = node(unreal.MaterialExpressionLinearInterpolate, -100, 100, const_b=0.75)
+    link(rough, dull, "A")
+    link(snow, dull, "Alpha")
+    rough = dull
+
     outputs = unreal.MaterialProperty
     for source, target in (
         (final_color, outputs.MP_BASE_COLOR),
@@ -353,7 +401,7 @@ def build_instance(master, name, settings):
     edit.set_material_instance_texture_parameter_value(instance, "NormalMap", ts.load(normal))
     edit.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*tint, 1))
     for parameter, value in (("Roughness", roughness), ("Metallic", metallic), ("GrimeAmount", grime), ("EmissiveStrength", strength),
-                             ("BumpAmount", BUMPS.get(name, 1.0))):
+                             ("BumpAmount", BUMPS.get(name, 1.0)), ("Snow", SNOW.get(name, 0.0))):
         edit.set_material_instance_scalar_parameter_value(instance, parameter, value)
     if glow:
         edit.set_material_instance_vector_parameter_value(instance, "EmissiveColor", unreal.LinearColor(*glow, 1))
@@ -361,7 +409,7 @@ def build_instance(master, name, settings):
         edit.set_material_instance_texture_parameter_value(instance, "HeightMap", ts.load(TEXTURES + "/T_TS_" + texture + "_H"))
         edit.set_material_instance_scalar_parameter_value(instance, "Depth", DEPTH[name] / 200.0)  # One repeat is 200 cm.
     edit.set_material_instance_static_switch_parameter_value(instance, "UseDepth", name in DEPTH)
-    photo = PHOTO.get(name)
+    photo = PHOTO.get(name) or PHOTO.get(name.replace("Snow", "") if name in SNOW else name)
     found = bool(photo) and all(ts.assets.does_asset_exist(path) for path in photo[:3] if path)
     if found:
         color_map, normal_map, orm_map, photo_tint, photo_rough, tiling = photo
@@ -370,7 +418,7 @@ def build_instance(master, name, settings):
                 edit.set_material_instance_texture_parameter_value(instance, parameter, ts.load(path))
         edit.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*photo_tint, 1))
         edit.set_material_instance_scalar_parameter_value(instance, "Roughness", photo_rough)
-    edit.set_material_instance_scalar_parameter_value(instance, "Tiling", photo[5] if found else 1.0)
+    edit.set_material_instance_scalar_parameter_value(instance, "Tiling", photo[5] if found else TILES.get(name, 1.0))
     edit.set_material_instance_static_switch_parameter_value(instance, "UseOrm", bool(found and photo[2]))
     edit.update_material_instance(instance)
     ts.save(instance)

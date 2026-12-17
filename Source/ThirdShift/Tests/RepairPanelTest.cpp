@@ -35,6 +35,7 @@ bool FRepairPanelTest::RunTest(const FString&)
 	AShiftRoom* Room = World.Spawn<AShiftRoom>();
 	Room->Variants = { World.Spawn<ARoomVariant>(), World.Spawn<ARoomVariant>() };
 	Panel->ShiftRoomToTrigger = Room;
+	const float Full = Light->Intensity;
 	World.BeginPlay();
 
 	TestFalse(TEXT("A working panel cannot be used"), ISecurityInteractable::Execute_CanInteract(Panel, Guard));
@@ -63,6 +64,7 @@ bool FRepairPanelTest::RunTest(const FString&)
 	ISecurityInteractable::Execute_Interact(Panel, Guard);
 	World.Advance(2.f);
 	TestFalse(TEXT("Repaired"), Panel->bIsBroken);
+	TestEqual(TEXT("The lamp stopped flickering"), Light->Intensity, Full);
 	TestFalse(TEXT("Stops by itself when finished"), Panel->bIsRepairing);
 	TestEqual(TEXT("Finishing the repair changes the room"), Room->CurrentVariantIndex, 1);
 	return true;

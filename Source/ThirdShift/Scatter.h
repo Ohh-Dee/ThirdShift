@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "Scatter.generated.h"
 
+class UMaterialInterface;
 class UStaticMesh;
 
 /**
@@ -22,8 +23,9 @@ public:
 
 	/**
 	 * Add copies of a model. Places are relative to this actor.
+	 * Material: use this one everywhere on the model, or leave it empty for its own.
 	 * CullDistance: not drawn beyond this, in cm. 0 = always drawn. bSolid: blocks walking and bullets.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Scatter")
-	void AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, bool bSolid, bool bShadow, float CullDistance);
+	void AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, bool bSolid, bool bShadow, float CullDistance, UMaterialInterface* Material = nullptr);
 };

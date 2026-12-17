@@ -66,10 +66,10 @@ AGuardCharacter::AGuardCharacter()
 	Flashlight = CreateDefaultSubobject<USpotLightComponent>(TEXT("Flashlight"));
 	Flashlight->SetupAttachment(RootComponent);
 	Flashlight->SetRelativeLocation(FVector(35.f, 0.f, 45.f));
-	Flashlight->SetIntensity(9000.f);
-	Flashlight->SetAttenuationRadius(2600.f);
-	Flashlight->SetInnerConeAngle(9.f);
-	Flashlight->SetOuterConeAngle(24.f);
+	Flashlight->SetIntensity(FlashlightBrightness);
+	Flashlight->SetAttenuationRadius(5000.f);
+	Flashlight->SetInnerConeAngle(11.f);
+	Flashlight->SetOuterConeAngle(30.f);
 	Flashlight->SetLightColor(FLinearColor(1.f, 0.93f, 0.8f));
 	Flashlight->SetVolumetricScatteringIntensity(0.5f);
 	Flashlight->SetVisibility(false);
@@ -276,9 +276,25 @@ void AGuardCharacter::ToggleFlashlight()
 	}
 }
 
-void AGuardCharacter::UpdateCamera(float DeltaTime)
+void AGuardCharacter::UpdateFlashlight(float DeltaTime)
 {
 	Flashlight->SetWorldRotation(GetBaseAimRotation());
+	if (!Flashlight->IsVisible())
+	{
+		return;
+	}
+	// Light gets four times as strong at half the distance. Eyes get used to that, this camera does not. So measure, and dim.
+	const FVector Start = Flashlight->GetComponentLocation();
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(Flashlight), false, this);
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Flashlight->GetForwardVector() * 700.f, ECC_Visibility, Params);
+	const float Share = FMath::Clamp(FMath::Pow((bHit ? Hit.Distance : 700.f) / 700.f, 1.4f), 0.05f, 1.f);
+	Flashlight->SetIntensity(FMath::FInterpTo(Flashlight->Intensity, FlashlightBrightness * Share, DeltaTime, 10.f));
+}
+
+void AGuardCharacter::UpdateCamera(float DeltaTime)
+{
+	UpdateFlashlight(DeltaTime);
 
 	// These two numbers run from 0 to 1 and back, like the timelines in BP_Guard.
 	AimAlpha = FMath::FInterpConstantTo(AimAlpha, bIsAiming ? 1.f : 0.f, DeltaTime, 1.f / AimZoomTime);

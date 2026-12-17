@@ -56,6 +56,10 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Flashlight")
 	TObjectPtr<USpotLightComponent> Flashlight;
 
+	/** How bright it is on something far away. Close to a wall it dims by itself, or you would only see a white spot. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Flashlight", meta = (ClampMin = "0"))
+	float FlashlightBrightness = 120000.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
 	TObjectPtr<USoundBase> FlashlightSound;
 
@@ -257,6 +261,7 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
 	void ToggleFlashlight();
+	void UpdateFlashlight(float DeltaTime);
 
 	/** Show a text at the bottom of the screen, such as a note. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|HUD")

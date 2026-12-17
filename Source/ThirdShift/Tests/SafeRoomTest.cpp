@@ -14,6 +14,7 @@
 #include "GuardCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "LostPlace.h"
+#include "ShiftEnemy.h"
 #include "RoomVariant.h"
 #include "SafeDoor.h"
 #include "SafeRoom.h"
@@ -152,6 +153,8 @@ bool FLostPlaceTest::RunTest(const FString&)
 	Place->Spawners = { Back };
 	Place->BossClass = ASupervisor::StaticClass();
 	Place->BossDelay = 1.f;
+	Place->ReinforceInterval = 0.8f;
+	Back->MinPlayerDistance = 0.f;
 	ARoomVariant* Room = World.Spawn<ARoomVariant>(FVector(390, 0, 0));
 	World.BeginPlay();
 
@@ -163,9 +166,16 @@ bool FLostPlaceTest::RunTest(const FString&)
 	TestTrue(TEXT("The exit moved to its spot"), Exit->GetActorLocation().Equals(Spot->GetActorLocation(), 1.f));
 	World.Advance(0.2f);
 	TestTrue(TEXT("Still lost"), Place->Visitor == Guard);
+	const TArray<AShiftEnemy*> Hunters = Back->GetAliveEnemies();
+	TestTrue(TEXT("Somebody hunts"), Hunters.Num() > 0 && Hunters[0]->ChaseSpeed > 150.f);
+	for (AShiftEnemy* Enemy : Hunters)
+	{
+		Enemy->Destroy();
+	}
 	TestNull(TEXT("No boss yet"), Place->Boss.Get());
 	World.Advance(1.2f);
 	TestNotNull(TEXT("Now he comes"), Place->Boss.Get());
+	TestTrue(TEXT("New ones keep coming"), Back->GetAliveCount() > 0);
 
 	Guard->SetActorLocation(Exit->GetActorLocation() + FVector(0, 0, 90));
 	World.Advance(0.2f);

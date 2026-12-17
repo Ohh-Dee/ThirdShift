@@ -183,6 +183,55 @@ def drone():
     save("Drone_Loop", hum * (0.8 + 0.2 * np.sin(2 * np.pi * t / 4)) + 0.5 * noise(8, 60, 260))
 
 
+def electric_buzz():
+    """A broken breaker: the angry hum of 60 Hz power, cut up by crackles and a few fat sparks. Loops after 6 s."""
+    seconds = 6
+    t = time(seconds)
+    teeth = sum(np.sin(2 * np.pi * 60 * n * t + 0.7 * n) / n ** 0.75 for n in range(1, 40))       # Many overtones = sharp.
+    teeth = np.tanh(teeth * 1.2)
+    # The power comes and goes. Noise made of slow waves fits the length, so the loop stays seamless.
+    contact = np.clip(noise(seconds, 0.6, 5) * 2.2 + 0.55, 0.12, 1)
+    crackle = np.zeros_like(t)
+    for _ in range(170):
+        start, length = rng.integers(0, len(t)), int(rng.uniform(0.002, 0.018) * RATE)
+        burst = rng.normal(size=length) * np.exp(-np.arange(length) / length * 5) * rng.uniform(0.3, 1)
+        crackle[np.arange(start, start + length) % len(t)] += burst                                 # Over the end = on at the start.
+    for start in (0.9, 2.35, 2.5, 4.6):                                                             # Sparks.
+        length = int(0.16 * RATE)
+        late = np.arange(length) / RATE
+        crackle[int(start * RATE):int(start * RATE) + length] += 1.8 * rng.normal(size=length) * np.exp(-late * 30) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 120 * late)))
+    hiss = noise(seconds, 2500, 9000) * (0.5 + 0.5 * np.sin(2 * np.pi * 120 * t)) ** 4 * contact
+    save("ElectricBuzz_Loop", np.tanh(0.55 * teeth * contact + 0.5 * hiss + 0.8 * crackle))
+
+
+def snow_wind():
+    """Wind over open snow: higher and thinner than in the forest, with a whistle that rises and falls."""
+    t = time(8)
+    slow = 0.5 + 0.3 * np.sin(2 * np.pi * 2 * t / 8) + 0.2 * np.sin(2 * np.pi * 5 * t / 8 + 2)
+    pitch = 620 + 130 * np.sin(2 * np.pi * t / 8) + 60 * np.sin(2 * np.pi * 3 * t / 8)
+    whistle = np.sin(2 * np.pi * np.cumsum(pitch) / RATE) * noise(8, 1, 9) * slow ** 2
+    save("SnowWind_Loop", noise(8, 250, 1300) * slow + 0.10 * whistle + 0.35 * noise(8, 60, 200))
+
+
+def rain():
+    """Steady rain on leaves and mud: a soft roar, with single drops close by."""
+    t = time(8)
+    drops = np.zeros_like(t)
+    for _ in range(900):
+        start, length = rng.integers(0, len(t)), int(rng.uniform(0.004, 0.02) * RATE)
+        late = np.arange(length) / RATE
+        drops[(start + np.arange(length)) % len(t)] += np.sin(2 * np.pi * rng.uniform(900, 3800) * late) * np.exp(-late * 400) * rng.uniform(0.1, 1)
+    save("Rain_Loop", 0.8 * noise(8, 900, 8000) + 0.5 * noise(8, 150, 900) + 0.45 * drops)
+
+
+def thunder():
+    """A crack, and then a long rumble that rolls away."""
+    t = time(6)
+    crack = noise(6, 300, 5000) * np.exp(-t * 14)
+    roll = noise(6, 25, 170) * np.exp(-t * 0.75) * (0.55 + 0.45 * noise(6, 0.4, 3)) * np.clip(t / 0.05, 0, 1)
+    save("Thunder", fade(np.tanh(1.8 * (0.6 * crack + 2.2 * roll)), 0.002, 1.2))
+
+
 os.makedirs(OUT, exist_ok=True)
 fluorescent_hum()
 camera_switch()
@@ -193,7 +242,7 @@ beep("RepairDone", (880, 0.1), (1109, 0.1), (1319, 0.22))
 morning_chime()
 room_shift()
 door_thud()
-for make in (safe_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone):
+for make in (safe_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder):
     make()
 
 for file in sorted(os.listdir(OUT)):

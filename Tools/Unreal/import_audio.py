@@ -12,7 +12,8 @@ PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 DEST = ts.GENERATED + "/Audio"
 
 # Attenuation: (full volume up to this distance, silent after this much more), in cm.
-DISTANCES = {"SA_TS_Near": (80, 450), "SA_TS_Room": (250, 1400), "SA_TS_Far": (600, 4000), "SA_TS_Place": (6000, 3000)}  # Place: everywhere inside a lost place.
+DISTANCES = {"SA_TS_Near": (80, 450), "SA_TS_Room": (250, 1400), "SA_TS_Far": (600, 4000), "SA_TS_Place": (6000, 3000),
+             "SA_TS_Breaker": (120, 2600)}  # Place: everywhere inside a lost place.
 
 # Sound: (volume, attenuation). None = heard everywhere at the same volume.
 SOUNDS = {
@@ -32,12 +33,20 @@ SOUNDS = {
     "LeavePlace": (0.8, None),
     "Wind_Loop": (0.5, "SA_TS_Place"),
     "Drone_Loop": (0.45, "SA_TS_Place"),
+    "Rain_Loop": (0.5, "SA_TS_Place"),
+    "Thunder": (1.0, None),
+    "SnowWind_Loop": (0.5, "SA_TS_Place"),
+    "ElectricBuzz_Loop": (0.85, "SA_TS_Breaker"),   # Finds the broken breaker by ear: louder and clearer as you get closer.
 }
 
 for name, (inner, falloff) in DISTANCES.items():
     asset = ts.create(DEST + "/" + name, unreal.SoundAttenuation, unreal.SoundAttenuationFactory())
     settings = asset.get_editor_property("attenuation")
     ts.set_all(settings, attenuation_shape_extents=unreal.Vector(inner, 0, 0), falloff_distance=float(falloff))
+    if name == "SA_TS_Breaker":
+        # Behind a wall it sounds dull. So you also hear whether you are in the right room.
+        ts.set_all(settings, distance_algorithm=unreal.AttenuationDistanceModel.NATURAL_SOUND, d_b_attenuation_at_max=-38.0,
+                   enable_occlusion=True, occlusion_low_pass_filter_frequency=1400.0, occlusion_volume_attenuation=0.55, occlusion_interpolation_time=0.3)
     asset.set_editor_property("attenuation", settings)
     ts.save(asset)
 

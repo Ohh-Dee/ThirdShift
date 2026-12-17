@@ -82,7 +82,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 		TestEqual(TEXT("Seven cameras"), Desk->Cameras.Num(), 7);
 		TestEqual(TEXT("Four variants"), Room->Variants.Num(), 4);
 
-		TestEqual(TEXT("Three lost places"), Room->LostPlaces.Num(), 3);
+		TestEqual(TEXT("Five lost places"), Room->LostPlaces.Num(), 5);
 		Room->LostChance = 0.f; // Not yet. They get their own test below.
 		TestEqual(TEXT("The guard is Jimbo"), GetNameSafe(Guard->GetMesh()->GetSkeletalMeshAsset()), FString(TEXT("SKM_Jimbo")));
 		TestTrue(TEXT("From the office to the hub"), CanWalk(World, Guard->GetActorLocation(), Hub));
@@ -147,7 +147,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 	}));
 
 	// Every lost place: go there, and check that every spot of the exit can be reached. Then take the door.
-	for (int32 Number = 0; Number < 3; ++Number)
+	for (int32 Number = 0; Number < 5; ++Number)
 	{
 		ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([Number]()
 		{
@@ -155,7 +155,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 			const AShiftRoom* Room = FindFirst<AShiftRoom>(World);
 			AGuardCharacter* Guard = Cast<AGuardCharacter>(UGameplayStatics::GetPlayerPawn(World, 0));
 			Guard->TeleportTo(AtShiftPanel + FVector(0, 40, 92), FRotator(0, -90, 0), false, true);
-			Room->LostPlaces[Number]->Enter(Guard, FTransform(FRotator(0, 90, 0), FVector(2000, 410, 140)), Number, Room->Variants[Number]);
+			Room->LostPlaces[Number]->Enter(Guard, FTransform(FRotator(0, 90, 0), FVector(2000, 410, 140)), Number, Room->Variants[Number % Room->Variants.Num()]);
 			return true;
 		}));
 		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(3.f)); // The copied room changes the NavMesh.
@@ -174,9 +174,9 @@ bool FSystemsLevelTest::RunTest(const FString&)
 			}
 			for (const AEnemySpawner* Spawner : Place->Spawners)
 			{
-				TestTrue(Name + TEXT(": the enemies are awake"), Spawner->GetAliveCount() > 0);
+				TestTrue(FString::Printf(TEXT("Place %d: enemies at %s"), Number, *(Spawner->GetActorLocation() - Place->GetActorLocation()).ToCompactString()), Spawner->GetAliveCount() > 0);
 			}
-			Guard->SetActorLocation(Place->ExitSpots[Number]->GetActorLocation() + FVector(0, 0, 92));
+			Guard->SetActorLocation(Place->ExitSpots[Number % Place->ExitSpots.Num()]->GetActorLocation() + FVector(0, 0, 92));
 			return true;
 		}));
 		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.5f));

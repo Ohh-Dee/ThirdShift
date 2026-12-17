@@ -1,0 +1,19 @@
+{
+ "min": [
+  -8.0,
+  -8.0,
+  0.0
+ ],
+ "max": [
+  8.0,
+  8.0,
+  32.0
+ ],
+ "slots": [
+  "RedPaint",
+  "Metal",
+  "LightWarm"
+ ],
+ "colliders": 0,
+ "sockets": {}
+}

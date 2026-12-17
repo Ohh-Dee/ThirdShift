@@ -7,6 +7,7 @@
 #include "SecurityInteractable.h"
 #include "RepairPanel.generated.h"
 
+class UAudioComponent;
 class AShiftRoom;
 class USoundBase;
 
@@ -64,6 +65,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
 	TObjectPtr<USoundBase> RepairedSound;
 
+	/** Crackles for as long as the panel is broken: the closer you are, the louder. How far it carries is set in the sound's attenuation. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Sound")
+	TObjectPtr<UAudioComponent> Buzz;
+
 	/** Seconds between two beeps. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0.05"))
 	float BeepInterval = 0.5f;
@@ -104,6 +109,12 @@ private:
 	void StopRepair();
 	void FinishRepair();
 	void UpdateStatusLights();
+	void FlickerStep();
+
+	FTimerHandle FlickerTimer;
+
+	/** How bright each lamp is when it does not flicker, in the order of the components. */
+	TArray<float> FullBrightness;
 
 	/** How the cabinet door hangs when it is shut. */
 	FRotator ShutGate = FRotator::ZeroRotator;

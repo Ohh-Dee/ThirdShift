@@ -50,12 +50,15 @@ def piece(label, mesh, location, yaw=0, folder="Walls"):
 
 
 def scatter(label, location, groups, folder):
-    """Many copies in one actor. groups: (mesh path, [(x, y, z, yaw, size)], solid, shadow, distance from where it is not drawn)."""
+    """Many copies in one actor. groups: (mesh path, [(x, y, z, yaw, size)], solid, shadow, distance from where it is not drawn).
+
+    A sixth item is a material to use instead of the model's own.
+    """
     actor = place(unreal.Scatter, label, location, folder=folder)
-    for mesh, spots, solid, shadow, cull in groups:
+    for mesh, spots, solid, shadow, cull, *other in groups:
         places = [unreal.Transform(location=unreal.Vector(x, y, z), rotation=unreal.Rotator(roll=0, pitch=0, yaw=yaw), scale=unreal.Vector(size, size, size))
                   for x, y, z, yaw, size in spots]
-        actor.add_copies(ts.load(mesh), places, solid, shadow, float(cull))
+        actor.add_copies(ts.load(mesh), places, solid, shadow, float(cull), other[0] if other else None)
     return actor
 
 

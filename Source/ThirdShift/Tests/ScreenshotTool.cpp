@@ -104,6 +104,11 @@ bool FScreenshotTool::RunTest(const FString&)
 				Manager->ElapsedTime = Manager->ShiftLengthSeconds;
 				return true;
 			}
+			if (View == TEXT("god"))
+			{
+				Controller->GetPawn()->SetCanBeDamaged(false); // Or the hunters end the photo session.
+				return true;
+			}
 			if (View == TEXT("weapon1"))
 			{
 				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(0);

@@ -55,6 +55,9 @@ def main():
         with open(path[:-4] + ".json") as file:
             notes = json.load(file)
         mesh = ts.load(DEST + "/" + name)
+        if name.startswith("SM_Terrain_"):
+            # You walk on the hills themselves, not on boxes around them.
+            mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         if notes["colliders"] == 0:
             # Unreal makes up a collision box when there is none. These pieces are decoration: remove it.
             mesh.get_editor_property("body_setup").set_editor_property("agg_geom", unreal.KAggregateGeom())
