@@ -216,7 +216,7 @@ aurora()
 oak_shadow()
 weather_room("SM_SnowfallRoom", "Snowfall", ((110, 5), (230, 8), (370, 12)))   # Many repeats = small flakes, not blobs.
 weather("SM_Snowfall", "Snowfall", ((150, 3), (330, 5), (700, 7), (1400, 9)))
-weather("SM_Rainfall", "Rainfall", ((170, 2), (380, 4), (800, 6)))
+weather("SM_Rainfall", "Rainfall", ((120, 3), (240, 4), (420, 6), (800, 9)))   # 10.1: one more ring, near ones slower over the screen.
 m = Model("SM_LakeIce")
 m.box((0, 0, -2), (2900, 2400, 4), "Ice")
 m.collide((0, 0, -10), (2900, 2400, 20))

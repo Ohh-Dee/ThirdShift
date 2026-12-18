@@ -140,16 +140,21 @@ def flakes():
 
 
 def rain():
+    """10.1: rain streaks. Oscar found the old ones low poly (even grey lines). Real rain seen at night: very thin streaks of
+    many lengths, most faint, a few bright where a drop catches the light, soft at both ends."""
     size = 1024
     rng = np.random.default_rng(8)
     picture = np.zeros((size, size))
-    for _ in range(330):
-        x, y, length, light = rng.integers(0, size), rng.integers(0, size), rng.integers(70, 230), rng.uniform(0.25, 1)
+    for _ in range(1400):
+        x, y = rng.integers(0, size), rng.integers(0, size)
+        length = int(rng.choice((rng.integers(25, 80), rng.integers(80, 200)), p=(0.7, 0.3)))
+        light = rng.uniform(0.12, 0.45) if rng.random() < 0.85 else rng.uniform(0.6, 1.0)
         rows = np.arange(y, y + length) % size
-        glow = np.sin(np.linspace(0, math.pi, length)) * light
+        glow = np.sin(np.linspace(0, math.pi, length)) ** 1.5 * light
         picture[rows, x] = np.maximum(picture[rows, x], glow)
-        picture[rows, (x + 1) % size] = np.maximum(picture[rows, (x + 1) % size], glow * 0.5)
-    write("Rain", Image.fromarray((picture * 255).astype(np.uint8)))
+    # Half a pixel of blur sideways: thin, but not a hard pixel line.
+    picture = np.array(Image.fromarray((picture * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(0.6))) / 255.0
+    write("Rain", Image.fromarray((np.clip(picture * 1.4, 0, 1) * 255).astype(np.uint8)))
 
 
 spruce("Spruce", False)

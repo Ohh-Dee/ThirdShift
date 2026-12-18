@@ -1229,3 +1229,15 @@ message from the screenshot tool, so tell me if it still shows up, and where.
   length (some with a soft grey band where the crack runs deep), small trapped bubbles, and frost and snow dust blown over it
   in long streaks. The bright white crack lines are gone. The material (glossy, roughness 0.12) is unchanged.
 - Tested: picture of the lake in the arctic lost place. It now reads as black ice beside the snow banks, with reflections.
+
+
+## 10.1: the rain (2026-12-18)
+- New streak texture (`rain()` in `Tools/Textures/make_nature.py`): 1400 very thin streaks, mostly short and faint, a few long
+  bright ones that catch the light, soft at both ends, half a pixel of blur so they are not hard pixel lines.
+- `SM_Rainfall` has four rings instead of three (1.2, 2.4, 4.2 and 8 m around the camera). The near ones cross the screen faster
+  than the far ones, which gives depth.
+- **Tried and dropped:** ripples where drops hit the ground, as a decal that follows the player. The decal painted everything
+  inside its box pale (trees, Jimbo, the room), and masking it to upward-facing ground had no effect in this project (probably
+  because the project converts materials to Substrate). I removed all of it rather than leave half a feature. The pines' ground
+  is already wet and shiny (`WetGround` material). The ripples are now backlog item 10.14.
+- **Tested:** builds, 29 of 29 tests pass, pictures in the rain place.

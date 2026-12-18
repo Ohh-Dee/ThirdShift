@@ -123,7 +123,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 9.13 Ten new switch rooms.
 
 ## Phase 10 — Oscar's quality check (2026-12-17), from their screenshots
-- [ ] 10.1 Rain looks low poly (straight grey lines). Make it look real: thin fast streaks of different lengths, splashes and
+- [x] 10.1 Rain looks low poly (straight grey lines). Make it look real: thin fast streaks of different lengths, splashes and
       ripples on the ground, a wet shine on surfaces.
 - [x] 10.2 Snow looks cheap (big round blobs). Smaller flakes of different sizes that drift. In the moving room's snow version the
       snow also falls outside the room and through the hub office: keep it inside the room's walls.
@@ -145,6 +145,8 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       so only the sound files change. (Done in 11.4.)
 - [x] 10.12 Oscar's play test (2026-12-18): leak stains with hard edges, flat cardboard, snow in the hallways, the aurora in the
       forest sky, more pack props in the rooms, a parlour room from UnrealBucket.
+- [ ] 10.14 Rain ripples and splashes on the ground. A following decal did not work (painted everything pale, see 10.1 in
+      NIGHT-LOG.md). Try instead: ripples inside the WetGround surface material, or a Niagara splash system made in the editor.
 - [x] 10.13 The holstered SMG went through the floor. Oscar: rather not show it on the guard when holstered.
 
 ## Phase 11 — Oscar's sounds and wishes (2026-12-17)
