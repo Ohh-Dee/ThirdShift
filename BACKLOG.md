@@ -122,7 +122,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 9.12 Nights 1 to 7.
 - [x] 9.13 Ten new switch rooms.
 
-## Phase 10 — Oscar's quality check (2026-12-17), from his screenshots
+## Phase 10 — Oscar's quality check (2026-12-17), from their screenshots
 - [ ] 10.1 Rain looks low poly (straight grey lines). Make it look real: thin fast streaks of different lengths, splashes and
       ripples on the ground, a wet shine on surfaces.
 - [ ] 10.2 Snow looks cheap (big round blobs). Smaller flakes of different sizes that drift. In the moving room's snow version the
@@ -141,10 +141,10 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       (a grey sheet with black lines). Look for more like these.
 - [ ] 10.10 On screen: "[VSM] Non-Nanite Marking Job Queue overflow. Performance may be affected." Fix the cause (big meshes
       without Nanite in the shadow map), don't just hide the message.
-- [ ] 10.11 New sounds from Oscar (waiting for his files): pistol, shotgun and breathing sound silly. When they play is good,
+- [ ] 10.11 New sounds from Oscar (waiting for their files): pistol, shotgun and breathing sound silly. When they play is good,
       so only the sound files change.
 
-## Oscar's jobs (Claude cannot do these; when Oscar asks about them, help him do them in the editor)
+## Oscar's jobs (Claude cannot do these; when Oscar asks about them, help them do them in the editor)
 - [ ] Feet on uneven ground: the foot IK nodes in `ABP_NightGuard` (steps in 9.7 of NIGHT-LOG.md).
 - [ ] Hands on ledges when climbing: the hand IK nodes in `ABP_NightGuard` (also 9.7).
 - [ ] The SMG in Jimbo's hands: move the Body part of `BP_NightSMG` until it sits right in his hands, and check its holster spot.
