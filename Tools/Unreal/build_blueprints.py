@@ -16,7 +16,10 @@ MESHES = ts.GENERATED + "/Meshes/"
 UNARMED = "/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed"
 
 
-def sound(name):
+def sound(name, private=None):
+    """Our sound, or Oscar's private one (git-ignored, licence unknown) when it is on this PC."""
+    if private and ts.assets.does_asset_exist("/Game/ThirdShiftPrivate/Audio/SFX_" + private):
+        return ts.load("/Game/ThirdShiftPrivate/Audio/SFX_" + private)
     return ts.load(ts.GENERATED + "/Audio/SFX_" + name)
 
 
@@ -73,7 +76,7 @@ def weapons():
                fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
                reload_montage=ts.load(anims + "AM_Pistol_Reload"),
                gun_fire_animation=ts.load("/Game/M1911/Meshes/SkeletalMesh/Custom/SK_M1911_Fire_Anim"),
-               fire_sound=sound("PistolShot"),      # Oscar's SW_PistolShot stays in the project; he found it too much like a BB gun.
+               fire_sound=sound("PistolShot", "OscarPistolShot"),   # 11.4: Oscar's recording when it is on this PC.
                shell_class=ts.load("/Game/ThirdShift/Blueprints/BP_ShellCasing").generated_class()),
         weapon("BP_NightShotgun", "/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun",
                weapon_name="Shotgun", pose_index=1, flash_size=1.4, hole_size=3.5, hole_decals=holes("Shotgun"), magazine_size=6, start_reserve=12, max_reserve=24,
@@ -82,7 +85,7 @@ def weapons():
                fire_montage=ts.load(anims + "AM_ShotgunFire"),
                reload_montage=ts.load(anims + "AM_Shotgun_LoadShell"),
                gun_fire_animation=ts.load("/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun_Anim"),
-               fire_sound=sound("ShotgunShot")),    # With the pump at the end.
+               fire_sound=sound("ShotgunShot", "OscarShotgunShot")),
     ]
 
 
@@ -91,13 +94,13 @@ def smg():
     anims = "/Game/ThirdShift/Animation/"
     made = weapon("BP_NightSMG", None, body="SM_SMG",
                   weapon_name="SMG", pose_index=1, automatic=True, flash_size=0.8, hole_size=5.5, hole_decals=holes("Pistol"),
-                  magazine_size=30, start_reserve=60, max_reserve=120, reload_time=2.2, loads_one_at_a_time=False,
+                  magazine_size=30, start_reserve=60, max_reserve=240, reload_time=2.2, loads_one_at_a_time=False,
                   pellet_count=1, spread_degrees=1.6, damage_per_pellet=1.0, fire_delay=0.075, noise_range=3500.0,
                   hand_socket="ShotgunSocket", holster_socket="ShotgunBackSocket",
                   holster_offset=unreal.Transform(location=unreal.Vector(0, 0, -14), rotation=unreal.Rotator(roll=0, pitch=0, yaw=0)),
                   fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
                   reload_montage=ts.load(anims + "AM_Pistol_Reload"),
-                  fire_sound=sound("SMGShot"),
+                  fire_sound=sound("SMGShot", "OscarPistolShot"),   # 11.4: Oscar wants the pistol shot for the SMG too.
                   shell_class=ts.load("/Game/ThirdShift/Blueprints/BP_ShellCasing").generated_class())
     bp, cdo = ts.blueprint("BP_NightSMGPickup", unreal.WeaponPickup)
     cdo.get_editor_property("model").set_editor_property("static_mesh", ts.load(MESHES + "SM_SMG"))
@@ -152,7 +155,8 @@ def guard(weapon_classes):
         jump_scare_sound=sound("JumpScare"),
         flatline_sound=sound("Flatline"),
     )
-    cdo.get_editor_property("breathing").set_editor_property("sound", sound("Breathing_Loop"))
+    cdo.get_editor_property("breathing").set_editor_property("sound", sound("HeavyBreath_Loop"))   # 11.3
+    cdo.get_editor_property("heartbeat").set_editor_property("sound", sound("Heartbeat_Loop"))     # 11.2
     # The visible cone of the chest lamp. The mesh is 100 long; this makes it 3.5 m.
     ts.set_all(cdo.get_editor_property("flashlight_beam"), static_mesh=ts.load(MESHES + "SM_LightBeam"), relative_scale3d=unreal.Vector(3.5, 3.5, 3.5))
     ts.finish(bp)
@@ -213,7 +217,8 @@ def supervisor():
     dazed(cdo)
     # The clipboard rules: see Supervisor.h. The pistol aiming pose holds both hands up in front of him.
     ts.set_all(cdo, clipboard_rules=True, writing_animation=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MF_Pistol_Idle_ADS"),
-               pen_click_sound=sound("PenClick"), lower_sound=sound("ClipboardDown"), furious_sound=sound("Boss_Roar"))
+               pen_click_sound=sound("PenClickReal"), lower_sound=sound("ClipboardDown"), furious_sound=sound("Boss_Roar"),
+               appear_sound=sound("BassBoom"))     # 11.1, 11.5
     ts.set_all(cdo.get_editor_property("clipboard"), static_mesh=ts.load(MESHES + "SM_Clipboard"), **CLIPBOARD_HOLD)
     ts.set_all(cdo.get_editor_property("pen"), static_mesh=ts.load(MESHES + "SM_Pen"), **PEN_HOLD)
     ts.finish(bp)
@@ -294,6 +299,13 @@ def small_things():
     ts.set_all(cdo, refill_sound=sound("AmmoPickup"), use_distance=230.0)
     ts.finish(bp)
 
+    # 11.7: things that heal. Not every one is there each night, and a used one comes back after a while.
+    for name, mesh, heal, chance, label in (("BP_NightPills", "SM_Pills", 25.0, 0.7, "PAINKILLERS"), ("BP_NightMedkit", "SM_Medkit", 60.0, 0.45, "MEDKIT")):
+        bp, cdo = ts.blueprint(name, unreal.HealthPickup)
+        cdo.get_editor_property("model").set_editor_property("static_mesh", ts.load(MESHES + mesh))
+        ts.set_all(cdo, heal_amount=heal, spawn_chance=chance, item_name=unreal.Text(label), use_sound=sound("AmmoPickup"))
+        ts.finish(bp)
+
     bp, cdo = ts.blueprint("BP_NightAmmoCan", unreal.AmmoBox)   # The same, as an army can on the ground in the lost places.
     ts.clear_components(bp)
     ts.add_mesh(bp, "Box", MESHES + "SM_AmmoCan2")
@@ -339,7 +351,7 @@ def lost_places():
     ts.finish(bp)
 
     bp, cdo = ts.blueprint("BP_NightLostPlace", unreal.LostPlace)
-    ts.set_all(cdo, leave_sound=sound("LeavePlace"), boss_class=ts.load(ts.GENERATED + "/Blueprints/BP_NightSupervisor").generated_class(), boss_sound=sound("ItKnows"), thunder_sound=sound("Thunder"))
+    ts.set_all(cdo, leave_sound=sound("LeavePlace"), boss_class=ts.load(ts.GENERATED + "/Blueprints/BP_NightSupervisor").generated_class(), boss_sound=None, thunder_sound=sound("Thunder"))
     ts.finish(bp)
 
 

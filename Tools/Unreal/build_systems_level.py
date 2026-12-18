@@ -216,6 +216,15 @@ def gameplay():
     place("BP_NightWeaponWall", "WeaponWall", (-790, 480, 0), 0)  # 9.11: on the west wall, guns kept from night to night.
     # 9.10: the SMG lies on a crate in the server room.
     piece("SMG_Crate", "SM_AmmoBox", (2450, -130, 0), 15, "Props")
+    # 11.7: painkillers and medkits. Not all of them are there each night (see HealthPickup.h). None in the safe room.
+    for label, what, spot, yaw in (("Pills_Break", "BP_NightPills", (250, -390, 75), 200), ("Pills_Meeting", "BP_NightPills", (1150, -470, 75.6), 120),
+                                   ("Medkit_Archive", "BP_NightMedkit", (-720, 680, 0), 70), ("Medkit_Server", "BP_NightMedkit", (2500, -455, 0), 160)):
+        place(what, label, spot, yaw, "Props")
+    # 11.6: Oscar's office sound fills the open office, so it is not dead silent. Only on PCs that have the file (licence unknown).
+    office = "/Game/ThirdShiftPrivate/Audio/SFX_Office_Loop"
+    if ts.assets.does_asset_exist(office):
+        ambience = place(unreal.AmbientSound, "OfficeAmbience", (800, 600, 150), 0, "Sound")
+        ambience.audio_component.set_editor_property("sound", ts.load(office))
     place("BP_NightSMGPickup", "SMG_Pickup", (2450, -130, 42), 70, "Props")
 
     cameras = [place("BP_NightCamera", "Camera_" + label, spot, yaw, camera_name="CAM %02d - %s" % (i + 1, title)) for i, (label, title, spot, yaw) in enumerate((

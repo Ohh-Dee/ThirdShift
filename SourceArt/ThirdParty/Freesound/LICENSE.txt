@@ -1,0 +1,10 @@
+Sounds from freesound.org, chosen by Oscar (2026-12-17). Used in Third Shift after trimming, looping and levelling
+(Tools/Audio/prepare_oscar_sounds.py).
+
+431492__lexzachgames__pen-click.wav            "Pen Click" by LexzachGames, CC0 1.0.           https://freesound.org/s/431492/
+160688__cosmicembers__cinematic-bass-boom.wav  "Cinematic Bass Boom" by CosmicEmbers, CC BY 3.0. https://freesound.org/s/160688/
+29715__glaneur-de-sons__heart-beat.ogg         "heart beat" by Glaneur de sons, CC BY 4.0.      https://freesound.org/s/29715/
+235519__ceberation__heavy-breathing.wav        "Heavy Breathing" by ceberation, CC BY 3.0.      https://freesound.org/s/235519/
+
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/   CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC0 1.0:   https://creativecommons.org/publicdomain/zero/1.0/

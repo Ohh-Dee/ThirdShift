@@ -1058,3 +1058,37 @@ Each has a test level `L_Night_Room_<Name>` like the first four.
 **Oscar, in the editor:**
 1. Open `L_Night_Room_Archive` (and the other nine) and press Play to walk around one room.
 2. To take a room out of the game: open `L_Night_Systems`, select `ShiftRoom`, and remove it from Variants.
+
+
+## Phase 11.1 to 11.7 and 10.6: Oscar's sounds, painkillers and medkits, SMG ammo (2026-12-18)
+**What I did**
+1. **Sounds** (`Tools/Audio/prepare_oscar_sounds.py` trims them, cuts loops that do not click, and makes them the same loudness):
+   - bass boom: plays everywhere the moment the supervisor appears (`ASupervisor::AppearSound`). The lost places no longer
+     play "it knows" for him, so the two do not pile up;
+   - heart beat: starts below 40 health (`HeartbeatBelow`), gets louder and faster the lower you go, fades in and out;
+   - heavy breathing: replaces the old panting. It now takes about 9 seconds of sprinting to be fully out of breath, and the volume
+     follows slowly (`BreathFadeSpeed`), so a one second sprint gives almost nothing and it swells in and fades out;
+   - your pistol shot for the pistol and the SMG, your shotgun shot for the shotgun;
+   - the new pen click for the supervisor;
+   - the office sound fills the open office (a box exactly over the hub, fading out in the doorways, and it does not move from
+     ear to ear when you turn).
+2. **Painkillers and medkits** (new C++ `AHealthPickup`, `BP_NightPills` +25 health, `BP_NightMedkit` +60). Press E to use them.
+   They are only offered when you are hurt, so you cannot waste one. Each night only some are there (70% and 45% chance), and a
+   used one comes back after 150 seconds. Where: break room table, meeting table, archive, server room, and in the forest,
+   arctic and pines lost places. New models `SM_Pills` (pharmacy bottle and blister strip) and `SM_Medkit` (hard first aid case),
+   printed labels in `T_TS_MedLabels`.
+3. **SMG** spare ammo 120 → 240.
+
+**Licences:** the four Freesound files are CC0 or CC-BY and are in `SourceArt/ThirdParty/Freesound/` with a LICENSE.txt, and
+in CREDITS.md. Your pistol, shotgun and office files have no source, so I treat them like the M1911: they are only on this PC
+(`SourceArt/Private/`, `Content/ThirdShiftPrivate/`, both git-ignored). On a PC without them the game uses its own sounds.
+
+**Tested:** builds, 29 of 29 tests pass (new: `ThirdShift.Guard.HealthPickups`), pictures of both pickups.
+**Not tested:** listening in the game. The SMG fires 13 shots a second with a 1.5 second pistol recording, so the shots overlap;
+if it sounds muddy, tell me and I'll make a short version for the SMG.
+
+**Oscar, in the editor:**
+1. Play, sprint for a few seconds and stop: the breathing should swell in and fade out.
+2. Get hurt below 40 health to hear the heart beat, then walk to the break room table and press E on the painkillers.
+3. To change how much they heal: open `BP_NightPills` or `BP_NightMedkit`, Class Defaults, Heal Amount (and Spawn Chance, Respawn Time).
+4. Where do Pistol_Shot, Shotgun_Fire and office_Sound come from? If they are CC0 or CC-BY, tell me and I'll put them on GitHub too.

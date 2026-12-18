@@ -11,6 +11,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "GuardCharacter.h"
+#include "HealthPickup.h"
 #include "EnemySpawner.h"
 #include "Kismet/GameplayStatics.h"
 #include "LostPlace.h"
@@ -234,13 +235,18 @@ bool FScreenshotTool::RunTest(const FString&)
 					Controller->GetPawn()->TeleportTo(Spot, FRotator::ZeroRotator, false, true);
 					return true;
 				}
-				UClass* Class = LoadClass<ACharacter>(nullptr, *FString::Printf(TEXT("/Game/ThirdShift/Generated/Blueprints/%s.%s_C"), *Part[0], *Part[0]));
-				if (ACharacter* Shown = World->SpawnActor<ACharacter>(Class, Spot, FRotator(0, FCString::Atof(*Part[4]), 0)))
+				UClass* Class = LoadClass<AActor>(nullptr, *FString::Printf(TEXT("/Game/ThirdShift/Generated/Blueprints/%s.%s_C"), *Part[0], *Part[0]));
+				AActor* Shown = Class ? World->SpawnActor<AActor>(Class, Spot, FRotator(0, FCString::Atof(*Part[4]), 0)) : nullptr;
+				if (ACharacter* Person = Cast<ACharacter>(Shown))
 				{
-					if (AController* Brain = Shown->GetController())
+					if (AController* Brain = Person->GetController())
 					{
 						Brain->SetActorTickEnabled(false);
 					}
+				}
+				if (AHealthPickup* Pickup = Cast<AHealthPickup>(Shown))
+				{
+					Pickup->SetAvailable(true); // Not left to chance in a picture.
 				}
 				return true;
 			}

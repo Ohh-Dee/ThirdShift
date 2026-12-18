@@ -138,6 +138,8 @@ def forest(back):
     # Office things that got lost here too.
     for mesh, x, y, yaw in (("SM_OfficeDesk", 900, 1500, 30), ("SM_OfficeChair", 800, 1420, 200), ("SM_FilingCabinet", -1600, 900, 75), ("SM_WaterCooler", -900, -1900, 10), ("SM_CRTMonitor", 2100, -900, 50)):
         piece("Forest_Lost_" + mesh[3:], mesh, (ox + x, oy + y, oz - LOWER), yaw, "Lost/Forest")
+    place("BP_NightPills", "Forest_Pills", (ox + 905, oy + 1495, oz - LOWER + 75), 10, "Lost/Forest")       # 11.7: on the lost desk.
+    place("BP_NightMedkit", "Forest_Medkit", (ox - 1540, oy + 960, oz - LOWER), 40, "Lost/Forest")      # By the lost cabinet.
     moon = place(unreal.SpotLight, "Forest_Moon", (ox - 3500, oy - 5200, oz + 9000), 0, "Lost/Forest")
     moon.set_actor_rotation(unreal.Rotator(roll=0, pitch=-57, yaw=56), False)
     ts.set_all(moon.spot_light_component, intensity_units=unreal.LightUnits.CANDELAS, intensity=150000.0, attenuation_radius=20000.0, outer_cone_angle=38.0, inner_cone_angle=34.0,
@@ -409,6 +411,7 @@ def arctic(back):
     lamp(name, origin, ground, "LanternLight", sx - 150, sy + 260, 215, 500.0, 900.0, (255, 150, 70))
     lamp(name, origin, ground, "MastLight", sx + 480, sy + 120, 1400, 1500.0, 900.0, (255, 50, 40))
     place("BP_NightAmmoCan", "Arctic_Ammo", (ox + sx + 120, oy + sy + 60, oz + ground(sx + 120, sy + 60)), 200, "Lost/Arctic")
+    place("BP_NightMedkit", "Arctic_Medkit", (ox + sx + 60, oy + sy - 20, oz + ground(sx + 60, sy - 20)), 120, "Lost/Arctic")   # 11.7
     for i, (x, y, yaw, mesh) in enumerate(((-60, -270, 90, "A"), (-330, 80, 0, "A"), (250, 170, 60, "A"), (320, -330, 170, "B"), (-210, 410, 20, "B"), (-640, 20, 180, "A"), (430, 470, 70, "A"), (480, 60, 10, "B"))):
         put(name, origin, ground, "Drift_%d" % i, "SM_SnowDrift_" + mesh, sx + x, sy + y, yaw)
 
@@ -449,6 +452,7 @@ def pines(back):
     put(name, origin, ground, "Lantern_2", "SM_Lantern", cx - 900, cy - 620, 0)
     lamp(name, origin, ground, "LanternLight_2", cx - 900, cy - 620, 45, 220.0, 600.0, (255, 150, 60))
     place("BP_NightAmmoCan", "Pines_Ammo", (ox + cx + 110, oy + cy + 30, oz + ground(cx + 110, cy + 30)), 160, "Lost/Pines")
+    place("BP_NightPills", "Pines_Pills", (ox + cx - 85, oy + cy - 340, oz + ground(cx - 60, cy - 330) + 86), 30, "Lost/Pines")   # 11.7: on the crate.
 
     garden = Garden(name, 1986, ground, [(cx, cy, 520), (cx - 900, cy - 620, 60)])
     trees = [kit.MESHES + "SM_Spruce_" + c for c in "ABC"]

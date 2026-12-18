@@ -41,6 +41,10 @@ void ASupervisor::BeginPlay()
 {
 	Super::BeginPlay();
 	Home = GetActorLocation();
+	if (AppearSound)
+	{
+		UGameplayStatics::PlaySound2D(this, AppearSound); // Not at his place: the player must hear it wherever he is.
+	}
 	Clipboard->SetVisibility(bClipboardRules && Clipboard->GetStaticMesh());
 	Pen->SetVisibility(bClipboardRules && Pen->GetStaticMesh());
 	if (bClipboardRules)

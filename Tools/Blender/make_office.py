@@ -668,6 +668,67 @@ def ammo_can():
     m.export()
 
 
+MED = {"bottle": (0, 0.5, 0.5, 1), "lid": (0.5, 0.5, 1, 1), "side": (0, 0, 0.5, 0.5), "foil": (0.5, 0, 1, 0.5)}
+
+
+def flat(m, slot, center, wide, deep, box):
+    """A picture lying face up. The top of the picture points away from the front (-X), so it reads from +X."""
+    cx, cy, cz = center
+    l, b, r, t = box
+    sheet(m, slot, lambda u, v: (cx - (v - 0.5) * deep, cy + (u - 0.5) * wide, cz), 1, 1, lambda u, v: (l + (r - l) * u, b + (t - b) * v))
+
+
+def pills():
+    """SM_Pills: a pharmacy bottle of painkillers with a child-proof cap, and a blister strip next to it. The pivot is on the floor
+    of the shelf, the label faces +X."""
+    m = Model("SM_Pills", nice=True)
+    # The bottle: brown-orange plastic, round shoulder, a neck with thread, the white cap with ridges.
+    turned(m, "PillAmber", (0, 0, 0), [(0.0, 0.0), (2.3, 0.0), (2.45, 0.25), (2.5, 0.8), (2.5, 7.4), (2.35, 8.0), (1.9, 8.4), (1.8, 8.9)], sides=32)
+    turned(m, "MedLabels", (0, 0, 0), [(2.53, 1.3), (2.53, 6.9)], sides=32, uv=MED["bottle"])
+    turned(m, "WhitePaint", (0, 0, 0), [(0.0, 8.5), (2.25, 8.5), (2.35, 8.7), (2.35, 10.6), (2.2, 10.9), (0.0, 10.95)], sides=32)
+    for i in range(36):
+        a = i * TAU / 36
+        m.box((math.cos(a) * 2.37, math.sin(a) * 2.37, 9.6), (0.12, 0.25, 1.6), "WhitePaint", turn=(0, 0, math.degrees(a)))
+    # The blister strip, two rows of five, a few already pressed out.
+    x, y = 1.0, 5.6
+    m.box((x, y, 0.08), (4.6, 9.6, 0.16), "Chrome", turn=(0, 0, 12))
+    flat(m, "MedLabels", (x, y, 0.17), 9.4, 4.4, MED["foil"])
+    a = math.radians(12)
+    for row in (-1, 1):
+        for k in range(5):
+            if (row, k) in ((1, 0), (-1, 1), (1, 1)):
+                continue                                   # Used.
+            px, py = row * 1.1, (k - 2) * 1.8
+            px, py = x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a)
+            m.cylinder((px, py, 0.32), 0.7, 0.32, "WhitePaint", sides=16, top_radius=0.55)
+    m.collide((0.5, 2.8, 5.5), (8, 14, 11))
+    m.export()
+
+
+def medkit():
+    """SM_Medkit: a hard first aid case lying flat, latches and handle at the front (+X). 26 deep, 36 wide, 11 tall."""
+    m = Model("SM_Medkit", nice=True)
+    deep, wide = 26, 36
+    m.box((0, 0, 3.0), (deep, wide, 6.0), "MedkitGreen", bevel=1.4, steps=3)                 # The bottom half.
+    m.box((0, 0, 6.2), (deep - 0.6, wide - 0.6, 0.5), "Rubber")                               # The seal between the halves.
+    m.box((0, 0, 8.6), (deep + 0.3, wide + 0.3, 4.6), "MedkitGreen", bevel=1.6, steps=3)      # The lid.
+    m.box((0, 0, 10.95), (deep - 5, wide - 5, 0.3), "MedkitGreen", bevel=0.2)                # A raised panel on the lid.
+    flat(m, "MedLabels", (0, 0, 11.12), 17, 17, MED["lid"])
+    picture(m, "MedLabels", (0, -wide / 2 - 0.2, 3.4), 16, 4.6, MED["side"], facing="-y")
+    for y in (-11, 11):                                                                       # Two latches.
+        m.box((deep / 2 + 0.5, y, 6.6), (1.2, 4.2, 4.4), "Plastic", bevel=0.4, steps=2)
+        m.box((deep / 2 + 1.1, y, 7.6), (0.5, 3.0, 1.0), "Chrome", bevel=0.15)
+    # The handle: two posts and a grip.
+    for y in (-6.5, 6.5):
+        m.box((deep / 2 + 0.6, y, 4.0), (1.4, 1.6, 2.4), "Plastic", bevel=0.3)
+    m.loft([((deep / 2 + 1.0, -6.5, 4.0), 1.2, 1.2), ((deep / 2 + 2.6, -5.0, 3.6), 1.3, 1.3), ((deep / 2 + 2.9, 0, 3.5), 1.4, 1.4),
+            ((deep / 2 + 2.6, 5.0, 3.6), 1.3, 1.3), ((deep / 2 + 1.0, 6.5, 4.0), 1.2, 1.2)], "Plastic", sides=12, square=2.5)
+    for y in (-12, 0, 12):                                                                    # Hinges at the back.
+        m.cylinder((-deep / 2 - 0.4, y, 6.3), 0.7, 5, "Plastic", axis="y", sides=12)
+    m.collide((1, 0, 5.5), (deep + 6, wide + 1, 11))
+    m.export()
+
+
 def light_beam():
     """SM_LightBeam: the flashlight's visible cone. Tip at the pivot, 100 long along +X, 44 wide at the end, open at both ends.
     Texture v runs along it, so the material can fade it out. The guard scales it to the real length."""
@@ -729,6 +790,8 @@ def pen():
 
 
 start()
+pills()
+medkit()
 weapon_rack()
 clipboard()
 pen()

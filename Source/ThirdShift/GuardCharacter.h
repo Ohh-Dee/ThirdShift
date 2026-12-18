@@ -162,9 +162,21 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Sound")
 	TObjectPtr<UAudioComponent> Breathing;
 
-	/** Seconds of sprinting until he is fully out of breath. */
+	/** Seconds of sprinting until he is fully out of breath. A short sprint only gives a little breathing. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0.1"))
-	float SecondsToOutOfBreath = 5.f;
+	float SecondsToOutOfBreath = 9.f;
+
+	/** How fast the breathing gets louder or softer: higher = quicker. Keeps it from jumping in and out. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0.1"))
+	float BreathFadeSpeed = 1.2f;
+
+	/** The heart beat, heard when health is low. Louder and faster the closer he is to death. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Sound")
+	TObjectPtr<UAudioComponent> Heartbeat;
+
+	/** Below this part of his health the heart beat starts (0.4 = 40 health of 100). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0", ClampMax = "1"))
+	float HeartbeatBelow = 0.4f;
 
 	/** Seconds to calm down again. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound", meta = (ClampMin = "0.1"))
@@ -173,6 +185,14 @@ public:
 	/** 0 = calm, 1 = out of breath. */
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Sound")
 	float OutOfBreath = 0.f;
+
+	/** The breathing volume right now (follows OutOfBreath slowly). */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Sound")
+	float BreathVolume = 0.f;
+
+	/** The heart beat volume right now. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Sound")
+	float HeartbeatVolume = 0.f;
 
 	// --- Dying ---
 
@@ -258,6 +278,10 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Health")
 	FOnGuardHealthChanged OnHealthChanged;
+
+	/** Gives health back, up to MaxHealth. Returns how much was healed (0 when already full or dead). */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Health")
+	float Heal(float Amount);
 
 	/** Fires once. The game mode listens to this: dying is the only way to lose. */
 	UPROPERTY(BlueprintAssignable, Category = "ThirdShift|Health")
@@ -485,6 +509,7 @@ private:
 	void UpdateAmmoWidget();
 	void UpdateVault(float DeltaTime);
 	void UpdateBreathing(float DeltaTime);
+	void UpdateHeartbeat(float DeltaTime);
 	void UpdateLean(float DeltaTime);
 
 	FQuat BaseMeshRotation = FQuat::Identity;

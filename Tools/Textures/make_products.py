@@ -25,9 +25,10 @@ def font(size, style="Black"):
 def words(image, text, center, width, height, color, style="BlackItalic", edge=None, slant=0):
     """Letters that fill a box, with an outline."""
     size = 400
-    layer = Image.new("L", (3200, 800), 0)
+    wide = max(3200, int(ImageDraw.Draw(Image.new("L", (1, 1))).textlength(text, font=font(size, style))) + 200)  # Long lines must not be cut off.
+    layer = Image.new("L", (wide, 800), 0)
     draw = ImageDraw.Draw(layer)
-    draw.text((1600, 400), text, font=font(size, style), fill=255, anchor="mm")
+    draw.text((wide // 2, 400), text, font=font(size, style), fill=255, anchor="mm")
     layer = layer.crop(layer.getbbox())
     share = min(width / layer.width, height / layer.height)
     layer = layer.resize((max(1, int(layer.width * share)), max(1, int(layer.height * share))), Image.LANCZOS)
@@ -295,6 +296,49 @@ def ammo_labels():
     sheet.save(os.path.join(OUT, "T_TS_AmmoLabels.png"))
 
 
+def med_labels():
+    """T_TS_MedLabels, 1024 square, four parts: the label around a painkiller bottle, the first aid sticker on the medkit lid,
+    the side sticker of the medkit, and the printed foil of a blister pack."""
+    rng = random.Random(11)
+    sheet = Image.new("RGB", (1024, 1024), (236, 236, 232))
+    # Top left: wraps once around the bottle. White, a blue band, brand and dose.
+    box = Image.new("RGB", (512, 512), (240, 240, 236))
+    draw = ImageDraw.Draw(box)
+    draw.rectangle((0, 120, 512, 250), fill=(24, 62, 140))
+    words(box, "IBUREX", (180, 70), 300, 80, (24, 62, 140))
+    words(box, "PAIN RELIEF", (180, 185), 320, 70, (246, 246, 240))
+    words(box, "IBUPROFEN 200 mg", (180, 300), 320, 44, (30, 30, 34), "Bold")
+    words(box, "100 TABLETS", (180, 360), 240, 36, (30, 30, 34), "Black")
+    draw.rectangle((0, 400, 512, 412), fill=(200, 30, 30))
+    small_print(draw, 360, 60, 140, 9, (90, 90, 96), rng)
+    bars(draw, 380, 300, 110, 80, rng)
+    small_print(draw, 20, 430, 470, 2, (90, 90, 96), rng)
+    sheet.paste(worn(box, rng, 10), (0, 0))
+    # Top right: the lid sticker. A white cross on green, the sign for first aid.
+    box = Image.new("RGB", (512, 512), (16, 120, 64))
+    draw = ImageDraw.Draw(box)
+    draw.rectangle((196, 60, 316, 340), fill=(246, 246, 242))
+    draw.rectangle((116, 140, 396, 260), fill=(246, 246, 242))
+    words(box, "FIRST AID", (256, 420), 420, 90, (246, 246, 242), "Black")
+    sheet.paste(worn(box, rng, 30), (512, 0))
+    # Bottom left: the side sticker.
+    box = Image.new("RGB", (512, 512), (240, 240, 236))
+    draw = ImageDraw.Draw(box)
+    draw.rectangle((0, 0, 512, 160), fill=(16, 120, 64))
+    words(box, "EMERGENCY KIT", (256, 80), 460, 80, (246, 246, 242), "Black")
+    words(box, "TRAUMA  -  BURNS  -  WOUNDS", (256, 220), 460, 40, (30, 30, 34), "Bold")
+    small_print(draw, 30, 280, 450, 5, (90, 90, 96), rng)
+    words(box, "CHECK MONTHLY", (256, 450), 300, 40, (200, 30, 30), "Black")
+    sheet.paste(worn(box, rng, 25), (0, 512))
+    # Bottom right: blister foil, silver with blue print and ten pockets.
+    box = Image.new("RGB", (512, 512), (196, 198, 204))
+    draw = ImageDraw.Draw(box)
+    for i in range(6):
+        words(box, "IBUREX 200", (128 + (i % 2) * 256, 50 + i * 80), 200, 30, (24, 62, 140), "Bold")
+    sheet.paste(worn(box, rng, 15), (512, 512))
+    sheet.save(os.path.join(OUT, "T_TS_MedLabels.png"))
+
+
 def bullet_holes():
     """9.9: T_TS_BulletHoles (color, alpha = where the decal shows) and T_TS_BulletHoles_N (dents), 1024 square, 2 x 2:
     top left and right = pistol holes (a deep round hole, a torn rim pushed out, cracks and soot around it), bottom left and
@@ -344,6 +388,7 @@ def bullet_holes():
 
 products()
 ammo_labels()
+med_labels()
 vending_art()
 monitor()
 bullet_holes()

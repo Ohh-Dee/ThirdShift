@@ -25,6 +25,10 @@ Content/*
 Content/__ExternalActors__/OvergrownFactoryENV/
 Content/__ExternalObjects__/OvergrownFactoryENV/
 
+# Files whose licence we do not know yet (Oscar's pistol, shotgun and office sounds). Their Unreal assets live in
+# Content/ThirdShiftPrivate/, which the Content/* rule above already keeps out.
+SourceArt/Private/
+
 # Keep third-party plugins out
 Plugins/
 

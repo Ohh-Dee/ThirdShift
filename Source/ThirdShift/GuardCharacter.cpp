@@ -99,6 +99,11 @@ AGuardCharacter::AGuardCharacter()
 	Breathing->SetupAttachment(RootComponent);
 	Breathing->SetAutoActivate(false);
 
+	Heartbeat = CreateDefaultSubobject<UAudioComponent>(TEXT("Heartbeat"));
+	Heartbeat->SetupAttachment(RootComponent);
+	Heartbeat->SetAutoActivate(false);
+	Heartbeat->bAllowSpatialization = false; // It is his own heart: in your head, not somewhere in the room.
+
 	// A small hop: he is a guard, not an athlete. Most obstacles are taken by vaulting.
 	GetCharacterMovement()->JumpZVelocity = 450.f;
 	// Walk up snow drifts and dirt hills (the default is 44.8 degrees), and over curbs and roots without jumping.
@@ -328,6 +333,7 @@ void AGuardCharacter::Tick(float DeltaTime)
 
 	UpdateVault(DeltaTime);
 	UpdateBreathing(DeltaTime);
+	UpdateHeartbeat(DeltaTime);
 	UpdateLean(DeltaTime);
 	if (bFireHeld)
 	{
@@ -653,17 +659,59 @@ void AGuardCharacter::UpdateBreathing(float DeltaTime)
 		Breathing->Stop();
 		return;
 	}
-	const float Loudness = FMath::SmoothStep(0.05f, 0.6f, OutOfBreath);
-	if (Loudness > 0.01f && !Breathing->IsPlaying())
+	// A second of running gives almost nothing; after a long run he pants. The volume then follows slowly, so the
+	// breathing swells in and fades out instead of switching on and off.
+	const float Target = FMath::SmoothStep(0.15f, 0.9f, OutOfBreath);
+	BreathVolume = FMath::FInterpTo(BreathVolume, Target, DeltaTime, BreathFadeSpeed);
+	if (BreathVolume > 0.02f && !Breathing->IsPlaying())
 	{
-		Breathing->Play(FMath::FRandRange(0.f, 2.f));
+		Breathing->Play(FMath::FRandRange(0.f, 3.f)); // Start somewhere in the loop, so it does not always begin the same.
 	}
-	else if (Loudness <= 0.01f && Breathing->IsPlaying())
+	else if (BreathVolume <= 0.02f && Target <= 0.f && Breathing->IsPlaying())
 	{
 		Breathing->Stop();
 	}
-	Breathing->SetVolumeMultiplier(Loudness);
-	Breathing->SetPitchMultiplier(0.92f + 0.16f * OutOfBreath); // Faster when he is more tired.
+	Breathing->SetVolumeMultiplier(BreathVolume);
+	Breathing->SetPitchMultiplier(0.96f + 0.08f * OutOfBreath); // A real voice: only a little faster when he is tired.
+}
+
+void AGuardCharacter::UpdateHeartbeat(float DeltaTime)
+{
+	if (!Heartbeat->Sound || bIsDead)
+	{
+		Heartbeat->Stop(); // The flatline takes over.
+		HeartbeatVolume = 0.f;
+		return;
+	}
+	// 0 at HeartbeatBelow, 1 at zero health.
+	const float Danger = HeartbeatBelow > 0.f ? FMath::Clamp(1.f - Health / (MaxHealth * HeartbeatBelow), 0.f, 1.f) : 0.f;
+	const float Target = Danger > 0.f ? 0.35f + 0.65f * Danger : 0.f;
+	HeartbeatVolume = FMath::FInterpTo(HeartbeatVolume, Target, DeltaTime, 1.5f);
+	if (HeartbeatVolume > 0.02f && !Heartbeat->IsPlaying())
+	{
+		Heartbeat->Play();
+	}
+	else if (HeartbeatVolume <= 0.02f && Target <= 0.f && Heartbeat->IsPlaying())
+	{
+		Heartbeat->Stop();
+	}
+	Heartbeat->SetVolumeMultiplier(HeartbeatVolume);
+	Heartbeat->SetPitchMultiplier(1.f + 0.3f * Danger); // A faster heart when it is worse.
+}
+
+float AGuardCharacter::Heal(float Amount)
+{
+	if (bIsDead || Amount <= 0.f)
+	{
+		return 0.f;
+	}
+	const float Healed = FMath::Min(Amount, MaxHealth - Health);
+	if (Healed > 0.f)
+	{
+		Health += Healed;
+		OnHealthChanged.Broadcast(Health, MaxHealth);
+	}
+	return Healed;
 }
 
 void AGuardCharacter::UpdateCamera(float DeltaTime)

@@ -131,7 +131,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [ ] 10.4 The ammo boxes on the SMG crate in the server room look cartoony (plain red and brown cubes). Make them realistic,
       like the boxes in the office ammo locker.
 - [ ] 10.5 The SMG model needs more detail.
-- [ ] 10.6 SMG max reserve ammo from 120 to 240 (`smg()` in `build_blueprints.py`).
+- [x] 10.6 SMG max reserve ammo from 120 to 240 (`smg()` in `build_blueprints.py`).
 - [ ] 10.7 More POM, so the place looks more detailed: floors, walls, ceilings.
 - [ ] 10.8 Use the allowed Fab packs as well as possible (`OvergrownFactoryENV`, `BUILDINGS`, `AdvancedGlassPack`,
       `GV_FreeShrubsPack`, `Advanced_Auto_Material`). Go through everything in them and write down what is used and where.
@@ -143,6 +143,19 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       without Nanite in the shadow map), don't just hide the message.
 - [ ] 10.11 New sounds from Oscar (waiting for their files): pistol, shotgun and breathing sound silly. When they play is good,
       so only the sound files change.
+
+## Phase 11 — Oscar's sounds and wishes (2026-12-17)
+Oscar's files are in ~/Downloads. Freesound ones: 431492 pen click (CC0), 160688 bass boom (CC-BY 3.0, CosmicEmbers),
+29715 heart beat (CC-BY 4.0, Glaneur de sons), 235519 heavy breathing (CC-BY 3.0, ceberation). Pistol_Shot, Shotgun_Fire and
+office_Sound: source unknown, so git-ignored until Oscar says where they come from.
+- [x] 11.1 Bass boom when the supervisor (mini boss) appears.
+- [x] 11.2 Heart beat when health is low.
+- [x] 11.3 Heavy breathing when running, fading in and out smoothly (not panting after one second of running).
+- [x] 11.4 Pistol_Shot for the pistol and the SMG, Shotgun_Fire for the shotgun.
+- [x] 11.5 The new pen click for the supervisor's pen.
+- [x] 11.6 office_Sound as the background sound of the main office, so it is not dead silent.
+- [x] 11.7 Pills and medkits that spawn during a run and heal.
+- [ ] 11.8 Firearms_kit_1.0.blend (CC0, Britdawgmasterfunk) as the base for weapon models: first a better SMG (see 10.5).
 
 ## Oscar's jobs (Claude cannot do these; when Oscar asks about them, help them do them in the editor)
 - [ ] Feet on uneven ground: the foot IK nodes in `ABP_NightGuard` (steps in 9.7 of NIGHT-LOG.md).

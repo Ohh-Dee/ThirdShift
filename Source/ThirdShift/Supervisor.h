@@ -113,6 +113,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Clipboard")
 	TObjectPtr<USoundBase> PenClickSound;
 
+	/** Heard everywhere the moment he appears (Oscar's bass boom). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Supervisor")
+	TObjectPtr<USoundBase> AppearSound;
+
 	/** When he lowers the clipboard: your cue. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Clipboard")
 	TObjectPtr<USoundBase> LowerSound;
