@@ -1,6 +1,9 @@
 // Third Shift
 
 #include "Misc/AutomationTest.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -81,6 +84,41 @@ bool FGuardTest::RunTest(const FString&)
 	TestFalse(TEXT("The flashlight starts switched off"), WithLight->Flashlight->IsVisible());
 	WithLight->ToggleFlashlight();
 	TestTrue(TEXT("F switches it on"), WithLight->Flashlight->IsVisible());
+	return true;
+}
+
+static void Block(FTestWorld& World, const FVector& Center, const FVector& Size)
+{
+	AStaticMeshActor* Box = World.Spawn<AStaticMeshActor>(Center);
+	Box->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	Box->SetActorScale3D(Size / 100.f);   // The cube is 100 cm.
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGuardVaultTest, "ThirdShift.Guard.VaultAndClimb", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FGuardVaultTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	Block(World, FVector(0, 0, -50), FVector(4000, 4000, 100));         // The floor.
+	Block(World, FVector(100, 0, 45), FVector(30, 300, 90));            // A low wall, 90 high, 30 thick.
+	Block(World, FVector(150, 1000, 90), FVector(200, 300, 180));       // A high ledge, 180 high, with room on top.
+	AGuardCharacter* Guard = World.Spawn<AGuardCharacter>(FVector(0, 0, 92));
+	World.BeginPlay();
+	World.Advance(0.3f);
+
+	TestTrue(TEXT("Vaults the low wall"), Guard->TryVault());
+	TestFalse(TEXT("A vault, not a climb"), Guard->IsClimbing());
+	World.Advance(Guard->VaultTime + 0.6f);
+	TestTrue(TEXT("Lands behind the wall"), Guard->GetActorLocation().X > 130.f && !Guard->IsVaulting());
+
+	Guard->TeleportTo(FVector(0, 1000, 92), FRotator::ZeroRotator);
+	World.Advance(0.3f);
+	TestTrue(TEXT("Climbs the high ledge"), Guard->TryVault() && Guard->IsClimbing());
+	World.Advance(Guard->ClimbTime + 0.6f);
+	TestTrue(TEXT("Stands on top"), Guard->GetActorLocation().Z > 180.f + 80.f && !Guard->IsVaulting());
+
+	Guard->TeleportTo(FVector(-1000, -1000, 92), FRotator::ZeroRotator);
+	World.Advance(0.3f);
+	TestFalse(TEXT("Nothing to vault in the open"), Guard->TryVault());
 	return true;
 }
 

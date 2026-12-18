@@ -42,10 +42,13 @@ AGuardCharacter::AGuardCharacter()
 	bUseControllerRotationYaw = false;
 	bUseControllerRotationRoll = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
-	// These give the guard some weight: he needs a moment to start and to stop. The numbers are BP_Guard's.
-	GetCharacterMovement()->RotationRate = FRotator(0.f, 200.f, 0.f);
-	GetCharacterMovement()->MaxAcceleration = 900.f;
-	GetCharacterMovement()->GroundFriction = 4.f;
+	// These give the guard weight (Oscar, 2026-12-17: "plant feet, lean into turns, slow down naturally"). He needs a moment to
+	// get going and to stop, he carries his speed into a turn instead of changing direction at once, and he turns his body
+	// slower the faster he runs (see UpdateLean). Was 200 / 900 / 4 / 1.5 / 900, the numbers of BP_Guard. Braking and grip stay as they
+	// were: with less of them he scraped along door frames (the doorway test).
+	GetCharacterMovement()->RotationRate = FRotator(0.f, WalkTurnRate, 0.f);
+	GetCharacterMovement()->MaxAcceleration = 750.f;
+	GetCharacterMovement()->GroundFriction = 4.f;     // Less grip made him scrape along door frames.
 	GetCharacterMovement()->BrakingFrictionFactor = 1.5f;
 	GetCharacterMovement()->BrakingDecelerationWalking = 900.f;
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
@@ -321,6 +324,7 @@ void AGuardCharacter::Tick(float DeltaTime)
 
 	UpdateVault(DeltaTime);
 	UpdateBreathing(DeltaTime);
+	UpdateLean(DeltaTime);
 	UpdateCamera(DeltaTime);
 	UpdateJumpScare(DeltaTime);
 	UpdateAmmoWidget();
@@ -461,17 +465,19 @@ bool AGuardCharacter::TryVault()
 	// 2. How high is it? Feel for its top just behind the front edge, from above.
 	const FVector Edge = Wall.ImpactPoint + Forward * 20.f;
 	FHitResult Top;
-	const FVector Above(Edge.X, Edge.Y, Feet.Z + VaultMaxHeight + 20.f);
+	const FVector Above(Edge.X, Edge.Y, Feet.Z + FMath::Max(VaultMaxHeight, ClimbMaxHeight) + 20.f);
 	if (!World->SweepSingleByChannel(Top, Above, FVector(Edge.X, Edge.Y, Feet.Z), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(8.f), Params)
 		|| Top.bStartPenetrating)
 	{
 		return false;
 	}
 	const float Height = Top.ImpactPoint.Z - Feet.Z;
-	if (Height < VaultMinHeight || Height > VaultMaxHeight)
+	if (Height < VaultMinHeight || Height > FMath::Max(VaultMaxHeight, ClimbMaxHeight))
 	{
 		return false;
 	}
+	// Higher than a vault: a climb. He can only end up on top, and needs room above his head to pull himself up.
+	const bool bClimb = Height > VaultMaxHeight;
 
 	// 3. Over it (a fence, a log) if there is floor behind it, or else onto it (a crate, a rock).
 	const FCollisionShape Body = FCollisionShape::MakeCapsule(Radius, Half);
@@ -490,7 +496,11 @@ bool AGuardCharacter::TryVault()
 	};
 	FVector Land;
 	bool bFound = false;
-	for (float Beyond = 70.f; Beyond <= 130.f && !bFound; Beyond += 30.f)
+	if (bClimb && !Fits(FVector(GetActorLocation().X, GetActorLocation().Y, Arc)))
+	{
+		return false;
+	}
+	for (float Beyond = 70.f; Beyond <= 130.f && !bFound && !bClimb; Beyond += 30.f)
 	{
 		FVector Spot = Wall.ImpactPoint + Forward * (Beyond + Radius);
 		bFound = FloorAt(Spot, Land) && Land.Z < Arc && Fits(Land)
@@ -508,16 +518,21 @@ bool AGuardCharacter::TryVault()
 	VaultStart = GetActorLocation();
 	VaultEnd = Land;
 	VaultTop = Arc;
-	VaultLeft = VaultTime;
+	bClimbing = bClimb;
+	VaultDuration = bClimb ? ClimbTime : VaultTime;
+	VaultLeft = VaultDuration;
+	LedgeEdge = FVector(Wall.ImpactPoint.X, Wall.ImpactPoint.Y, Top.ImpactPoint.Z);
+	LedgeSide = FVector::CrossProduct(FVector::UpVector, Forward);
 	SetAiming(false);
 	SetActorRotation(Forward.Rotation());
 	GetCharacterMovement()->SetMovementMode(MOVE_Flying); // We move him ourselves, along the arc.
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Ignore);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Ignore);
-	if (UAnimInstance* Animation = GetMesh()->GetAnimInstance(); Animation && VaultAnimation)
+	UAnimSequenceBase* Moves = bClimb && ClimbAnimation ? ClimbAnimation.Get() : VaultAnimation.Get();
+	if (UAnimInstance* Animation = GetMesh()->GetAnimInstance(); Animation && Moves)
 	{
-		Animation->PlaySlotAnimationAsDynamicMontage(VaultAnimation, TEXT("DefaultSlot"), 0.1f, 0.2f, VaultAnimation->GetPlayLength() / VaultTime);
+		Animation->PlaySlotAnimationAsDynamicMontage(Moves, TEXT("DefaultSlot"), 0.1f, 0.2f, Moves->GetPlayLength() / VaultDuration);
 	}
 	UGameplayStatics::PlaySoundAtLocation(this, JumpSound, GetActorLocation());
 	return true;
@@ -530,12 +545,24 @@ void AGuardCharacter::UpdateVault(float DeltaTime)
 		return;
 	}
 	VaultLeft = FMath::Max(0.f, VaultLeft - DeltaTime);
-	const float T = 1.f - VaultLeft / VaultTime;
-	// Up quickly, over, and down: a sine bump on top of a straight line.
-	const float Smooth = FMath::SmoothStep(0.f, 1.f, T);
-	FVector Spot = FMath::Lerp(VaultStart, VaultEnd, Smooth);
-	const float Base = FMath::Lerp(VaultStart.Z, VaultEnd.Z, Smooth);
-	Spot.Z = Base + (VaultTop - FMath::Lerp(VaultStart.Z, VaultEnd.Z, 0.5f)) * FMath::Sin(PI * FMath::Min(1.f, T * 1.15f));
+	const float T = 1.f - VaultLeft / VaultDuration;
+	FVector Spot;
+	if (bClimbing)
+	{
+		// A climb: first straight up the wall until his middle is above the edge (hands on it, pulling), then forward onto it.
+		const float Up = FMath::SmoothStep(0.f, 0.6f, T);
+		const float Over = FMath::SmoothStep(0.45f, 1.f, T);
+		Spot = FMath::Lerp(VaultStart, FVector(VaultEnd.X, VaultEnd.Y, VaultStart.Z), Over);
+		Spot.Z = FMath::Lerp(VaultStart.Z, VaultTop, Up) + (VaultEnd.Z - VaultTop) * Over;
+	}
+	else
+	{
+		// Up quickly, over, and down: a sine bump on top of a straight line.
+		const float Smooth = FMath::SmoothStep(0.f, 1.f, T);
+		Spot = FMath::Lerp(VaultStart, VaultEnd, Smooth);
+		const float Base = FMath::Lerp(VaultStart.Z, VaultEnd.Z, Smooth);
+		Spot.Z = Base + (VaultTop - FMath::Lerp(VaultStart.Z, VaultEnd.Z, 0.5f)) * FMath::Sin(PI * FMath::Min(1.f, T * 1.15f));
+	}
 	SetActorLocation(Spot);
 	if (VaultLeft <= 0.f)
 	{
@@ -547,6 +574,23 @@ void AGuardCharacter::UpdateVault(float DeltaTime)
 	}
 }
 
+FVector AGuardCharacter::GetLedgeHand(bool bLeft) const
+{
+	// Shoulder-wide apart on the edge.
+	return LedgeEdge + LedgeSide * (bLeft ? -22.f : 22.f);
+}
+
+float AGuardCharacter::GetLedgeHandAlpha() const
+{
+	if (!IsVaulting())
+	{
+		return 0.f;
+	}
+	// Reach for the edge at the start, hold on while going over, let go at the end.
+	const float T = 1.f - VaultLeft / VaultDuration;
+	return FMath::Clamp(FMath::Min(T / 0.15f, (0.8f - T) / 0.15f), 0.f, 1.f);
+}
+
 void AGuardCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
@@ -554,6 +598,37 @@ void AGuardCharacter::Landed(const FHitResult& Hit)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this, LandSound, GetActorLocation());
 	}
+}
+
+// --- Weight: leaning ---
+
+void AGuardCharacter::UpdateLean(float DeltaTime)
+{
+	if (BaseMeshRotation.IsIdentity())
+	{
+		BaseMeshRotation = GetMesh()->GetRelativeRotation().Quaternion();
+	}
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	const float Speed = GetVelocity().Size2D();
+	// Running fast, he cannot turn on the spot: the body turns slower.
+	Movement->RotationRate.Yaw = FMath::GetMappedRangeValueClamped(FVector2D(WalkSpeed, SprintSpeed), FVector2D(WalkTurnRate, SprintTurnRate), Speed);
+
+	FRotator Target = FRotator::ZeroRotator;
+	if (!bIsDead && !bIsAiming && !IsVaulting() && !Movement->IsFalling() && DeltaTime > 0.f)
+	{
+		// Into a turn: like a runner, lean to the side he turns to, more the faster he goes.
+		const float TurnRate = FMath::FindDeltaAngleDegrees(LastYaw, GetActorRotation().Yaw) / DeltaTime;
+		Target.Roll = FMath::Clamp(TurnRate * Speed / SprintSpeed * TurnLean, -MaxLean, MaxLean);
+		// Speeding up: lean forward. Braking: lean back and plant the feet.
+		const FVector Velocity = GetVelocity();
+		const float Forward = FVector::DotProduct((Velocity - LastVelocity) / DeltaTime, GetActorForwardVector());
+		Target.Pitch = FMath::Clamp(-Forward * SpeedLean, -MaxLean * 0.6f, MaxLean * 0.6f);
+	}
+	LastYaw = GetActorRotation().Yaw;
+	LastVelocity = GetVelocity();
+	Lean = FMath::RInterpTo(Lean, Target, DeltaTime, 6.f);
+	// The body tilts around the feet: its pivot is between them.
+	GetMesh()->SetRelativeRotation(Lean.Quaternion() * BaseMeshRotation);
 }
 
 // --- Breathing ---

@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "Misc/AutomationTest.h"
+#include "GameFramework/Character.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -54,6 +55,11 @@ bool FDoorwayTest::RunTest(const FString&)
 			APawn* Guard = UGameplayStatics::GetPlayerPawn(AutomationCommon::GetAnyGameWorld(), 0);
 			Guard->TeleportTo(Walk->From, (Walk->To - Walk->From).Rotation(), false, true);
 			Guard->GetController()->SetControlRotation((Walk->To - Walk->From).Rotation()); // The camera behind, as when playing.
+			// Full speed at once: this test is about the doorways, not about how long the guard needs to get going (see 9.6).
+			if (ACharacter* Body = Cast<ACharacter>(Guard))
+			{
+				Body->GetCharacterMovement()->MaxAcceleration = 4000.f;
+			}
 			return true;
 		}));
 		ADD_LATENT_AUTOMATION_COMMAND(FWaitLatentCommand(0.5f));

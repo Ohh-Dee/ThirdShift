@@ -97,6 +97,24 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
 	float SprintSpeed = 650.f;
 
+	/** How fast the body turns toward where he walks, in degrees per second: walking, and at full sprint. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float WalkTurnRate = 220.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float SprintTurnRate = 110.f;
+
+	/** Degrees of lean for each degree per second of turning, at full sprint. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float TurnLean = 0.05f;
+
+	/** Degrees of lean forward or back for each cm/s² of speeding up or braking. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float SpeedLean = 0.006f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float MaxLean = 10.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
 	float AimWalkSpeed = 150.f;
 
@@ -122,6 +140,17 @@ public:
 	/** Played during a vault, on the slot DefaultSlot. Swap it for a real vault animation if you get one. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
 	TObjectPtr<UAnimSequenceBase> VaultAnimation;
+
+	/** Ledges higher than VaultMaxHeight, up to this, he climbs: hands on the edge, pull up, step on. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	float ClimbMaxHeight = 220.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement", meta = (ClampMin = "0.1"))
+	float ClimbTime = 1.1f;
+
+	/** Played while climbing. Empty = the vault animation, slower. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Movement")
+	TObjectPtr<UAnimSequenceBase> ClimbAnimation;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
 	TObjectPtr<USoundBase> JumpSound;
@@ -365,6 +394,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
 	bool IsVaulting() const { return VaultLeft > 0.f; }
 
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
+	bool IsClimbing() const { return VaultLeft > 0.f && bClimbing; }
+
+	/** Where his hands grab the edge during a vault or a climb (world space), and how much they should reach for it (0 to 1).
+	 *  UGuardAnimInstance passes these on to the Animation Blueprint for hand IK. */
+	FVector GetLedgeHand(bool bLeft) const;
+	float GetLedgeHandAlpha() const;
+
 	/** Seconds the close-up of his killer takes, or 0 when there is none. The end screen waits for it. */
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Health")
 	float GetJumpScareLength() const;
@@ -427,6 +464,12 @@ private:
 	void UpdateAmmoWidget();
 	void UpdateVault(float DeltaTime);
 	void UpdateBreathing(float DeltaTime);
+	void UpdateLean(float DeltaTime);
+
+	FQuat BaseMeshRotation = FQuat::Identity;
+	FRotator Lean = FRotator::ZeroRotator;
+	float LastYaw = 0.f;
+	FVector LastVelocity = FVector::ZeroVector;
 	void UpdateJumpScare(float DeltaTime);
 	FVector GetChestLampLocation() const;
 	void SetLampGlow(bool bOn);
@@ -435,6 +478,10 @@ private:
 	FVector VaultStart = FVector::ZeroVector;
 	FVector VaultEnd = FVector::ZeroVector;
 	float VaultTop = 0.f;           // Height of his middle at the top of the arc.
+	float VaultDuration = 0.6f;     // VaultTime or ClimbTime.
+	bool bClimbing = false;
+	FVector LedgeEdge = FVector::ZeroVector;	// The middle of the edge his hands grab.
+	FVector LedgeSide = FVector::RightVector;
 	FVector LampFromBone = FVector::ZeroVector;
 	FRotator LightRotation = FRotator::ZeroRotator;
 	float ScareTime = -1.f;         // Seconds since the scare started, or below 0 when there is none.

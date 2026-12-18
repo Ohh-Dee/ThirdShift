@@ -879,3 +879,45 @@ controller (I have none), clicking through the menus by hand.
 1. Press Play in `L_Night_MainMenu` and click SETTINGS. Try the keys: click "Jump / vault" and press C.
 2. Stick too fast or slow? Open `Content/ThirdShift/Input/IMC_GuardPad`, open the Gamepad Right 2D line and change the Scalar
    (180 left-right, 120 up-down, in degrees per second). Or use Look speed in the settings.
+
+
+## 9.6 and 9.7 Weight, feet on the ground, and climbing (2026-12-17)
+**What I did**
+- **9.6 Weight.** Jimbo needs a moment to get going (acceleration 750, was 900). The faster he runs, the slower his body turns
+  (220 degrees a second walking, 110 at full sprint), so he runs a curve instead of turning on the spot. He leans into turns like a
+  runner (up to 10 degrees), leans forward when he speeds up, and leans back when he brakes. Braking stays as in your BP_Guard:
+  softer braking made him scrape along door frames.
+- **9.7 Climbing.** Space in front of something higher than 140 cm, up to 220 cm (a container, a high wall, a stack of crates):
+  he climbs it. Straight up with his hands on the edge, then forward onto it. Lower things he vaults as before.
+- **9.7 Feet and hands (IK).** The C++ now works out, every frame, how far each foot must go up or down to stand on the ground
+  under it (stairs, slopes, snow), how to tilt the foot, how far the hips must go down, and where the hands grab a ledge. These
+  are variables of `UGuardAnimInstance`. Unreal only uses them once the animation graph has the nodes for it, and that graph is
+  yours (see below). Until then nothing changes in how he looks.
+
+**Files:** `GuardCharacter.h/.cpp`, `GuardAnimInstance.h/.cpp`, a new test `ThirdShift.Guard.VaultAndClimb`, and the doorway test
+(it now gives the guard full speed at once, because it checks the doorways, not his weight).
+
+**Choices**
+- "Motion warping" (Unreal's plugin) needs animations with warp windows, which we do not have. The vault and climb move the body
+  along a path in C++ instead, which does the same thing: it fits the jump to the exact height of the obstacle.
+- No "brushing past crowds": there are no crowds in this game, only monsters.
+
+**Tested:** builds, 25 of 25 tests pass (the new one vaults a 90 cm wall and climbs a 180 cm ledge in a test world).
+**Not tested:** how the weight feels in your hands, and the IK (it needs your graph).
+
+**Oscar, in the editor (feet on the ground, about 10 minutes):**
+1. Open `Content/ThirdShift/Generated/Animation/ABP_NightGuard` and go to the AnimGraph. Find the last node before Output Pose.
+2. Between them, add "Local To Component" (right click, type it).
+3. Add "Transform (Modify) Bone": Bone to Modify `pelvis`, Translation Mode "Add to Existing", Translation Space "Component Space",
+   Rotation Mode "Ignore", Scale Mode "Ignore". Drag the variable **Get Pelvis Shift** into its Translation pin, and **Get Foot IK Alpha**
+   into its Alpha pin.
+4. Add two more "Transform (Modify) Bone" nodes, for `ik_foot_l` and `ik_foot_r`: Translation "Add to Existing" in Component Space with
+   **Get Foot Shift L** and **Get Foot Shift R**, and Rotation "Add to Existing" in World Space with **Get Foot Rotation L** and **R**. Alpha: **Get Foot IK Alpha**.
+5. Add two "Two Bone IK" nodes: IK Bone `foot_l` (then `foot_r`). In Details: Effector Location Space "Bone Space", Effector Target `ik_foot_l`
+   (then `ik_foot_r`), Joint Target Location Space "Parent Bone Space", Joint Target `calf_l` (then `calf_r`), tick "Take Rotation from Effector Space".
+   Alpha: **Get Foot IK Alpha**.
+6. Hands on ledges (optional): two more "Two Bone IK" nodes for `hand_l` and `hand_r`, Effector Location Space "Component Space",
+   Effector Location **Get Hand Target L** / **R**, Joint Target `lowerarm_l` / `lowerarm_r`, Alpha **Get Hand IK Alpha**.
+7. Add "Component To Local" and connect it to Output Pose. Compile, Save. Walk up the stairs or a snow slope: his feet should touch it.
+8. Weight too much or too little? Open `BP_NightGuard`, Class Defaults, ThirdShift|Movement: Walk Turn Rate, Sprint Turn Rate,
+   Turn Lean, Speed Lean, Max Lean, and Character Movement: Max Acceleration.

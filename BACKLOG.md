@@ -113,8 +113,8 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 9.3 Menus nicer: no boxes, bigger text and bigger things to click.
 - [x] 9.4 Settings menu (volume, mouse, graphics, field of view).
 - [x] 9.5 Controller support and key remapping.
-- [ ] 9.6 Weighty movement: plant feet, lean into turns, slow down naturally.
-- [ ] 9.7 Feet and hands on uneven ground (IK), and climbing up ledges by context (parkour).
+- [x] 9.6 Weighty movement: plant feet, lean into turns, slow down naturally.
+- [x] 9.7 Feet and hands on uneven ground (IK), and climbing up ledges by context (parkour).
 - [ ] 9.8 Heavier metal safe doors: more detail, closes faster, sounds heavier.
 - [ ] 9.9 New bullet holes for pistol and shotgun. Shooting things: computers break, glass shatters.
 - [ ] 9.10 An SMG (like an MP5).
