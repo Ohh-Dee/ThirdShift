@@ -127,7 +127,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       ripples on the ground, a wet shine on surfaces.
 - [x] 10.2 Snow looks cheap (big round blobs). Smaller flakes of different sizes that drift. In the moving room's snow version the
       snow also falls outside the room and through the hub office: keep it inside the room's walls.
-- [ ] 10.3 The arctic ice looks cartoony (bright white crack lines). Make it look like real ice.
+- [x] 10.3 The arctic ice looks cartoony (bright white crack lines). Make it look like real ice.
 - [x] 10.4 The ammo boxes on the SMG crate in the server room look cartoony (plain red and brown cubes). Make them realistic,
       like the boxes in the office ammo locker.
 - [x] 10.5 The SMG model needs more detail.

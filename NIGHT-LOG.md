@@ -1221,3 +1221,11 @@ What is left are walls and beams, whose shadows we need.
 
 **Tested:** builds, 29 of 29 tests pass, forest pictures (shadows still there, no stand-in visible). I can't see the on-screen
 message from the screenshot tool, so tell me if it still shows up, and where.
+
+
+## 10.3: the arctic ice (2026-12-18)
+- `ice()` in `Tools/Textures/make_nature.py` is rewritten. Real ice on a deep lake at night is nearly black and glossy, so the
+  texture is now: dark blue-black water colour, thin cracks that are only a little lighter and fade in and out along their
+  length (some with a soft grey band where the crack runs deep), small trapped bubbles, and frost and snow dust blown over it
+  in long streaks. The bright white crack lines are gone. The material (glossy, roughness 0.12) is unchanged.
+- Tested: picture of the lake in the arctic lost place. It now reads as black ice beside the snow banks, with reflections.

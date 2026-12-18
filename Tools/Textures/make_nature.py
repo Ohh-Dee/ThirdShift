@@ -84,14 +84,16 @@ def clouds(size, detail, seed, power=1.8):
 
 
 def ice():
-    """Dark ice with white cracks and trapped bubbles. The cracks are the borders between cells around random points."""
+    """Black lake ice. 10.3: Oscar found the old one cartoony (bright white crack lines). Real ice on a deep lake is dark and
+    glossy; the cracks are thin and only a little lighter, some run deeper (a soft grey band beside the line), trapped bubbles
+    hang in it, and wind has blown frost and snow dust over it in streaks."""
     size = 1024
     rng = np.random.default_rng(3)
     yy, xx = np.mgrid[0:size, 0:size].astype(float)
-    bend = 42
+    bend = 30
     xx, yy = xx + (clouds(size, 4, 1) - 0.5) * bend * 2, yy + (clouds(size, 4, 2) - 0.5) * bend * 2
-    total = np.zeros((size, size))
-    for count, width, strength in ((9, 2.6, 1.0), (34, 1.5, 0.45)):
+    crack, depth_band = np.zeros((size, size)), np.zeros((size, size))
+    for count, width, strength in ((7, 1.1, 0.55), (26, 0.7, 0.28)):
         points = rng.uniform(0, size, (count, 2))
         near = np.full((2, size, size), 1e9)
         for px, py in points:
@@ -100,16 +102,27 @@ def ice():
             near[1] = np.where(d < near[0], near[0], np.minimum(near[1], d))
             near[0] = np.minimum(near[0], d)
         edge = near[1] - near[0]
-        total = np.maximum(total, strength * (np.exp(-(edge / width) ** 2) + 0.22 * np.exp(-edge / 22)))
+        crack = np.maximum(crack, strength * np.exp(-(edge / width) ** 2))
+        depth_band = np.maximum(depth_band, strength * 0.35 * np.exp(-edge / 9))
+    fade = clouds(size, 6, 9)                                  # Cracks come and go along their length.
+    crack *= np.clip(fade * 1.6 - 0.2, 0, 1)
+    depth_band *= np.clip(fade * 1.6 - 0.2, 0, 1)
     deep, milk = clouds(size, 3, 5), clouds(size, 8, 6)
     bubbles = np.zeros((size, size))
-    for _ in range(420):
-        x, y, r = rng.integers(0, size), rng.integers(0, size), rng.uniform(1, 4.5)
-        a, b = np.mgrid[-6:7, -6:7]
-        bubbles[(y + a) % size, (x + b) % size] = np.maximum(bubbles[(y + a) % size, (x + b) % size], np.clip(r - np.hypot(a, b), 0, 1) * 0.5)
-    white = np.clip(total * (0.4 + 0.8 * milk) + bubbles * deep + 0.22 * np.clip(milk - 0.55, 0, 1) * 2, 0, 1)[..., None]
-    water = np.stack([0.05 + 0.06 * deep, 0.15 + 0.12 * deep, 0.20 + 0.15 * deep], -1)
-    write("Ice", Image.fromarray(((water * (1 - white) + np.array([0.80, 0.88, 0.92]) * white) * 255).astype(np.uint8)))
+    for _ in range(260):
+        x, y, r = rng.integers(0, size), rng.integers(0, size), rng.uniform(0.8, 3)
+        a, b = np.mgrid[-5:6, -5:6]
+        bubbles[(y + a) % size, (x + b) % size] = np.maximum(bubbles[(y + a) % size, (x + b) % size], np.clip(r - np.hypot(a, b), 0, 1) * 0.25)
+    # Frost streaks: stretched noise along one wind direction.
+    # Squash the noise to a few rows, then stretch it back: long soft streaks along X.
+    wind = np.array(Image.fromarray((clouds(size, 32, 12) * 255).astype(np.uint8)).resize((size // 16, size), Image.BILINEAR).resize((size, size), Image.BICUBIC)) / 255.0
+    frost = np.clip((wind - 0.52) * 2.5, 0, 1) * np.clip(milk * 1.6 - 0.4, 0, 1)
+    water = np.stack([0.025 + 0.03 * deep, 0.055 + 0.05 * deep, 0.075 + 0.06 * deep], -1)
+    light = np.clip(crack * 0.55 + depth_band * 0.35 + bubbles * deep, 0, 1)[..., None]
+    color = water + light * np.array([0.30, 0.36, 0.40])
+    frost = frost[..., None] * 0.75
+    color = color * (1 - frost) + np.array([0.62, 0.66, 0.70]) * frost
+    write("Ice", Image.fromarray((np.clip(color, 0, 1) * 255).astype(np.uint8)))
 
 
 def flakes():
