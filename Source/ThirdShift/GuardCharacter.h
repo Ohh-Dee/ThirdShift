@@ -178,6 +178,21 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
 	FVector2D StepVolume = FVector2D(0.18f, 0.55f);
 
+	/** A short groan when he is hit and lives. One is picked at random. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<TObjectPtr<USoundBase>> HurtSounds;
+
+	/** How far a hit knocks the view, in degrees, and how long that takes in seconds. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Health")
+	float HitJolt = 3.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Health", meta = (ClampMin = "0.01"))
+	float HitJoltTime = 0.12f;
+
+	/** Seconds the red edge of the screen needs to fade after a hit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Health", meta = (ClampMin = "0.05"))
+	float HurtFlashTime = 0.6f;
+
 	/** True when he stands on snow, soil or the like (see SoftGroundWords): his steps then crunch instead of knock. */
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|Sound")
 	bool IsOnSoftGround() const;
@@ -384,6 +399,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
 	bool IsDead() const { return bIsDead; }
 
+	/** 1 just after a hit, fading to 0: how strongly the HUD shows red at the screen's edges. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
+	float GetHurtFlash() const { return HurtFlash; }
+
 	UFUNCTION(BlueprintPure, Category = "ThirdShift|State")
 	AWeapon* GetEquippedWeapon() const;
 
@@ -532,6 +551,9 @@ private:
 
 	/** Plays a footstep each time he has walked one stride on the ground. */
 	void UpdateFootsteps(float DeltaTime);
+
+	/** Fades the red edge and turns the view a bit after a hit. */
+	void UpdateHurt(float DeltaTime);
 	void UpdateCamera(float DeltaTime);
 	void UpdateAmmoWidget();
 	void UpdateVault(float DeltaTime);
@@ -580,6 +602,9 @@ private:
 	bool bHolstered = true;
 	float SecondsSinceAiming = 0.f;
 	float NextNoiseIn = 0.f;
+
+	float HurtFlash = 0.f;
+	FRotator JoltLeft = FRotator::ZeroRotator; // The part of the hit's jolt still to come.
 
 	/** Centimetres walked since the last footstep. */
 	float StepDistance = 0.f;

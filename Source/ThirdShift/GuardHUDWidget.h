@@ -49,5 +49,6 @@ private:
 	float ShownHealth = 1.f;    // 0 to 1, follows the real value smoothly.
 	bool bShowMonitor = false;
 	bool bFlat = false;
+	float HurtFlash = 0.f;     // Copied from the guard each frame, for NativePaint.
 	FLinearColor TraceColor = FLinearColor::Green;
 };

@@ -1290,3 +1290,18 @@ Jimbo had no footsteps you could hear: only an invisible "noise" for the zombies
    too (that script would otherwise set it back).
 2. If you later want steps to follow the animation exactly (each foot touching down), that needs Anim Notifies in the walk
    animations: a job for both of us, not needed now.
+
+
+## Character: he feels a hit (2026-12-18)
+Before, a zombie's hit only moved the heart monitor. Now, when Jimbo is hit and lives:
+- **Red at the screen's edges** that fades in 0.6 s (`HurtFlashTime`). The HUD draws it (`GuardHUDWidget::NativePaint`), from
+  `AGuardCharacter::GetHurtFlash()` (Blueprint can Get it too).
+- **A jolt:** the view is knocked up by `HitJolt` (3 degrees) and a bit to a random side, spread over `HitJoltTime` (0.12 s).
+- **A groan:** `HurtSounds` = `SFX_Hurt_1..3`, made by `hurt_sounds()` in `make_sounds.py` with the same voice maker as the
+  zombies, but lower, shorter and human ("ugh", "agh").
+- The killing hit skips all of this: the jump scare takes over.
+- Screenshot command `hurt` (a hit of 10, time nearly stopped). The health test checks the red flash.
+**Oscar, in the editor:**
+1. Play, let a zombie hit you once. If the red is too much or too little, or the jolt annoys you: `BP_NightGuard`, Class
+   Defaults, ThirdShift|Health: `Hurt Flash Time`, `Hit Jolt` (0 = no jolt). Tell me the values you like.
+2. If the groans sound robotic, drop real recordings into `SourceArt/Private/` as you did for the guns, and I will use them.

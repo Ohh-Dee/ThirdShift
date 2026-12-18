@@ -505,6 +505,14 @@ def footsteps():
         save("Step_Soft_%d" % (i + 1), press + 0.9 * crunch)
 
 
+def hurt_sounds():
+    """Jimbo is hit: a short pushed-out groan, "ugh" or "agh", three of them."""
+    for i, (pitch, vowels) in enumerate(((150, ("uh", "uh")), (170, ("aa", "uh")), (135, ("oo", "uh")))):
+        groan = voice(0.42, lambda s, p=pitch: p * (1 + 0.25 * np.exp(-s * 6)) * (1 - 0.15 * s), glide((0, vowels[0]), (0.42, vowels[1])),
+                      lambda s: np.clip(s * 25, 0, 1) * (1 - s) ** 1.5, rough=0.5, fry=0.35, breath=0.5, grit=2.0)
+        save("Hurt_%d" % (i + 1), room(groan, 0.3, 4000, 0.12))
+
+
 fluorescent_hum()
 camera_switch()
 power_down()
@@ -515,7 +523,7 @@ morning_chime()
 room_shift()
 door_thud()
 for make in (safe_door, heavy_door, breaking, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder,
-             zombie_voices, guns, guard_sounds, clipboard_sounds, footsteps):
+             zombie_voices, guns, guard_sounds, clipboard_sounds, footsteps, hurt_sounds):
     make()
 
 for file in sorted(os.listdir(OUT)):

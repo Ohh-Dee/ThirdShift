@@ -46,6 +46,7 @@ void UGuardHUDWidget::NativeTick(const FGeometry& MyGeometry, float DeltaTime)
 	// After death it stays, with a flat line, once the screen has gone black.
 	bShowMonitor = Guard && !Guard->IsAtDesk() && (!Guard->IsDead() || Guard->IsPastJumpScare());
 	Show(HealthText, bShowMonitor);
+	HurtFlash = Guard && !Guard->IsDead() ? Guard->GetHurtFlash() : 0.f;
 	if (Guard)
 	{
 		UpdateMonitor(Guard->IsDead() ? 0.f : Guard->Health / FMath::Max(1.f, Guard->MaxHealth), DeltaTime);
@@ -103,6 +104,25 @@ int32 UGuardHUDWidget::NativePaint(const FPaintArgs& Args, const FGeometry& Allo
 	int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
 {
 	LayerId = Super::NativePaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId, InWidgetStyle, bParentEnabled);
+	if (HurtFlash > 0.f)
+	{
+		// After a hit: red that is strongest at the screen's edges and fades toward the middle, in thin strips.
+		const FVector2D Size = AllottedGeometry.GetLocalSize();
+		const FSlateBrush* Box = FCoreStyle::Get().GetBrush("GenericWhiteBox");
+		constexpr int32 Strips = 16;
+		const float Deep = Size.Y * 0.16f;
+		for (int32 i = 0; i < Strips; ++i)
+		{
+			const float In = Deep * i / Strips, Thick = Deep / Strips;
+			const FLinearColor Red(0.55f, 0.f, 0.f, HurtFlash * 0.22f * FMath::Square(1.f - float(i) / Strips));
+			for (const FBox2D& Strip : { FBox2D(FVector2D(In, In), FVector2D(Size.X - In, In + Thick)), FBox2D(FVector2D(In, Size.Y - In - Thick), FVector2D(Size.X - In, Size.Y - In)),
+										 FBox2D(FVector2D(In, In + Thick), FVector2D(In + Thick, Size.Y - In - Thick)), FBox2D(FVector2D(Size.X - In - Thick, In + Thick), FVector2D(Size.X - In, Size.Y - In - Thick)) })
+			{
+				FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(Strip.GetSize(), FSlateLayoutTransform(Strip.Min)), Box, ESlateDrawEffect::None, Red);
+			}
+		}
+		++LayerId;
+	}
 	if (!bShowMonitor || Trace.Num() < 2)
 	{
 		return LayerId;

@@ -158,6 +158,7 @@ def guard(weapon_classes):
         land_sound=sound("Land"),
         hard_steps=[sound("Step_Hard_%d" % i) for i in range(1, 5)],
         soft_steps=[sound("Step_Soft_%d" % i) for i in range(1, 5)],
+        hurt_sounds=[sound("Hurt_%d" % i) for i in range(1, 4)],
         jump_scare_sound=sound("JumpScare"),
         flatline_sound=sound("Flatline"),
     )

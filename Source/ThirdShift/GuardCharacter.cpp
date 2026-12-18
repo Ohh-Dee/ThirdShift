@@ -348,6 +348,7 @@ void AGuardCharacter::Tick(float DeltaTime)
 	UpdateAmmoWidget();
 	UpdateSprintNoise(DeltaTime);
 	UpdateFootsteps(DeltaTime);
+	UpdateHurt(DeltaTime);
 
 	const AWeapon* Weapon = GetEquippedWeapon();
 	SecondsSinceAiming = bIsAiming || (Weapon && Weapon->IsReloading()) ? 0.f : SecondsSinceAiming + DeltaTime;
@@ -1152,8 +1153,32 @@ float AGuardCharacter::TakeDamage(float Damage, const FDamageEvent& DamageEvent,
 	if (Health <= 0.f)
 	{
 		Die();
+		return Taken;
 	}
+
+	// He feels it: red at the screen's edges, a groan, and the view knocked up and to a random side.
+	HurtFlash = 1.f;
+	if (HurtSounds.Num())
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, HurtSounds[FMath::RandRange(0, HurtSounds.Num() - 1)], GetActorLocation() + FVector(0, 0, 60));
+	}
+	JoltLeft = FRotator(HitJolt, HitJolt * FMath::FRandRange(-0.8f, 0.8f), 0.f);
 	return Taken;
+}
+
+void AGuardCharacter::UpdateHurt(float DeltaTime)
+{
+	HurtFlash = FMath::Max(0.f, HurtFlash - DeltaTime / HurtFlashTime);
+	AController* MyController = GetController();
+	if (!MyController || JoltLeft.IsNearlyZero(0.01f))
+	{
+		JoltLeft = FRotator::ZeroRotator;
+		return;
+	}
+	// Spread over HitJoltTime, so it is a quick push and not a jump from one frame to the next.
+	const FRotator Now = JoltLeft * FMath::Min(1.f, DeltaTime / HitJoltTime * 3.f);
+	JoltLeft -= Now;
+	MyController->SetControlRotation(MyController->GetControlRotation() + Now);
 }
 
 void AGuardCharacter::Die()

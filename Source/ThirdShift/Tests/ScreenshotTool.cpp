@@ -107,6 +107,13 @@ bool FScreenshotTool::RunTest(const FString&)
 				Cast<AThirdShiftPlayerController>(Controller)->SetNightPaused(false);
 				return true;
 			}
+			// "hurt" = a hit of 10, and time nearly stops, so the picture shows the red edge.
+			if (View == TEXT("hurt"))
+			{
+				Controller->GetPawn()->TakeDamage(10.f, FDamageEvent(), nullptr, nullptr);
+				UGameplayStatics::SetGlobalTimeDilation(World, 0.001f);
+				return true;
+			}
 			if (View == TEXT("die"))
 			{
 				Controller->GetPawn()->TakeDamage(1000.f, FDamageEvent(), nullptr, nullptr);

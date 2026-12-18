@@ -36,6 +36,7 @@ bool FHealthPickupTest::RunTest(const FString&)
 	TestFalse(TEXT("Not offered at full health"), ISecurityInteractable::Execute_CanInteract(Pickup, Guard));
 	Guard->TakeDamage(60.f, FDamageEvent(), nullptr, nullptr);
 	TestEqual(TEXT("Hurt"), Guard->Health, 40.f);
+	TestEqual(TEXT("A hit shows red at the screen's edges"), Guard->GetHurtFlash(), 1.f);
 	TestTrue(TEXT("Offered when hurt"), ISecurityInteractable::Execute_CanInteract(Pickup, Guard));
 	ISecurityInteractable::Execute_Interact(Pickup, Guard);
 	TestEqual(TEXT("Healed"), Guard->Health, 65.f);
