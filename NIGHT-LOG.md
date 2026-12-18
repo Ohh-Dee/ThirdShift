@@ -1255,3 +1255,15 @@ texture input in a material takes only one kind, so the master material `M_TS_Su
 so on a tiled photo it would not have lined up with the picture.
 Without the packs (a fresh clone from GitHub) these surfaces keep our own textures without POM.
 **Tested:** pictures of floors, walls and the forest floor at a low angle.
+
+
+## Character: the SMG sits in Jimbo's hand (2026-12-18)
+- Measured instead of guessed: the screenshot command `weapon1` to `weapon3` now also logs where Jimbo's right palm (between
+  `hand_r` and `middle_01_r`) and left hand are, seen from the gun's grip. While aiming, the palm was 7.3 cm behind and 5.9 cm
+  under the SMG's grip, which is the "too high and too far forward" in your picture 37. (Old duplicate commands `weapon1`
+  and `weapon3` in `ScreenshotTool.cpp` hid the new one; removed.)
+- `BP_NightSMG`'s Body is moved by that much (`body_offset` in `smg()`, `build_blueprints.py`). Now the palm is within 0.1 cm
+  of the grip, aiming and not aiming. The muzzle flash moves along, because it hangs on the Body.
+- Your job list keeps the left hand: it reaches the handguard but is not pinned to it. That needs hand IK in `ABP_NightGuard`
+  on the `LeftHandGrip` socket, which is your part (Animation Blueprint graphs).
+**Tested:** builds, 29 of 29 tests pass, pictures aiming from the side.

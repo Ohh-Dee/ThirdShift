@@ -165,7 +165,8 @@ office_Sound: source unknown, so git-ignored until Oscar says where they come fr
 ## Oscar's jobs (Claude cannot do these; when Oscar asks about them, help them do them in the editor)
 - [ ] Feet on uneven ground: the foot IK nodes in `ABP_NightGuard` (steps in 9.7 of NIGHT-LOG.md).
 - [ ] Hands on ledges when climbing: the hand IK nodes in `ABP_NightGuard` (also 9.7).
-- [ ] The SMG in Jimbo's hands: move the Body part of `BP_NightSMG` until it sits right in his hands, and check its holster spot.
+- [ ] The SMG in Jimbo's hands: the grip is now in his right palm (Claude, 2026-12-18). Left: pin the left hand to the SMG's
+      `LeftHandGrip` socket with hand IK in `ABP_NightGuard`.
 - [ ] Find new sounds for the pistol, the shotgun and the breathing, and give them to Claude (10.11).
 
 ## Later (do not start overnight unless everything above is done)

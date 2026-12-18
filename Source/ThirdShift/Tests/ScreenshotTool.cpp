@@ -123,16 +123,6 @@ bool FScreenshotTool::RunTest(const FString&)
 				Controller->GetPawn()->SetCanBeDamaged(false); // Or the hunters end the photo session.
 				return true;
 			}
-			if (View == TEXT("weapon1"))
-			{
-				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(0);
-				return true;
-			}
-			if (View == TEXT("weapon3"))
-			{
-				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(2);
-				return true;
-			}
 			// "givesmg" = he picks up the SMG. "armory" = every gun he has, and the SMG, hang on the weapon wall.
 			if (View == TEXT("givesmg") || View == TEXT("armory"))
 			{
@@ -165,6 +155,15 @@ bool FScreenshotTool::RunTest(const FString&)
 			{
 				AGuardCharacter* Guard = Cast<AGuardCharacter>(Controller->GetPawn());
 				Guard->EquipWeapon(FCString::Atoi(*View.RightChop(6)) - 1);
+				if (const AWeapon* Held = Guard->GetEquippedWeapon())
+				{
+					// Where the right palm is, seen from the gun's grip (its pivot): to line up a gun with the hand.
+					const FVector Palm = (Guard->GetMesh()->GetSocketLocation(TEXT("hand_r")) + Guard->GetMesh()->GetSocketLocation(TEXT("middle_01_r"))) * 0.5f;
+					const FVector Left = Guard->GetMesh()->GetSocketLocation(TEXT("hand_l"));
+					UE_LOG(LogTemp, Display, TEXT("GRIP %s: right palm at %s, left hand at %s, in the gun's own space"), *Held->GetName(),
+						*Held->GetModel()->GetComponentTransform().InverseTransformPosition(Palm).ToString(),
+						*Held->GetModel()->GetComponentTransform().InverseTransformPosition(Left).ToString());
+				}
 				for (TActorIterator<AWeapon> It(World); It; ++It)
 				{
 					UE_LOG(LogTemp, Display, TEXT("WEAPON %s at %s, %.0f cm from the guard, socket %s"), *It->GetName(), *It->GetActorLocation().ToString(),

@@ -42,11 +42,13 @@ def manny(character, animation=UNARMED, body=None):
     )
 
 
-def weapon(name, mesh, body=None, **data):
-    """mesh: a model with bones (Oscar's guns). body: a plain model of ours instead (the SMG), with its own sockets."""
+def weapon(name, mesh, body=None, body_offset=(0, 0, 0), **data):
+    """mesh: a model with bones (Oscar's guns). body: a plain model of ours instead (the SMG), with its own sockets.
+    body_offset: moves the plain model so its grip lies in the palm (measured with the screenshot command "weapon3")."""
     bp, cdo = ts.blueprint(name, unreal.Weapon)
     cdo.get_editor_property("mesh").set_editor_property("skeletal_mesh_asset", ts.load(mesh) if mesh else None)
     cdo.get_editor_property("body").set_editor_property("static_mesh", ts.load(MESHES + body) if body else None)
+    cdo.get_editor_property("body").set_editor_property("relative_location", unreal.Vector(*body_offset))
     values = cdo.get_editor_property("data")
     ts.set_all(
         values,
@@ -92,7 +94,8 @@ def weapons():
 def smg():
     """9.10: our own SMG. Held with both hands like the shotgun, hangs on the back beside it. Found in the server room."""
     anims = "/Game/ThirdShift/Animation/"
-    made = weapon("BP_NightSMG", None, body="SM_SMG",
+    # Oscar's picture (2026-12-18): the SMG sat too high and too far forward. The palm was 7.3 cm behind and 5.9 cm under the grip.
+    made = weapon("BP_NightSMG", None, body="SM_SMG", body_offset=(-7.3, 2.3, -5.9),
                   weapon_name="SMG", pose_index=1, automatic=True, flash_size=0.8, hole_size=5.5, hole_decals=holes("Pistol"),
                   magazine_size=30, start_reserve=60, max_reserve=240, reload_time=2.2, loads_one_at_a_time=False,
                   pellet_count=1, spread_degrees=1.6, damage_per_pellet=1.0, fire_delay=0.075, noise_range=3500.0,
