@@ -1,6 +1,19 @@
 # Night log
 
 ## Start here
+**Night of 2026-12-18** (your play test and "backlog and the character"). Builds, 29 of 29 tests pass, pushed to GitHub.
+- Your screenshots: soft leak stains without seams, wooden crates instead of flat cardboard, no snow in the hallways, no aurora
+  in the forest sky, the SMG now sits in Jimbo's right palm (measured), and it is hidden while holstered.
+- Fab packs: many more props in the rooms (break room, office shelf, meeting room, back hall, server room) and a new
+  15th shift room variant, the Parlour (UnrealBucket).
+- Backlog 10.1 to 10.14 all done: rain, snow room, ice, ammo crate, memos and papers, shadow speed (VSM), more POM (tile
+  grout, concrete, forest ground, snow, rock), rain rings on the pines ground.
+- Jimbo: footsteps (knock on floors, crunch on snow and soil), and he feels a hit (red screen edges, a jolt, a groan).
+- Your jobs are unchanged: the IK nodes in `ABP_NightGuard` (feet, hands on ledges, left hand on the SMG), and new gun
+  sounds. Details at the end of this log, newest last.
+- Still a question for you: where do `Pistol_Shot`, `Shotgun_Fire` and `office_Sound` come from, and what is their licence?
+
+**Night of 2026-12-17:**
 Night of 2026-12-17, Phase 9 (your list from your nap), all 13 items done, 28 of 28 tests pass:
 supervisor with clipboard (9.1), arctic fixes (9.2), new menus, settings, controller and your own keys (9.3 to 9.5), weight and
 leaning, climbing and IK numbers (9.6, 9.7), a heavy blast door (9.8), bullet holes and things that break (9.9), an SMG, three

@@ -171,6 +171,7 @@ office_Sound: source unknown, so git-ignored until Oscar says where they come fr
 - [ ] Find new sounds for the pistol, the shotgun and the breathing, and give them to Claude (10.11).
 
 ## Later (do not start overnight unless everything above is done)
-- Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny).
+- Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny). Still waiting for the file;
+  `AMannequin` already works with our own body parts (2026-12-18).
 - [x] Supervisor boss (first version).
-- Eye-carriers + suspicion meter (needs a description from Oscar, see NIGHT-LOG.md).
+- [x] Eye-carriers + suspicion meter (`AEyeCarrier`, `USuspicionComponent`, done in phase 5/6).
