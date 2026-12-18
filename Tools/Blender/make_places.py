@@ -15,14 +15,47 @@ from ts_blender import Model, start
 
 def safe_door():
     """Slides up into the wall. It fills the doorway of SM_WallDoor_200, with its pivot in the middle of the floor."""
+    # 9.8: a heavy blast door. A 12 cm steel core, a raised frame of thick plates around the edge, three heavy ribs and a
+    # cross brace, rows of rivets, a small wired-glass window, lifting handles, a rubber seal and hazard paint at the bottom.
     m = Model("SM_SafeDoor")
-    m.box((0, 0, 105), (10, 104, 212), "PanelDark")
+    m.box((0, 0, 106), (12, 104, 212), "PanelDark", bevel=0.6)
+    m.box((0, 0, 1.5), (13, 104, 3), "Rubber")                               # The seal it lands on.
     for side in (-1, 1):
-        for z in (36, 88, 140, 190):
-            m.box((side * 5.4, 0, z), (2, 92, 40), "Metal", bevel=1)
-        m.box((side * 5.2, 0, 8), (2.4, 104, 14), "Hazard")
-        m.text("SAFE ROOM", (side * 6.6, 0, 140), 13, "Paper", yaw=0 if side > 0 else 180, depth=0.4)
-    m.collide((0, 0, 105), (12, 104, 212))
+        x = side * 6
+        face = 0 if side > 0 else 180
+        # The frame: four thick plates around the edge.
+        for y in (-47, 47):
+            m.box((x + side * 1.5, y, 108), (3, 10, 196), "Door", bevel=0.8)
+        for z in (12, 204):
+            m.box((x + side * 1.5, 0, z), (3, 104, 12), "Door", bevel=0.8)
+        # Three heavy ribs across, and an X brace between the lower two.
+        for z in (62, 118, 172):
+            m.box((x + side * 2.2, 0, z), (4.4, 84, 9), "Door", bevel=1)
+        for tilt in (-1, 1):
+            m.box((x + side * 1.2, 0, 90), (2.4, 92, 7), "Door", turn=(tilt * 31, 0, 0), bevel=0.6)
+        # Rivets along the frame and the ribs.
+        for z in range(22, 200, 16):
+            for y in (-47, 47):
+                m.cylinder((x + side * 3.3, y, z), 1.3, 1.2, "Metal", axis="x", sides=8)
+        for z in (62, 118, 172, 12, 204):
+            for y in range(-38, 40, 11):
+                m.cylinder((x + side * (5 if z not in (12, 204) else 3.3), y, z), 1.3, 1.2, "Metal", axis="x", sides=8)
+        # The window at eye height: a steel frame, dark wired glass, and the wires.
+        m.box((x + side * 2, 0, 150), (4, 34, 26), "Trim", bevel=0.8)
+        m.box((x + side * 4.1, 0, 150), (0.4, 28, 20), "Glass")
+        for k in range(-3, 4):
+            m.box((x + side * 4.4, k * 4, 150), (0.2, 0.3, 20), "Metal")
+        for k in (-1, 0, 1):
+            m.box((x + side * 4.4, 0, 150 + k * 5), (0.2, 28, 0.3), "Metal")
+        # Handles to lift it by hand if the motor dies.
+        for y in (-30, 30):
+            m.box((x + side * 5.5, y, 96), (2.5, 3, 24), "Metal", bevel=0.8)
+            for z in (85, 107):
+                m.box((x + side * 3.5, y, z), (4, 3, 3), "Metal")
+        m.box((x + side * 1.4, 0, 30), (2.8, 104, 14), "Hazard")
+        m.text("SAFE ROOM", (x + side * 2.6, 0, 132), 10, "Paper", yaw=face, depth=0.4)
+        m.text("KEEP CLEAR", (x + side * 3.1, 0, 30), 6, "Void", yaw=face, depth=0.3)
+    m.collide((0, 0, 106), (16, 104, 212))
     m.export()
 
     m = Model("SM_DoorButton")                                # Pivot on the wall, front along +X.

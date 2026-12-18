@@ -228,7 +228,9 @@ def safe_door():
     bp, cdo = ts.blueprint("BP_NightSafeDoor", unreal.SafeDoor)
     cdo.get_editor_property("slab").set_editor_property("static_mesh", ts.load(MESHES + "SM_SafeDoor"))
     ts.set_all(cdo.get_editor_property("button"), static_mesh=ts.load(MESHES + "SM_DoorButton"), relative_location=unreal.Vector(12, 82, 125))
-    cdo.set_editor_property("move_sound", sound("SafeDoor"))
+    cdo.set_editor_property("move_sound", sound("SafeDoorOpen"))
+    cdo.set_editor_property("close_sound", sound("SafeDoorClose"))
+    cdo.set_editor_property("slam_sound", sound("SafeDoorSlam"))
     ts.finish(bp)
 
 

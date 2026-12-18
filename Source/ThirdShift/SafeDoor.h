@@ -40,16 +40,33 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Door")
 	float OpenHeight = 212.f;
 
-	/** Seconds to open or close. */
+	/** Seconds to open: the motor lifts the heavy slab, slowly at first. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Door", meta = (ClampMin = "0.05"))
-	float MoveTime = 0.45f;
+	float MoveTime = 0.8f;
+
+	/** Seconds to close: the brake lets go and the slab falls, faster and faster, then slams and bounces a little. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Door", meta = (ClampMin = "0.05"))
+	float CloseTime = 0.28f;
+
+	/** How high the slab bounces after the slam, in cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Door")
+	float SlamBounce = 3.f;
 
 	/** How close the player must be to use it, in cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Door")
 	float UseDistance = 250.f;
 
+	/** Played when it starts to open (the motor). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
 	TObjectPtr<USoundBase> MoveSound;
+
+	/** Played when it starts to close (the brake lets go). Empty = MoveSound. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> CloseSound;
+
+	/** Played when the slab hits the floor. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TObjectPtr<USoundBase> SlamSound;
 
 	/** True from the moment the button is pressed. From then on it costs power. */
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Door")
@@ -83,4 +100,6 @@ private:
 	void UpdateButton();
 
 	float Shut = 0.f; // 0 = open, 1 = closed.
+	float FallSpeed = 0.f;  // While closing: how fast it falls, in "Shut" per second.
+	float BounceLeft = 0.f; // Seconds of bounce left after the slam.
 };

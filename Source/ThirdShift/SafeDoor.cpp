@@ -73,7 +73,9 @@ void ASafeDoor::SetClosed(bool bNewClosed)
 	}
 	bClosed = bNewClosed;
 	UpdateButton();
-	UGameplayStatics::PlaySoundAtLocation(this, MoveSound, GetActorLocation());
+	FallSpeed = 0.f;
+	BounceLeft = 0.f;
+	UGameplayStatics::PlaySoundAtLocation(this, bClosed && CloseSound ? CloseSound.Get() : MoveSound.Get(), GetActorLocation());
 	SetActorTickEnabled(true);
 }
 
@@ -108,14 +110,45 @@ void ASafeDoor::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (bClosed && IsBlocked())
+	float Bounce = 0.f;
+	if (bClosed && Shut >= 1.f)
 	{
-		return; // Wait. It goes on by itself when the doorway is free.
+		// After the slam: a small hop that dies away, like a heavy weight landing on its rubber seal.
+		BounceLeft = FMath::Max(0.f, BounceLeft - DeltaTime);
+		const float T = 0.3f - BounceLeft;
+		Bounce = SlamBounce * FMath::Abs(FMath::Sin(T * 2.f * PI / 0.15f)) * FMath::Exp(-T * 14.f);
+		if (BounceLeft <= 0.001f) // Not 0: rounding can leave a tiny bit, and the slab would then stay a hair above the floor.
+		{
+			BounceLeft = 0.f;
+			Bounce = 0.f;
+			SetActorTickEnabled(false);
+		}
 	}
-	Shut = FMath::FInterpConstantTo(Shut, bClosed ? 1.f : 0.f, DeltaTime, 1.f / MoveTime);
-	Slab->SetRelativeLocation(FVector(0.f, 0.f, OpenHeight * (1.f - Shut)));
-	if (Shut == (bClosed ? 1.f : 0.f))
+	else if (bClosed)
 	{
-		SetActorTickEnabled(false);
+		if (IsBlocked())
+		{
+			FallSpeed = 0.f;
+			return; // Wait. It goes on by itself when the doorway is free.
+		}
+		// Falling: the speed grows every frame (1/2 a t² = 1 after CloseTime).
+		FallSpeed += 2.f / (CloseTime * CloseTime) * DeltaTime;
+		Shut = FMath::Min(1.f, Shut + FallSpeed * DeltaTime);
+		if (Shut >= 1.f)
+		{
+			BounceLeft = 0.3f;
+			UGameplayStatics::PlaySoundAtLocation(this, SlamSound, GetActorLocation());
+		}
 	}
+	else
+	{
+		Shut = FMath::FInterpConstantTo(Shut, 0.f, DeltaTime, 1.f / MoveTime);
+		if (Shut <= 0.f)
+		{
+			SetActorTickEnabled(false);
+		}
+	}
+	// Opening, the motor starts slow and speeds up: an ease-in curve on the way up.
+	const float Height = bClosed ? 1.f - Shut : FMath::InterpEaseInOut(0.f, 1.f, 1.f - Shut, 2.f);
+	Slab->SetRelativeLocation(FVector(0.f, 0.f, OpenHeight * Height + Bounce));
 }

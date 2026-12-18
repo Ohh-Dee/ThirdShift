@@ -27,6 +27,9 @@ SOUNDS = {
     "RoomShift": (1.0, "SA_TS_Far"),
     "DoorThud": (0.9, "SA_TS_Far"),
     "SafeDoor": (0.8, "SA_TS_Room"),
+    "SafeDoorOpen": (0.8, "SA_TS_Room"),
+    "SafeDoorClose": (0.7, "SA_TS_Room"),
+    "SafeDoorSlam": (1.0, "SA_TS_Far"),       # Heard through the building.
     "ItKnows": (0.9, None),
     "Flashlight": (0.35, "SA_TS_Near"),
     "AmmoPickup": (0.6, "SA_TS_Room"),

@@ -136,6 +136,33 @@ def safe_door():
     save("SafeDoor", motor + 1.6 * clank)
 
 
+def heavy_door():
+    """9.8: a heavier safe door. Lift: a geared motor straining under the weight, then a latch.
+    Drop: the brake lets go with a hiss of air and a rattle in the rail. Slam: steel on concrete, a deep boom that rings."""
+    t = time(0.95)
+    strain = 70 + 40 * np.clip(t / 0.8, 0, 1)                        # The motor speeds up as the slab gets going.
+    gears = np.tanh(3 * tone(t, strain)) * 0.5 + 0.35 * np.tanh(2 * tone(t, strain * 4.02))
+    grind = noise(0.95, 200, 2200) * (0.6 + 0.4 * (np.sin(2 * np.pi * strain * 0.5 * t) > 0))
+    motor = (gears + 0.6 * grind) * np.clip(t / 0.06, 0, 1) * (t < 0.8)
+    late = np.maximum(t - 0.8, 0)
+    latch = (t > 0.8) * (0.9 * noise(0.95, 700, 6000) * np.exp(-late * 45) + tone(t, 180) * np.exp(-late * 30))
+    save("SafeDoorOpen", room(motor + latch, 0.5, 3000, 0.25))
+
+    t = time(0.35)
+    hiss = noise(0.35, 1500, 9000) * np.exp(-t * 9) * 0.7
+    clunk = (tone(t, 140) * 0.8 + noise(0.35, 300, 3000)) * np.exp(-t * 60)
+    rattle = noise(0.35, 900, 5000) * (np.sin(2 * np.pi * 37 * t) > 0.3) * np.clip(t / 0.1, 0, 1) * 0.45
+    save("SafeDoorClose", clunk + hiss + rattle)
+
+    t = time(1.8)
+    boom = tone(t, 42 + 50 * np.exp(-t * 25)) * np.exp(-t * 3.2) * 1.3     # The weight: you feel it more than hear it.
+    body = tone(t, 96) * np.exp(-t * 6) * 0.6
+    crack = noise(1.8, 400, 8000) * np.exp(-t * 55)
+    ring = sum(a * tone(t, f) * np.exp(-t * d) for f, a, d in ((613, 0.2, 4.5), (1129, 0.13, 6), (1877, 0.08, 8), (2733, 0.05, 11)))
+    bounce = (t > 0.15) * (tone(t, 70) * 0.5 + noise(1.8, 500, 4000) * 0.4) * np.exp(-np.maximum(t - 0.15, 0) * 50)
+    save("SafeDoorSlam", np.tanh(1.4 * room(boom + body + crack + ring + bounce, 1.2, 2500, 0.45)))
+
+
 def it_knows():
     """The demi-boss arrives: a low breath that turns into a scream far away."""
     t = time(3.4)
@@ -435,7 +462,7 @@ beep("RepairDone", (880, 0.1), (1109, 0.1), (1319, 0.22))
 morning_chime()
 room_shift()
 door_thud()
-for make in (safe_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder,
+for make in (safe_door, heavy_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder,
              zombie_voices, guns, guard_sounds, clipboard_sounds):
     make()
 

@@ -921,3 +921,28 @@ controller (I have none), clicking through the menus by hand.
 7. Add "Component To Local" and connect it to Output Pose. Compile, Save. Walk up the stairs or a snow slope: his feet should touch it.
 8. Weight too much or too little? Open `BP_NightGuard`, Class Defaults, ThirdShift|Movement: Walk Turn Rate, Sprint Turn Rate,
    Turn Lean, Speed Lean, Max Lean, and Character Movement: Max Acceleration.
+
+
+## 9.8 A heavy safe door (2026-12-17)
+**What I did**
+- **New model.** `SM_SafeDoor` is now a blast door: a 12 cm steel slab with a raised frame of thick plates, three heavy ribs,
+  an X brace, rows of rivets, a small window of wired glass, lifting handles, a rubber seal and hazard paint with KEEP CLEAR.
+- **It moves like something heavy.** Closing: the brake lets go and the slab falls, faster and faster, in 0.28 s (was 0.45),
+  lands with a slam and bounces 3 cm on its seal. Opening: the motor lifts it slowly at first, 0.8 s in all.
+- **Three new sounds** instead of one: `SafeDoorOpen` (a straining geared motor and a latch), `SafeDoorClose` (the brake lets go
+  with a hiss of air and a rattle in the rail) and `SafeDoorSlam` (a deep boom of steel on concrete that rings on). The slam
+  carries far through the building.
+
+**Files:** `SafeDoor.h/.cpp`, `make_places.py`, `make_sounds.py`, `import_audio.py`, `build_blueprints.py`.
+
+**Choices**
+- The door still waits while something stands in the doorway, so it never crushes you or a monster. A heavy door that crushes
+  things would be fun, but it would make the safe room too strong.
+- No camera shake: Unreal needs a camera shake asset for it, and none of our own exists yet.
+
+**Tested:** builds, 25 of 25 tests pass, screenshots of the closed door from both sides. **Not tested:** how the sounds sound in
+the game (I only looked at their spectrograms).
+
+**Oscar, in the editor:**
+1. Play `L_Night_Systems`, walk to the office door and press E on the red button. Listen to the slam.
+2. Too fast or too slow? Open `BP_NightSafeDoor`, Class Defaults, ThirdShift|Door: Close Time, Move Time (opening), Slam Bounce.
