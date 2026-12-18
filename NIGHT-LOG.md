@@ -1189,3 +1189,15 @@ Location (try Z -8, X -5) until the grip sits in the right hand. That moves only
   (`WeaponData.h`), switched on for `BP_NightSMG` only. It comes back as soon as he takes it in hand; bullets and slots work as
   before. The Armory test checks it. If you ever want it on his back again: open `BP_NightSMG`, Data, untick
   **Hidden When Holstered**.
+
+
+## 10.9: real paper and a real conference phone (2026-12-18)
+- New texture `T_TS_Memos` (`memos()` in `make_products.py`): a typed company memo, a red NOTICE for security staff, a yellow
+  sticky note ("dont look at the mannequins when they move") and a night roster. Material surfaces `Memos` and `Tape`.
+- `SM_Note` (the wall notes you read with E) is a taped memo now, not a grey sheet with black bars. New `SM_StickyNote` and
+  `SM_Roster` hang in the security office, the break room and on a filing cabinet.
+- `SM_MeetingTable`: the black wedge is now a three-armed conference phone with microphones, a speaker grille, a small screen and
+  a cable. Two printed papers lie on the table. Table and note moved from `make_places.py` to `make_office.py`.
+- Looked for more things like these: the SMG crate's cubes (10.4, done) and the flat cardboard (done earlier today).
+
+**Oscar, in the editor:** nothing to do. The words on the memos are made up; tell me if you want other text.

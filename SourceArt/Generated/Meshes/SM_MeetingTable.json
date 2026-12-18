@@ -7,13 +7,14 @@
  "max": [
   59.999996185302734,
   159.99998474121094,
-  81.5
+  79.5069351196289
  ],
  "slots": [
   "Laminate",
   "Metal",
   "Plastic",
-  "Paper"
+  "Void",
+  "Memos"
  ],
  "colliders": 1,
  "sockets": {}

@@ -27,7 +27,7 @@ BUMPS = {"Uniform": 0.3, "Trousers": 0.3, "Vest": 0.35, "VestTrim": 0.35, "Glove
          # Smooth paint, plastic and glass. With the full strength they look like plaster.
          "Plastic": 0.10, "Beige": 0.10, "RedPaint": 0.08, "Glass": 0, "Water": 0, "Screen": 0, "CarPaint": 0.05, "Rubber": 0.25, "AmmoGreen": 0.3,
          "Paper": 0.15, "Void": 0, "LightWhite": 0, "LightRed": 0, "LightGreen": 0, "LightStatus": 0, "LightWarm": 0, "CableBlue": 0, "CableYellow": 0,
-         "CableGrey": 0, "Cardboard": 0.2, "Fabric": 0.5, "Wood": 0.2, "Laminate": 0.15, "TentCloth": 0.25, "TentInside": 0.25, "WhitePaint": 0.06, "Chrome": 0.1, "VendingRed": 0.05, "VendingBlue": 0.05, "VendingArt": 0, "VendingSign": 0, "Products": 0, "AmmoLabels": 0, "MedLabels": 0, "MedkitGreen": 0.06, "PillAmber": 0, "Brass": 0.05, "LockerGrey": 0.25,
+         "CableGrey": 0, "Cardboard": 0.2, "Fabric": 0.5, "Wood": 0.2, "Laminate": 0.15, "TentCloth": 0.25, "TentInside": 0.25, "WhitePaint": 0.06, "Chrome": 0.1, "VendingRed": 0.05, "VendingBlue": 0.05, "VendingArt": 0, "VendingSign": 0, "Products": 0, "AmmoLabels": 0, "MedLabels": 0, "Memos": 0, "Tape": 0, "MedkitGreen": 0.06, "PillAmber": 0, "Brass": 0.05, "LockerGrey": 0.25,
          "MonitorScreen": 0, "CoffeeBlack": 0, "Ice": 0.06,
          "EyeBall": 0, "EyeWhite": 0.1, "EyeIris": 0, "Teeth": 0.15, "Bone": 0.5, "SuitBlack": 0.35, "SuitGrey": 0.35, "DeadDark": 0.5}
 
@@ -156,6 +156,8 @@ SURFACES = {
     "Products":    ("Products", WHITE, 0.35, 0, 0, None, 0),
     "AmmoLabels":  ("AmmoLabels", WHITE, 0.55, 0, 0.25, None, 0),
     "MedLabels":   ("MedLabels", WHITE, 0.40, 0, 0.15, None, 0),
+    "Memos":       ("Memos", WHITE, 0.85, 0, 0.20, None, 0),            # 10.9: printed paper, matte.
+    "Tape":        ("Paint", (0.70, 0.66, 0.50), 0.35, 0, 0.10, None, 0),  # Yellowed sticky tape, a bit shiny.
     "MedkitGreen": ("Paint", (0.025, 0.16, 0.07), 0.35, 0, 0.30, None, 0),   # Hard plastic case.
     "PillAmber":   ("Paint", (0.32, 0.10, 0.012), 0.22, 0, 0.10, None, 0),   # The brown-orange of a pharmacy bottle.
     "LockerGrey":  ("Metal", (0.20, 0.22, 0.21), 0.45, 0.6, 0.45, None, 0),

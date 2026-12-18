@@ -644,6 +644,63 @@ def ammo_locker():
     m.export()
 
 
+MEMO = {"memo": (0, 0.293, 0.5, 1), "notice": (0.5, 0.293, 1, 1), "sticky": (0, 0, 0.293, 0.293), "roster": (0.293, 0, 1, 0.293)}
+
+
+def flat_paper(m, center, wide, long, kind, yaw=0):
+    """A sheet lying on a table, its top edge toward +Y before the turn."""
+    cx, cy, cz = center
+    a = math.radians(yaw)
+    l, b, r, t = MEMO[kind]
+    sheet(m, "Memos", lambda u, v: (cx + math.cos(a) * (u - 0.5) * wide - math.sin(a) * (v - 0.5) * long,
+                                    cy + math.sin(a) * (u - 0.5) * wide + math.cos(a) * (v - 0.5) * long, cz), 1, 1,
+          lambda u, v: (r - (r - l) * u, b + (t - b) * v))   # Read from above: +X is on the right.
+
+
+def meeting_table():
+    """SM_MeetingTable, 320 long along Y. 10.9: a real conference phone (three arms with microphones, a speaker grille and a
+    small screen) instead of a black wedge, and a printed memo instead of a white card."""
+    m = Model("SM_MeetingTable", nice=True)
+    m.box((0, 0, 73), (120, 320, 5), "Laminate", bevel=1.5, steps=2)
+    for y in (-105, 105):
+        m.box((0, y, 36), (12, 60, 71), "Metal", bevel=0.5)
+        m.box((0, y, 2), (80, 66, 4), "Metal", bevel=1)
+    top = 75.5
+    m.cylinder((0, 0, top + 1.8), 7.5, 3.6, "Plastic", sides=32, top_radius=6.2)
+    for k in range(3):
+        a = math.radians(90 + k * 120)
+        m.box((math.cos(a) * 10, math.sin(a) * 10, top + 1.1), (12, 7, 2.2), "Plastic", turn=(0, 0, math.degrees(a)), bevel=0.9, steps=3)
+        m.cylinder((math.cos(a) * 16, math.sin(a) * 16, top + 1.3), 3.6, 2.6, "Plastic", sides=24, top_radius=3.0)
+        m.cylinder((math.cos(a) * 16, math.sin(a) * 16, top + 2.65), 1.6, 0.2, "Metal", sides=16)     # Microphone holes
+    m.cylinder((0, 0, top + 3.65), 5.2, 0.15, "Metal", sides=32)                                        # Speaker grille
+    m.box((0, -3.6, top + 3.4), (5, 1.8, 0.5), "Void", turn=(-25, 0, 0))                                  # Small screen
+    m.box((-7, 15, top + 0.25), (0.6, 30, 0.5), "Plastic")                                                 # Its cable, off the edge
+    flat_paper(m, (25, 80, top + 0.06), 21, 29.7, "memo", 12)
+    flat_paper(m, (-30, -90, top + 0.06), 21, 29.7, "notice", -8)
+    m.collide((0, 0, 37), (116, 316, 76))
+    m.export()
+
+
+def note():
+    """SM_Note: a memo taped to the wall. Pivot on the wall, front along +X. SM_StickyNote and SM_Roster for desks and walls."""
+    m = Model("SM_Note", nice=True)
+    m.box((0.2, 0, 0), (0.3, 21, 29.7), "Paper", turn=(2, 0, 0))
+    picture(m, "Memos", (0.38, 0, 0), 21, 29.7, MEMO["memo"])
+    for y in (-8, 8):
+        m.box((0.45, y, 14.5), (0.2, 6, 2.4), "Tape", turn=(0, 0, 0))
+    m.export()
+    m = Model("SM_StickyNote", nice=True)
+    m.box((0.05, 0, 0), (0.1, 7.6, 7.6), "Paper")
+    picture(m, "Memos", (0.11, 0, 0), 7.6, 7.6, MEMO["sticky"])
+    m.export()
+    m = Model("SM_Roster", nice=True)
+    m.box((0.2, 0, 0), (0.3, 29.7, 12.3), "Paper")
+    picture(m, "Memos", (0.38, 0, 0), 29.7, 12.3, MEMO["roster"])
+    for y in (-13, 13):
+        m.box((0.45, y, 6), (0.2, 4, 2), "Tape")
+    m.export()
+
+
 def ammo_box():
     """SM_AmmoBox: the army crate in the server room that the SMG lies on. 10.4: the boxes of rounds on its lid are real
     cartons with printed labels now (they were plain red and brown cubes)."""
@@ -820,6 +877,8 @@ pen()
 light_beam()
 ammo_locker()
 ammo_box()
+meeting_table()
+note()
 ammo_can()
 vending("SM_VendingMachine", False, 4)
 vending("SM_VendingMachine_B", True, 6)

@@ -137,7 +137,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       `GV_FreeShrubsPack`, `Advanced_Auto_Material`). Go through everything in them and write down what is used and where.
       For example: the OvergrownFactoryENV materials (concrete, bricks, cardboard, asphalt, leak decals), and the water material
       `Advanced_Auto_Material/Material_Water/MI_Adv_MM_Water_Single_Layer_Island` for the flooded room. Point to them only, as always.
-- [ ] 10.9 Other things that do not match the style: the phone on the meeting table (a black wedge), the notice on the wall
+- [x] 10.9 Other things that do not match the style: the phone on the meeting table (a black wedge), the notice on the wall
       (a grey sheet with black lines). Look for more like these.
 - [ ] 10.10 On screen: "[VSM] Non-Nanite Marking Job Queue overflow. Performance may be affected." Fix the cause (big meshes
       without Nanite in the shadow map), don't just hide the message.

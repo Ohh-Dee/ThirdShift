@@ -386,7 +386,61 @@ def bullet_holes():
     Image.fromarray(np.uint8((normal * 0.5 + 0.5) * 255), "RGB").save(os.path.join(OUT, "T_TS_BulletHoles_N.png"))
 
 
+def memos():
+    """T_TS_Memos, 1024 square: 10.9, real paper for the notes on the walls and tables (they were grey sheets with black bars).
+    Top left: a typed memo (512 x 724, the shape of A4). Top right: a NOTICE with a red band. Bottom left: a yellow sticky note.
+    Bottom right: a duty roster with a grid."""
+    rng = random.Random(21)
+    sheet = Image.new("RGB", (1024, 1024), (230, 228, 220))
+    typed = ImageFont.truetype("/usr/share/fonts/gnu-free/FreeMono.otf", 19) if os.path.exists("/usr/share/fonts/gnu-free/FreeMono.otf") else font(19, "Regular")
+    hand = ImageFont.truetype("/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf", 30) if os.path.exists("/usr/share/fonts/TTF/DejaVuSans-Oblique.ttf") else font(30, "Regular")
+
+    memo = Image.new("RGB", (512, 724), (238, 236, 226))
+    draw = ImageDraw.Draw(memo)
+    words(memo, "HALVERSON & CROSS", (256, 60), 360, 34, (40, 40, 46), "Bold")
+    draw.line((40, 95, 472, 95), fill=(60, 60, 66), width=2)
+    lines = ["MEMORANDUM", "", "TO:   ALL NIGHT STAFF", "FROM: FACILITIES", "DATE: 11/03/1996", "RE:   AFTER-HOURS PROCEDURE", "",
+             "Doors to the east wing stay", "locked after 22:00. Do NOT", "prop them open.", "",
+             "Report breaker faults at once.", "Do not wait for the morning", "shift. Do not go alone.", "",
+             "Lights in the moving room are", "not to be trusted. Follow the", "red light only.", "", "Thank you for your cooperation."]
+    for i, line in enumerate(lines):
+        draw.text((48, 120 + i * 27), line, font=typed, fill=(38, 38, 44))
+    draw.text((300, 660), "- M. Okafor", font=hand, fill=(30, 50, 120))
+    sheet.paste(worn(memo, rng, 20), (0, 0))
+
+    notice = Image.new("RGB", (512, 724), (240, 238, 232))
+    draw = ImageDraw.Draw(notice)
+    draw.rectangle((0, 0, 512, 150), fill=(178, 28, 28))
+    words(notice, "NOTICE", (256, 78), 380, 90, (246, 244, 238), "Black")
+    words(notice, "SECURITY PERSONNEL", (256, 210), 420, 40, (30, 30, 34), "Bold")
+    for i, line in enumerate(["Sign the log every hour.", "Keep both office doors closed", "when you hear them.",
+                              "Power is limited. Cameras", "drain it. So do the doors.", "", "If the supervisor asks:", "you saw nothing."]):
+        draw.text((50, 280 + i * 34), line, font=font(24, "Regular"), fill=(34, 34, 38))
+    draw.rectangle((40, 620, 472, 624), fill=(178, 28, 28))
+    small_print(draw, 50, 645, 412, 3, (110, 110, 116), rng)
+    sheet.paste(worn(notice, rng, 20), (512, 0))
+
+    sticky = Image.new("RGB", (300, 300), (238, 214, 92))
+    draw = ImageDraw.Draw(sticky)
+    for i, line in enumerate(["dont look at", "the mannequins", "when they move", "  - R."]):
+        draw.text((24, 40 + i * 52), line, font=hand, fill=(28, 36, 90))
+    sheet.paste(worn(sticky, rng, 10), (0, 724))
+
+    roster = Image.new("RGB", (724, 300), (236, 236, 230))
+    draw = ImageDraw.Draw(roster)
+    words(roster, "NIGHT ROSTER - NOVEMBER", (362, 30), 500, 30, (30, 30, 34), "Bold")
+    for r in range(7):
+        for c in range(5):
+            draw.rectangle((30 + c * 133, 60 + r * 32, 30 + (c + 1) * 133, 60 + (r + 1) * 32), outline=(80, 80, 86), width=1)
+            if r and rng.random() < 0.7:
+                draw.text((40 + c * 133, 66 + r * 32), rng.choice(["ALVAREZ", "KOWALSKI", "JIMBO", "PRICE", "OKAFOR", "---"]), font=typed, fill=(40, 40, 46))
+    draw.line((30 + 2 * 133, 60 + 5 * 32 + 16, 30 + 3 * 133, 60 + 5 * 32 + 16), fill=(178, 28, 28), width=3)   # Someone crossed out.
+    sheet.paste(worn(roster, rng, 10), (300, 724))
+    sheet.save(os.path.join(OUT, "T_TS_Memos.png"))
+
+
 products()
+memos()
 ammo_labels()
 med_labels()
 vending_art()

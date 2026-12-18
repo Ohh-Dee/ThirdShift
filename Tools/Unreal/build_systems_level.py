@@ -189,6 +189,11 @@ def pack_props():
             actor.static_mesh_component.set_collision_profile_name("NoCollision")
         return actor
     various, archviz, tools = BUCKET + "Various/", BUCKET + "ArchViz/", BUCKET + "Tools/CarpenterTools/"
+    # 10.9: paper on the walls and monitors. Sticky notes have their back at -X, like the wall notes.
+    put("Roster", "SM_Roster", -786, 520, 0, 150, False)
+    put("Sticky_Guard", "SM_StickyNote", -14, 470, 180, 140, False)
+    put("Sticky_Cabinet", "SM_StickyNote", 1376, 42, 180, 110, False)
+    put("Roster_Break", "SM_Roster", 14, -500, 0, 145, False)
     # Break room: someone makes real coffee here.
     put("Kettle", various + "Kettle/SM_Kettle_A", 245, -385, 110, 75, False)
     put("MokaPot", archviz + "MokaPot/SM_MokaPot", 545, -240, 30, 75, False)

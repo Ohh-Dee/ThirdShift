@@ -91,25 +91,7 @@ def shelf():
     m.export()
 
 
-def table():
-    m = Model("SM_MeetingTable")                              # 320 long along Y.
-    m.box((0, 0, 73), (120, 320, 5), "Laminate", bevel=1.5)
-    for y in (-105, 105):
-        m.box((0, y, 36), (12, 60, 71), "Metal")
-        m.box((0, y, 2), (80, 66, 4), "Metal", bevel=1)
-    m.cylinder((0, 0, 79), 13, 5, "Plastic", sides=3)         # The conference phone.
-    m.box((20, 80, 75.8), (21, 30, 0.6), "Paper", turn=(0, 0, 12))
-    m.collide((0, 0, 37), (116, 316, 76))
-    m.export()
-
-
-def note():
-    m = Model("SM_Note")                                      # Pivot on the wall, front along +X.
-    m.box((0.4, 0, 0), (0.5, 21, 29), "Paper", turn=(4, 0, 0))
-    m.box((0.9, 0, 13), (0.4, 8, 3), "Beige")
-    for i in range(8):
-        m.box((0.75, -1 - (i * 37 % 5) * 0.6, 8 - i * 2.4), (0.15, 15 - (i * 37 % 5) * 1.2, 0.6), "Plastic", turn=(4, 0, 0))
-    m.export()
+# 10.9: SM_MeetingTable and SM_Note are made in make_office.py now, with a real conference phone and real paper.
 
 
 # --- The forest ---
@@ -234,7 +216,7 @@ def garage_things():
 
 
 start()
-for make in (safe_door, shelf, table, note, forest_things, exit_door, garage_things):
+for make in (safe_door, shelf, forest_things, exit_door, garage_things):
     make()
 tall_tree("SM_ForestTree_A", 21, 1300, 26)
 tall_tree("SM_ForestTree_B", 34, 1500, 34)
