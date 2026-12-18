@@ -1,27 +1,12 @@
 # Night log
 
 ## Start here
-**New on 2026-12-17: Phase 8, your third play test.** Everything from your list is in, see 8.1 to 8.11 at the bottom: power that
-only drains through broken breakers and closed doors, the moving room's breaker breaking at least 3 times a night, a lamp on Jimbo's
-chest, jump and vault, a heart monitor, a black win screen, new gun sounds, voices for the monsters, panting, a headshot that dazes
-the bosses, a jump scare when something kills you, an ammo locker, and real hair. The list you sent before your nap is in BACKLOG.md
-as Phase 9; I work on it next, top to bottom.
-
-1. Open `Content/ThirdShift/Maps/L_Night_MainMenu`, press Play and click START SHIFT.
-   If Unreal asks to rebuild modules, click Yes.
-2. Keys: WASD, mouse, E to use things, Space to jump or vault, Q for the other shoulder, F for the flashlight, A/D to switch cameras,
-   P for pause. The rest are your own keys.
-3. When a breaker fails, its name appears in red at the top, its lamp turns red and its door hangs open. Repair the one in
-   THE MOVING ROOM, then look at the door behind you. And run.
-
-**What only you can judge:** I tested the rules with 22 automatic tests and looked at screenshots. I could not play with
-a real keyboard and mouse, and I cannot hear. So please check the controls, the difficulty and the sounds.
-
-**Your own files:** your Blueprints, `L_Demo` and `L_Test` are unchanged. My Blueprints start with `BP_Night`, and my
-levels start with `L_Night_`.
-
-**Careful:** running `Tools/Unreal/build_*.py` again rebuilds my Blueprints and levels and removes changes made in them
-by hand. Make your own copy or child before you change one.
+Night of 2026-12-17, Phase 9 (your list from your nap), all 13 items done, 28 of 28 tests pass:
+supervisor with clipboard (9.1), arctic fixes (9.2), new menus, settings, controller and your own keys (9.3 to 9.5), weight and
+leaning, climbing and IK numbers (9.6, 9.7), a heavy blast door (9.8), bullet holes and things that break (9.9), an SMG, three
+guns and a weapon wall that saves (9.10, 9.11), nights 1 to 7 (9.12), ten new switch rooms (9.13).
+Things only you can do: the foot IK nodes in ABP_NightGuard (steps in 9.7), and playing it by hand: sounds, the SMG held up close,
+the feel of the weight. Nothing of yours was changed.
 
 ## Needs from Oscar
 1. **The pistol's licence.** `Content/M1911` is not on GitHub and I do not know its licence. The game needs it now.
@@ -1043,3 +1028,33 @@ from the menu (the screenshot tool starts the level directly, so it is always ni
    `BP_NightShiftManager` to test), go back to the menu: START NIGHT 2.
 2. Too hard or too easy later in the week: `BP_NightShiftManager`, Class Defaults, ThirdShift|Night.
 3. To start the week again by hand: delete `Saved/SaveGames/Progress.sav`, or use BACK TO NIGHT 1 in the menu.
+
+
+## 9.13 Ten new switch rooms (2026-12-17)
+**What I did**
+The shift room now has 14 versions instead of 4. After a repair it changes into one of them:
+1. **Archive**: rows of shelves full of boxes, boxes on the floor, a flickering lamp.
+2. **Break room**: two lit snack machines, the water cooler, a long table with mugs and chairs pushed back.
+3. **Servers**: two rows of blinking server racks, cable trays, an AC unit, cold blue light, concrete floor.
+4. **Flooded**: black water over the whole floor, chairs lying in it, the desk leaning.
+5. **Snowed in**: snow on the floor, drifts against the walls, snow falling inside.
+6. **Meeting**: six chairs around a table with a phone, a clock on the wall.
+7. **Storage**: shelves, crates, barrels and a trolley, concrete floor.
+8. **Shaken**: the office after a quake: desk upside down, cabinets fallen, the monitor smashed on the floor.
+9. **Blackout**: no ceiling light, only a lantern on the desk and the red exit sign.
+10. **Overgrown**: soil instead of carpet, ferns, a fallen trunk through the room.
+Each has a test level `L_Night_Room_<Name>` like the first four.
+
+**Files:** `build_rooms.py` (ten new functions), `build_systems_level.py` (14 variants), `LevelTest.cpp` (expects 14).
+
+**Choices**
+- Only models we already had (ours and the allowed Fab packs). The four ways out are the same as before (west, east, two north).
+- The floor in front of the panel stays empty in every room, as in the first four.
+- In Storage I used our archive shelves: the pack's warehouse shelves are too big for an 8 m room.
+
+**Tested:** builds, 28 of 28 tests pass, a picture of each new room from the panel. **Not tested:** walking through each one
+(the furniture has collision, so check that nothing blocks the way to the door).
+
+**Oscar, in the editor:**
+1. Open `L_Night_Room_Archive` (and the other nine) and press Play to walk around one room.
+2. To take a room out of the game: open `L_Night_Systems`, select `ShiftRoom`, and remove it from Variants.

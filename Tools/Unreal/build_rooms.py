@@ -1,4 +1,4 @@
-"""Build the four versions of the shift room, and a small level for each one to look at it.
+"""Build the fourteen versions of the shift room (ten more since 9.13), and a small level for each one to look at it.
 
 Every version is a complete room of 800 x 800 with its own floor, ceiling, walls and lights. The pivot is the middle
 of the floor. The way out is in another place each time, always under a red light:
@@ -165,6 +165,146 @@ def plant_room():
     return room.finish()
 
 
+# --- 9.13: ten more versions. Same rules: nothing in front of the panel (south wall, middle), the way out kept clear. ---
+FACTORY = "/Game/OvergrownFactoryENV/Meshes/Props/"     # Fab pack, not on GitHub. We only point to it.
+
+
+def archive():
+    """Rows of archive shelves full of boxes, and boxes that fell off."""
+    room = Room("Archive", WEST, lamp=BROKEN_LAMP)
+    for x, y, yaw in ((80, 190, 0), (260, 190, 0), (260, -140, 0), (-180, 335, 90), (330, 335, 90)):
+        room.add("SM_ArchiveShelf", (x, y, 0), yaw)
+    for x, y, yaw in ((-260, -300, 20), (-330, -250, 75), (-300, 220, 40), (150, 40, 10)):
+        room.add(FACTORY + "SM_CardBox_01", (x, y, 0), yaw)
+    room.add(FACTORY + "SM_DebrisCardBoard_01", (-120, 120, 0), 30)
+    room.add(FACTORY + "SM_DebrisCardBoard_02", (170, -40, 0), 80)
+    room.glow((170, 60, 220), (255, 214, 150), 250, 500.0)
+    return room.finish()
+
+
+def break_room():
+    """The break room: two humming snack machines, the water cooler, a long table with chairs pushed back."""
+    room = Room("Break", EAST)
+    room.add("SM_VendingMachine", (-270, 348, 0), -90)
+    room.add("SM_VendingMachine_B", (-160, 348, 0), -90)
+    room.add("SM_WaterCooler", (-40, 362, 0), -90)
+    room.add("SM_MeetingTable", (-170, 20, 0), 0)
+    for x, y, yaw in ((-270, -60, 10), (-270, 100, -20), (-60, -40, 170), (-40, 120, 200)):
+        room.add("SM_OfficeChair", (x, y, 0), yaw)
+    room.add("SM_Mug", (-160, 40, 76), 30, collision="NoCollision")
+    room.add("SM_Mug", (-190, -60, 76), 140, collision="NoCollision")
+    room.add("SM_TrashBin", (320, 340, 0), 0)
+    room.glow((-210, 280, 140), (150, 200, 255), 300, 450.0)
+    return room.finish()
+
+
+def server_closet():
+    """Two rows of server racks, blinking, with cables along the ceiling. Cold air from the AC."""
+    room = Room("Servers", NORTH_LEFT, swap={"Floor": "Concrete"})
+    for i, x in enumerate(range(0, 330, 64)):
+        room.add("SM_ServerRack" + ("", "_B", "_C")[i % 3], (x, 170, 0), 90)
+        room.add("SM_ServerRack" + ("_C", "", "_B")[i % 3], (x + 30, -110, 0), -90)
+    for x in (-300, -100, 100, 300):
+        room.add("SM_CableTray_200", (x, 30, kit.HEIGHT - 10), 90)
+    room.add(FACTORY + "SM_AC_Unit_A_01", (-350, -250, 0), 0)
+    room.glow((160, 30, 200), (90, 160, 255), 400, 600.0)
+    return room.finish()
+
+
+def flooded():
+    """Black water over the whole floor. Chairs lie in it, the desk leans."""
+    room = Room("Flooded", WEST, swap={"Floor": "Water"}, lamp=BROKEN_LAMP)
+    room.add("SM_OfficeDesk", (220, 220, -10), -90, roll=6)
+    room.add("SM_CRTMonitor", (235, 225, 62), -100, roll=8)
+    room.add("SM_OfficeChair", (60, 120, -20), 30, roll=80)
+    room.add("SM_OfficeChair", (-220, 250, -10), 140, roll=-70)
+    room.add("SM_FilingCabinet", (320, -120, -15), 0, roll=12)
+    room.add(FACTORY + "SM_DirtyPlasticWater_02", (-300, -280, 0), 40)
+    room.glow((0, 100, 40), (60, 200, 190), 250, 600.0)
+    return room.finish()
+
+
+def snowed_in():
+    """Snow came in through the ceiling. Drifts against the walls, an office buried up to the desk."""
+    room = Room("Snowed", EAST, swap={"Floor": "Snow"}, lamp=BROKEN_LAMP)
+    room.add("SM_SnowDrift_A", (-280, 150, 0), 10)
+    room.add("SM_SnowDrift_B", (240, 310, 0), 80)
+    room.add("SM_SnowDrift_B", (-300, -260, 0), 30)
+    room.add("SM_OfficeDesk", (60, 230, 0), -90)
+    room.add("SM_CRTMonitor", (75, 235, 75), -100)
+    room.add("SM_Rock_A", (300, -200, 0), 50)
+    room.add("SM_Snowfall", (0, 60, 0), 0, collision="NoCollision", cast_shadow=False)
+    room.glow((0, 60, 250), (170, 200, 255), 500, 700.0)
+    return room.finish()
+
+
+def meeting():
+    """A meeting that never ended: the chairs still stand around the table, a phone in the middle."""
+    room = Room("Meeting", NORTH_RIGHT)
+    room.add("SM_MeetingTable", (-40, 110, 0), 90)
+    for x in (-160, -40, 80):
+        room.add("SM_OfficeChair", (x, 30, 0), 90)
+        room.add("SM_OfficeChair", (x, 190, 0), -90)
+    room.add("SM_DeskPhone", (-40, 110, 76), 0)
+    room.add("SM_Note", (40, 100, 76.5), 20, collision="NoCollision")
+    room.add("SM_WallClock", (-200, 392, 220), -90)
+    room.add("SM_FilingCabinet", (-350, -300, 0), 0)
+    return room.finish()
+
+
+def storage():
+    """A store room: steel shelves, crates, barrels, and a trolley left in the middle."""
+    room = Room("Storage", WEST, swap={"Floor": "Concrete"})
+    room.add("SM_ArchiveShelf", (330, 160, 0), 0)          # The pack's warehouse shelves are too big for this room.
+    room.add("SM_ArchiveShelf", (330, -90, 0), 0)
+    for x, y, yaw, mesh in ((-250, 300, 10, "SM_WoodenCrate_01"), (-150, 320, 40, "SM_Plastic_Crate02"), (100, 330, 0, "SM_Barrel_02"),
+                            (160, 330, 70, "SM_Barrel_02"), (-300, -250, 20, "SM_Plastic_Crate03"), (-240, -300, 70, "SM_CardBox_01")):
+        room.add(FACTORY + mesh, (x, y, 0), yaw)
+    room.add(FACTORY + "SM_TrolleyCart_01", (40, 60, 0), 25)
+    return room.finish()
+
+
+def earthquake():
+    """The same office, after something shook it: desk turned over, cabinets fallen, the monitor smashed on the floor."""
+    room = Room("Shaken", EAST, lamp=BROKEN_LAMP)
+    room.add("SM_OfficeDesk", (180, 230, 0), -60, roll=180)
+    room.add("SM_CRTMonitor_Broken", (60, 160, 12), 30, roll=-80)
+    room.add("SM_OfficeChair", (-60, 220, 0), 30, roll=90)
+    room.add("SM_FilingCabinet", (-260, 320, 25), -90, roll=-88)
+    room.add("SM_FilingCabinet", (-300, 120, 0), -70)
+    room.add("SM_WaterCooler", (-330, -200, 16), 20, roll=88)
+    room.add("SM_Keyboard", (-120, 40, 1), 70, collision="NoCollision")
+    return room.finish()
+
+
+def blackout():
+    """No ceiling light: one lantern on a desk, and the red of the exit sign."""
+    room = Room("Blackout", NORTH_LEFT, lamp=None)
+    room.add("SM_OfficeDesk", (220, 200, 0), -90)
+    room.add("SM_Lantern", (230, 150, 75), 0)
+    room.add("SM_OfficeChair", (180, 100, 0), 60)
+    room.add("SM_FilingCabinet", (340, -200, 0), 180)
+    room.add("SM_SecurityCamera", (380, 380, 270), -135)
+    room.glow((230, 150, 100), (255, 170, 80), 120, 450.0)
+    return room.finish()
+
+
+def overgrown():
+    """Soil instead of carpet, ferns everywhere, a fallen trunk through the middle of the room."""
+    room = Room("Overgrown", NORTH_RIGHT, swap={"Floor": "Soil"}, lamp=BROKEN_LAMP)
+    room.add("SM_FallenTrunk", (-120, 120, 0), 70)
+    rng = random.Random(13)
+    for i in range(14):
+        x, y = rng.uniform(-350, 350), rng.uniform(-150, 350)
+        if abs(x - 200) < 110 and y > 250:
+            continue                                            # The way out stays clear.
+        room.add("SM_Fern_A" if i % 2 else "SM_Fern_B", (x, y, 0), rng.uniform(0, 360), collision="NoCollision")
+    room.add("SM_Stump", (300, -250, 0), 20)
+    room.add("SM_OfficeDesk", (-280, -250, -4), 0, roll=3)
+    room.glow((0, 100, 240), (140, 200, 120), 300, 600.0)
+    return room.finish()
+
+
 def show_level(room, title):
     """The room alone, with a closed door in the way out so you cannot fall into nothing."""
     name = "L_Night_Room_" + title
@@ -179,7 +319,9 @@ def show_level(room, title):
     level.finish(name)
 
 
-rooms = [(normal(), "Normal"), (wrong_office(), "WrongOffice"), (forest(), "Forest"), (plant_room(), "PlantRoom")]
+rooms = [(normal(), "Normal"), (wrong_office(), "WrongOffice"), (forest(), "Forest"), (plant_room(), "PlantRoom"),
+         (archive(), "Archive"), (break_room(), "BreakRoom"), (server_closet(), "Servers"), (flooded(), "Flooded"), (snowed_in(), "Snowed"),
+         (meeting(), "Meeting"), (storage(), "Storage"), (earthquake(), "Shaken"), (blackout(), "Blackout"), (overgrown(), "Overgrown")]
 for made, title in rooms:
     show_level(made, title)
 unreal.log("ROOMS OK")

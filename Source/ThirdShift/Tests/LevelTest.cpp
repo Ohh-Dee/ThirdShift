@@ -80,7 +80,7 @@ bool FSystemsLevelTest::RunTest(const FString&)
 		TestNotNull(TEXT("HUD on screen"), Manager->ShiftHUD.Get());
 		TestEqual(TEXT("Six panels"), Manager->RepairPanels.Num(), 6);
 		TestEqual(TEXT("Seven cameras"), Desk->Cameras.Num(), 7);
-		TestEqual(TEXT("Four variants"), Room->Variants.Num(), 4);
+		TestEqual(TEXT("Fourteen variants (9.13)"), Room->Variants.Num(), 14);
 
 		TestEqual(TEXT("Five lost places"), Room->LostPlaces.Num(), 5);
 		Room->LostChance = 0.f; // Not yet. They get their own test below.

@@ -231,7 +231,8 @@ def gameplay():
 
     back = place(unreal.TargetPoint, "BackFromLostPlace", (700, 600, 92), 180)
     middle = (2000, 800, 0)
-    variants = [place("BP_NightVariant_" + name, "Variant_" + name, middle) for name in ("Normal", "Wrong", "Forest", "Plant")]
+    variants = [place("BP_NightVariant_" + name, "Variant_" + name, middle) for name in ("Normal", "Wrong", "Forest", "Plant",
+                "Archive", "Break", "Servers", "Flooded", "Snowed", "Meeting", "Storage", "Shaken", "Blackout", "Overgrown")]
     room = place("BP_NightShiftRoom", "ShiftRoom", middle, variants=variants, lost_places=lost_places.build(back))
 
     place("BP_NightPanel", "Panel_Hub", (800, 10, 140), 90, panel_name="OFFICE (CAM 01)")

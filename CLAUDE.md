@@ -140,6 +140,17 @@ NOT alert the Supervisor. Camera: third-person, over the shoulder when aiming (l
   Death by a monster = jump scare (`JumpScareTime`). The moving room's breaker breaks at least `MinRoomPanelBreaks` times.
   Jimbo's hair = `hair_cards()` in `make_people.py` with `T_P_HairStrands`. Snow drifts use complex collision.
 
+- Phase 9 (details in 9.1 to 9.13 of NIGHT-LOG.md): the Supervisor follows clipboard rules (`ESupervisorMood`). Settings are a
+  `USaveGame` (`UThirdShiftSettings`, slot Settings); own keys work through runtime copies of the IMCs, the controller has
+  `IMC_GuardPad`/`IMC_CamerasPad`. Menus are box-free (`MakeButton`, `SetButtonText`). `UpdateLean` gives the guard weight;
+  `TryVault` also climbs (up to `ClimbMaxHeight`); `UGuardAnimInstance` has foot/hand IK variables (graph is Oscar's job).
+  `ASafeDoor` falls and slams (`CloseTime`). `AWeapon::LeaveHole` = bullet hole decals; `AShootableProp` = things that break
+  (`BP_NightComputer`, `BP_NightWindowPane`; window walls are `SM_WallWindowFrame_200` + a pane, via `ts_level.piece`).
+  A gun can be a plain model (`AWeapon::Body`, `GetModel()`): the SMG. Three slots (`GiveWeapon`, `TakeEquippedWeapon`),
+  `AWeaponWall` saves to slot Armory, `AWeaponPickup`. Nights 1-7: `UNightProgress` (slot Progress), the level gets "Night=N"
+  as an option, `AShiftManager::ApplyNight`. 14 shift room variants in `build_rooms.py`.
+- Tests that touch save slots must put back what was there (see ArmoryTest). Delete save files that screenshots create.
+
 ## Existing Blueprints (what to port, and how they work)
 - **BP_Guard** (player, child of the template's `BP_CombatCharacter`): pistol + shotgun (`S_WeaponData` array: mag, reserve,
   reload time, pellets, spread, damage, fire delay, montages), aim/sprint/holster, headshots
