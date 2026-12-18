@@ -122,6 +122,34 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 9.12 Nights 1 to 7.
 - [x] 9.13 Ten new switch rooms.
 
+## Phase 10 — Oscar's quality check (2026-12-17), from his screenshots
+- [ ] 10.1 Rain looks low poly (straight grey lines). Make it look real: thin fast streaks of different lengths, splashes and
+      ripples on the ground, a wet shine on surfaces.
+- [ ] 10.2 Snow looks cheap (big round blobs). Smaller flakes of different sizes that drift. In the moving room's snow version the
+      snow also falls outside the room and through the hub office: keep it inside the room's walls.
+- [ ] 10.3 The arctic ice looks cartoony (bright white crack lines). Make it look like real ice.
+- [ ] 10.4 The ammo boxes on the SMG crate in the server room look cartoony (plain red and brown cubes). Make them realistic,
+      like the boxes in the office ammo locker.
+- [ ] 10.5 The SMG model needs more detail.
+- [ ] 10.6 SMG max reserve ammo from 120 to 240 (`smg()` in `build_blueprints.py`).
+- [ ] 10.7 More POM, so the place looks more detailed: floors, walls, ceilings.
+- [ ] 10.8 Use the allowed Fab packs as well as possible (`OvergrownFactoryENV`, `BUILDINGS`, `AdvancedGlassPack`,
+      `GV_FreeShrubsPack`, `Advanced_Auto_Material`). Go through everything in them and write down what is used and where.
+      For example: the OvergrownFactoryENV materials (concrete, bricks, cardboard, asphalt, leak decals), and the water material
+      `Advanced_Auto_Material/Material_Water/MI_Adv_MM_Water_Single_Layer_Island` for the flooded room. Point to them only, as always.
+- [ ] 10.9 Other things that do not match the style: the phone on the meeting table (a black wedge), the notice on the wall
+      (a grey sheet with black lines). Look for more like these.
+- [ ] 10.10 On screen: "[VSM] Non-Nanite Marking Job Queue overflow. Performance may be affected." Fix the cause (big meshes
+      without Nanite in the shadow map), don't just hide the message.
+- [ ] 10.11 New sounds from Oscar (waiting for his files): pistol, shotgun and breathing sound silly. When they play is good,
+      so only the sound files change.
+
+## Oscar's jobs (Claude cannot do these; when Oscar asks about them, help him do them in the editor)
+- [ ] Feet on uneven ground: the foot IK nodes in `ABP_NightGuard` (steps in 9.7 of NIGHT-LOG.md).
+- [ ] Hands on ledges when climbing: the hand IK nodes in `ABP_NightGuard` (also 9.7).
+- [ ] The SMG in Jimbo's hands: move the Body part of `BP_NightSMG` until it sits right in his hands, and check its holster spot.
+- [ ] Find new sounds for the pistol, the shotgun and the breathing, and give them to Claude (10.11).
+
 ## Later (do not start overnight unless everything above is done)
 - Wooden mannequin enemy (needs the CC-BY .blend in SourceArt/ThirdParty, binding to Manny).
 - [x] Supervisor boss (first version).
