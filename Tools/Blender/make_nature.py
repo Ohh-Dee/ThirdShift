@@ -154,6 +154,16 @@ def weather(name, slot, shells):
     m.export()
 
 
+def weather_room(name, slot, shells, tall=300):
+    """Snow that falls inside one shift room (8 x 8 m, 3 m high), never through its walls. The rings stand around the
+    middle of the room, the widest one just inside the walls. Pivot on the floor in the middle."""
+    m = Model(name)
+    for radius, repeats in shells:
+        sheet(m, slot, lambda u, v: (math.cos(u * 2 * math.pi) * radius, math.sin(u * 2 * math.pi) * radius, v * tall), 24, 1,
+              lambda u, v: (u * repeats, v * repeats * tall / (2 * math.pi * radius)))
+    m.export()
+
+
 def aurora():
     """Long curtains of northern light. Their pivot is below their middle, on the ground."""
     m = Model("SM_Aurora")
@@ -180,6 +190,7 @@ drift("SM_SnowDrift_B", 2, 240, 190, 48)
 tent()
 lantern()
 aurora()
+weather_room("SM_SnowfallRoom", "Snowfall", ((110, 5), (230, 8), (370, 12)))   # Many repeats = small flakes, not blobs.
 weather("SM_Snowfall", "Snowfall", ((150, 3), (330, 5), (700, 7), (1400, 9)))
 weather("SM_Rainfall", "Rainfall", ((170, 2), (380, 4), (800, 6)))
 m = Model("SM_LakeIce")

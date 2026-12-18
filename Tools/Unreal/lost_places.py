@@ -292,7 +292,7 @@ def factory(back):
     grow([PLANTS + "SM_B_Grass_01", PLANTS + "SM_B_Grass_02", PLANTS + "SM_B_Grass_Leaf_01"], 900, (0.5, 1.3), 2600)
     grow([PLANTS + "SM_Plant_A_0%d" % i for i in (1, 2, 3)], 130, (0.5, 1.1), 3500)
     grow([PROPS + "SM_Brick_01", PROPS + "SM_Brick_02"], 160, (1, 1), 2500, 3.0)
-    grow([PROPS + "SM_DebrisCardBoard_01", PROPS + "SM_DebrisCardBoard_02"], 30, (0.7, 1.2), 3500, 1.0)
+    grow([PROPS + "SM_WoodPlake01", PROPS + "SM_WoodPlake02", PROPS + "SM_Bottle_01"], 45, (0.8, 1.2), 3000, 1.0)   # 10.12: was flat cardboard.
     grow([PROPS + "SM_GarbageBud_02"], 120, (1, 1.5), 2000, 0.6)
     ivy = []
     for x in range(-half_x + 200, half_x, 400):
@@ -397,8 +397,11 @@ def arctic(back):
     lx, ly, lake = plan["lake"]
     sx, sy, _ = plan["flat"][0]
     piece("Arctic_Ice", "SM_LakeIce", (ox + lx, oy + ly, oz + terrain.LAKE_ICE - LOWER), folder="Lost/Arctic")
-    piece("Arctic_Lights", "SM_Aurora", (ox + 4600, oy, oz - 1300), 0, "Lost/Arctic")
-    piece("Arctic_Lights_2", "SM_Aurora", (ox - 4600, oy, oz - 1300), 180, "Lost/Arctic")
+    for label, x, yaw in (("Arctic_Lights", 4600, 0), ("Arctic_Lights_2", -4600, 180)):
+        lights = piece(label, "SM_Aurora", (ox + x, oy, oz - 1300), yaw, "Lost/Arctic")
+        # The engine draws everything, however far. Without a limit the lights hung in the forest's sky, 1.1 km away.
+        lights.static_mesh_component.set_editor_property("ld_max_draw_distance", 40000.0)
+        lights.static_mesh_component.set_editor_property("cast_shadow", False)
 
     # The station: three containers around a yard, a radio mast, a generator, and one lamp that still works.
     for label, mesh, x, y, yaw, z in (("Container_0", "SM_ShippingContainer_01", -60, -430, 4, 0), ("Container_1", "SM_ShippingContainer_02", -470, 60, 93, 0), ("Container_2", "SM_ShippingContainer_03", 330, 330, -24, 0),

@@ -160,9 +160,16 @@ bool FScreenshotTool::RunTest(const FString&)
 				}
 				return true;
 			}
-			if (View == TEXT("weapon2"))
+			// "weapon1" to "weapon3" = he takes that gun in hand. The log then says where every gun hangs.
+			if (View.StartsWith(TEXT("weapon")))
 			{
-				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(1);
+				AGuardCharacter* Guard = Cast<AGuardCharacter>(Controller->GetPawn());
+				Guard->EquipWeapon(FCString::Atoi(*View.RightChop(6)) - 1);
+				for (TActorIterator<AWeapon> It(World); It; ++It)
+				{
+					UE_LOG(LogTemp, Display, TEXT("WEAPON %s at %s, %.0f cm from the guard, socket %s"), *It->GetName(), *It->GetActorLocation().ToString(),
+						FVector::Dist(It->GetActorLocation(), Guard->GetActorLocation()), *It->GetAttachParentSocketName().ToString());
+				}
 				return true;
 			}
 			if (View == TEXT("aim") || View == TEXT("noaim"))

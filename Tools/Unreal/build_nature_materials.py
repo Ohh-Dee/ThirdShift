@@ -193,7 +193,31 @@ def bullet_holes():
         instance("BulletHole_" + name, parent, (), [("TileU", u), ("TileV", v)])
 
 
+def leak():
+    """10.8: water stains running down a wall. The picture comes from the factory pack (only pointed to, not copied); the
+    pack's own decal has hard edges, so this one fades out on all four sides and is a little lighter."""
+    pack = "/Game/OvergrownFactoryENV/Textures/Decal/T_LeakDecal_"
+    if not ts.assets.does_asset_exist(pack + "BC"):
+        return   # The pack is not on this PC (it is not on GitHub).
+    m = Recipe("M_TS_Leak", material_domain=unreal.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT)
+    uv = m.node(unreal.MaterialExpressionTextureCoordinate)
+    color = m.link(uv, m.node(unreal.MaterialExpressionTextureSample, texture=ts.load(pack + "BC")), "UVs")
+    bump = m.link(uv, m.node(unreal.MaterialExpressionTextureSample, texture=ts.load(pack + "N"),
+                             sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL), "UVs")
+    # 1 in the middle, 0 at every edge: no hard ends, no line where two stains meet.
+    fade = m.formula("float2 d = min(UV, 1 - UV); return smoothstep(0, Edge, d.x) * smoothstep(0, Edge, d.y) * A * Strength;", FLOAT1,
+                     UV=uv, A=(color, "A"), Edge=m.number("Edge", 0.18), Strength=m.number("Strength", 0.75))
+    m.out(OUT.MP_BASE_COLOR, m.formula("return C * Tint;", FLOAT3, C=(color, "RGB"),
+                                       Tint=m.node(unreal.MaterialExpressionVectorParameter, parameter_name="Tint",
+                                                   default_value=unreal.LinearColor(0.8, 0.75, 0.65, 1))))
+    m.out(OUT.MP_OPACITY, fade)
+    m.out(OUT.MP_NORMAL, bump, "RGB")
+    m.out(OUT.MP_ROUGHNESS, m.node(unreal.MaterialExpressionConstant, r=0.45))   # Still a little wet.
+    m.finish()
+
+
 needles()
+leak()
 light_beam()
 bottles()
 weather()

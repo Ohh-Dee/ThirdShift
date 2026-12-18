@@ -1142,3 +1142,40 @@ from the factory pack (crates, barrels, AC units, containers, the generator, the
 
 **Oscar, in the editor:** open `L_Night_Systems`, folder Props, the actors named `Stain_...`. Move one, or change its Decal
 Material, to try other decals from `OvergrownFactoryENV/Material`.
+
+
+## 10.2, 10.8 and 10.12: Oscar's play-test pictures, and more from the Fab packs (2026-12-18)
+**What I did**
+- **Snow in the hallways (10.2).** The moving room used the lost places' snow: rings of falling flakes up to 14 m wide, so it
+  went straight through the walls. New `SM_SnowfallRoom` (`weather_room()` in `make_nature.py`): three rings that all fit inside
+  the 8 x 8 m room, with smaller, denser flakes (the old ones looked like blurry blobs up close).
+- **Northern lights in the forest sky.** The lost places are all in one level, about 1 km apart, and Unreal draws everything
+  however far away it is. The arctic's aurora now has a maximum draw distance of 400 m (`lost_places.py`).
+- **Leak stains (10.8).** The pack's leak decal has hard edges, and two long ones met with a seam (your corridor picture). New
+  `M_TS_Leak` (`leak()` in `build_nature_materials.py`) uses the pack's leak picture (only pointed to, not copied) but fades out on
+  all four sides. Eight shorter stains, 3 m wide, with bare wall between them.
+- **Flat cardboard is gone.** `SM_DebrisCardBoard` looked fake: in the hub it is now a pallet and a crate, in the archive room a
+  closed box, and in the lost places planks and bottles. The archive room's boxes also sat half in the floor (their pivot is in
+  their middle): fixed.
+- **More pack props in the hub (10.12, `pack_props()` in `build_systems_level.py`):** kettle, moka pot and coffee grinder in the
+  break room; a metal shelf with a canteen and a drill in the security office; a sideboard and a globe in the meeting room; a
+  pallet jack, a pallet and a water tank in the back hall; a fuse board and a pipe along the ceiling in the server room.
+  Small things on tables have no collision.
+- **New moving-room version: the Parlour** (`parlour()` in `build_rooms.py`, now 15 versions). A Victorian living room where
+  an office should be: grandfather clock, piano, sofa, armchair, phonograph, mirror, globe, vase, and presents nobody opened.
+  All from UnrealBucket.
+- New screenshot command `weapon1` to `weapon3`: takes that gun in hand, and logs where every gun hangs.
+
+**Your SMG on the floor (picture 38):** I could not make it happen. In my tests the SMG hangs on his back when another gun is in
+hand, in the hub and after a lost place. Next time it happens, please note where you were and what you did just before
+(picked it up, hung a gun on the wall, came back from a lost place, died...).
+
+**SMG in his hands (picture 37):** on your list. The quick fix: open `BP_NightSMG`, select **Body**, and change its
+Location (try Z -8, X -5) until the grip sits in the right hand. That moves only the SMG, not the shotgun.
+
+**Tested:** builds, 29 of 29 tests pass (the level test now expects 15 room versions), pictures of everything above.
+
+**Oscar, in the editor:**
+1. Play `L_Night_Room_Parlour` and `L_Night_Room_Snowed` to see the two rooms on their own.
+2. In `L_Night_Systems` the new props are in folder Props, named `Pack_...`. Move or delete any you do not like (the script puts
+   them back when it runs again, so also tell me).

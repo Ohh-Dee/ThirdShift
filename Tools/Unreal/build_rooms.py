@@ -1,4 +1,4 @@
-"""Build the fourteen versions of the shift room (ten more since 9.13), and a small level for each one to look at it.
+"""Build the fifteen versions of the shift room (ten more since 9.13, the parlour since 10.12), and a small level for each one to look at it.
 
 Every version is a complete room of 800 x 800 with its own floor, ceiling, walls and lights. The pivot is the middle
 of the floor. The way out is in another place each time, always under a red light:
@@ -175,9 +175,9 @@ def archive():
     for x, y, yaw in ((80, 190, 0), (260, 190, 0), (260, -140, 0), (-180, 335, 90), (330, 335, 90)):
         room.add("SM_ArchiveShelf", (x, y, 0), yaw)
     for x, y, yaw in ((-260, -300, 20), (-330, -250, 75), (-300, 220, 40), (150, 40, 10)):
-        room.add(FACTORY + "SM_CardBox_01", (x, y, 0), yaw)
-    room.add(FACTORY + "SM_DebrisCardBoard_01", (-120, 120, 0), 30)
-    room.add(FACTORY + "SM_DebrisCardBoard_02", (170, -40, 0), 80)
+        room.add(FACTORY + "SM_CardBox_01", (x, y, 18), yaw)   # Its pivot is in its middle.
+    room.add(FACTORY + "SM_CardBox_01", (-120, 120, 18), 30)      # Fell off and stayed closed. (Its pivot is in its middle.)
+    room.add(FACTORY + "SM_WoodCrate_02", (170, -40, 0), 80)
     room.glow((170, 60, 220), (255, 214, 150), 250, 500.0)
     return room.finish()
 
@@ -238,7 +238,7 @@ def snowed_in():
     room.add("SM_OfficeDesk", (60, 230, 0), -90)
     room.add("SM_CRTMonitor", (75, 235, 75), -100)
     room.add("SM_Rock_A", (300, -200, 0), 50)
-    room.add("SM_Snowfall", (0, 60, 0), 0, collision="NoCollision", cast_shadow=False)
+    room.add("SM_SnowfallRoom", (0, 0, 0), 0, collision="NoCollision", cast_shadow=False)
     room.glow((0, 60, 250), (170, 200, 255), 500, 700.0)
     return room.finish()
 
@@ -324,9 +324,34 @@ def show_level(room, title):
     level.finish(name)
 
 
+BUCKET = "/Game/UnrealBucket/Library/"     # Fab pack (UnrealBucket), not on GitHub. We only point to it.
+
+
+def parlour():
+    """10.12: a Victorian parlour where an office should be. Wooden floor, a grandfather clock, a piano nobody plays,
+    a sofa and presents nobody opened. Warm lamp light, which is the worst part."""
+    room = Room("Parlour", NORTH_LEFT, swap={"Floor": "WoodDark"}, lamp=BROKEN_LAMP)
+    various, archviz = BUCKET + "Various/", BUCKET + "ArchViz/"
+    room.add(various + "GrandfatherClock/SM_GrandfatherClock_Body", (360, 280, 0), 180)
+    room.add(various + "Piano/SM_Piano_A", (170, 360, 0), 180)
+    room.add(archviz + "VictorianSofa/SM_VictorianSofa", (-350, -20, 0), 90)
+    room.add(archviz + "Armchair/SM_ArmChair", (-120, -230, 0), -130)
+    room.add(archviz + "Nightstand_01/SM_Nightstand_01", (-345, 300, 0), 90)
+    room.add(archviz + "AntiqueVase/SM_AntiqueVase", (-345, 300, 70), 20)
+    room.add(archviz + "OrnateMirror/SM_OrnateMirror", (395, -120, 170), 90)
+    room.add(various + "Phonograph/SM_Phonograph", (80, 120, 0), 210)
+    room.add(various + "VintageGlobe/SM_VintageGlobe", (290, -250, 0), 30)
+    for i, (x, y, yaw) in enumerate(((-60, 210, 10), (-10, 250, 70), (-90, 260, 140), (-40, 225, 30), (30, 190, 300))):
+        room.add(various + "Presents/SM_Present_" + "ABCDE"[i], (x, y, 16 if i == 3 else 0), yaw)
+    room.glow((-200, 100, 170), (255, 170, 90), 400, 600.0)
+    room.glow((250, 250, 200), (255, 150, 70), 250, 400.0)
+    return room.finish()
+
+
 rooms = [(normal(), "Normal"), (wrong_office(), "WrongOffice"), (forest(), "Forest"), (plant_room(), "PlantRoom"),
          (archive(), "Archive"), (break_room(), "BreakRoom"), (server_closet(), "Servers"), (flooded(), "Flooded"), (snowed_in(), "Snowed"),
-         (meeting(), "Meeting"), (storage(), "Storage"), (earthquake(), "Shaken"), (blackout(), "Blackout"), (overgrown(), "Overgrown")]
+         (meeting(), "Meeting"), (storage(), "Storage"), (earthquake(), "Shaken"), (blackout(), "Blackout"), (overgrown(), "Overgrown"),
+         (parlour(), "Parlour")]
 for made, title in rooms:
     show_level(made, title)
 unreal.log("ROOMS OK")

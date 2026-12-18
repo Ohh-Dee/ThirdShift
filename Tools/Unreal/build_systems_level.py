@@ -167,9 +167,10 @@ def furniture():
             ("SM_TrolleyCart_01", 2080, 1445, 90), ("SM_WoodenCrate_01", 2630, 270, 4), ("SM_CardBox_01", 2625, 268, 30), ("SM_CardBox_01", 2560, 260, 80),
             ("SM_Barrel_02", 2655, 1180, 0), ("SM_Barrel_02", 2650, 1110, 70), ("SM_Cone", 1230, 1452, 0), ("SM_Cone", 2440, 1440, 0),
             ("SM_Plastic_Crate02", -40, 660, 10), ("SM_Plastic_Crate03", -42, 658, 34), ("SM_Plastic_Crate04", -42, 705, 80), ("SM_CardBox_01", -45, 1215, 85),
-            ("SM_WoodenCableDrum_01", 2440, -700, 20), ("SM_DebrisCardBoard_01", 2560, 900, 40), ("SM_DebrisCardBoard_02", -560, 1330, 10))):
+            ("SM_WoodenCableDrum_01", 2440, -700, 20), ("SM_WoodCrate_01", 2625, 900, 3), ("SM_WoodCrate_02", -560, 1330, 10))):     # 10.12: a pallet and a crate, not flat cardboard.
         height = {1: 0, 2: 86 + 18, 3: 18, 9: 35, 11: 18, 12: 70}.get(i, 0)
         put("Stored_%d" % i, FACTORY + mesh, x, y, yaw, height)
+    pack_props()
     scatter("Rubbish", (0, 0, 0), [
         (FACTORY + mesh, [(*spot, height, rng.uniform(0, 360), 1) for spot in spots], False, False, 2500)
         for mesh, height, spots in (("SM_GarbageBud_02", 1, [(rng.uniform(820, 2380), rng.uniform(1230, 1480)) for _ in range(14)] + [(rng.uniform(2420, 2680), rng.uniform(250, 1450)) for _ in range(12)]),
@@ -177,6 +178,36 @@ def furniture():
 
 
 BUCKET = "/Game/UnrealBucket/Library/"      # Fab pack, not on GitHub. We only point to it.
+
+
+def pack_props():
+    """10.12: more lived-in rooms, from the Fab packs (Oscar: "go through the packs and use more props").
+    Small things on tables have no collision, so they never get in the way of a bullet or a foot."""
+    def put(label, mesh, x, y, yaw=0, z=0, solid=True):
+        actor = piece("Pack_" + label, mesh, (x, y, z), yaw, "Props")
+        if not solid:
+            actor.static_mesh_component.set_collision_profile_name("NoCollision")
+        return actor
+    various, archviz, tools = BUCKET + "Various/", BUCKET + "ArchViz/", BUCKET + "Tools/CarpenterTools/"
+    # Break room: someone makes real coffee here.
+    put("Kettle", various + "Kettle/SM_Kettle_A", 245, -385, 110, 75, False)
+    put("MokaPot", archviz + "MokaPot/SM_MokaPot", 545, -240, 30, 75, False)
+    put("Grinder", archviz + "CoffeeGrinder/SM_CoffeeGrinder", 570, -270, 200, 75, False)
+    # Security office: the night guard's own shelf, with the things a guard keeps at work.
+    put("GuardShelf", archviz + "MetalFrameShelf/SM_MetalFrameShelf", -200, 30, 0, -19)   # Its pivot is 19 cm under its feet.
+    put("Canteen", various + "Canteen/SM_Canteen", -215, 30, 60, 104, False)
+    put("Drill", tools + "SM_HandDrill_A", -190, 28, 80, 147, False)
+    # Meeting room: the boss's things.
+    put("Sideboard", archviz + "ClassicConsole/SM_ClassicConsole", 1250, -770, 0)
+    put("Globe", various + "VintageGlobe/SM_VintageGlobe", 1520, -720, 40)
+    # Back hall: deliveries nobody unpacked.
+    put("PalletJack", FACTORY + "SM_Wearhouse_Transpallet_01", 2620, 640, 0)
+    put("Pallet", FACTORY + "SM_WoodCrate_01", 2620, 400, 90)
+    put("Tank", FACTORY + "SM_WaterTank", 2630, 1380, 20)
+    # Server room: the building's fuse board, and pipes along the ceiling.
+    put("FuseBoard", FACTORY + "SM_ElectricalPanel_01", 1680, -790, 180, 110)   # Away from the breaker (MAIN SUPPLY).
+    for i, x in enumerate(range(1700, 2700, 95)):
+        put("Pipe_%d" % i, FACTORY + "SM_SteelPipe_01", x, -770, 0, 270, False).set_actor_rotation(unreal.Rotator(roll=0, pitch=90, yaw=0), False)
 OFFICE = kit.OFFICE_PACK + "VOL11_ModularOffice/Meshes/SM_OfficeModule_"
 FACTORY = "/Game/OvergrownFactoryENV/Meshes/Props/"
 
@@ -217,11 +248,17 @@ def stains():
         component = decal.get_component_by_class(unreal.DecalComponent)
         component.set_decal_material(ts.load(PACK + material))
         component.set_editor_property("decal_size", unreal.Vector(*half))
-    # The leak picture is a wide strip of drips, hanging from its top edge, with hard ends. So each one hangs from the ceiling
-    # and runs the whole way from a corner or door frame to the next, where its ends do not show. (x, y, yaw, half length)
-    for i, (x, y, yaw, length) in enumerate(((1425, 10, -90, 175), (1275, 1490, 90, 475), (2225, 1490, 90, 475),
-                                             (-790, 1050, 180, 450), (2690, 850, 0, 650))):
-        stain("Leak_%d" % i, "MI_DecalLeak_0%d" % (1 + i % 2), (x, y, 225), (-90, 0, yaw), (12, 75, length))   # Turned on its side: Y is up now.
+    # 10.8: our leak decal (soft on every side, see leak() in build_nature_materials.py). Stains 3 m wide, hanging from the
+    # ceiling, with bare wall between them. (x, y, yaw)
+    leak = "/Game/ThirdShift/Generated/Materials/M_TS_Leak"
+    leak = leak if ts.assets.does_asset_exist(leak) else PACK + "MI_DecalLeak_01"
+    for i, (x, y, yaw) in enumerate(((1450, 10, -90), (1000, 1490, 90), (1650, 1490, 90), (2350, 1490, 90),
+                                     (-790, 900, 180), (-790, 1300, 180), (2690, 550, 0), (2690, 1150, 0))):
+        decal = place(unreal.DecalActor, "Stain_Leak_%d" % i, (x, y, 235), 0, "Props")
+        decal.set_actor_rotation(unreal.Rotator(roll=-90, pitch=0, yaw=yaw), False)
+        component = decal.get_component_by_class(unreal.DecalComponent)
+        component.set_decal_material(ts.load(leak))
+        component.set_editor_property("decal_size", unreal.Vector(12, 65 + 10 * (i % 3), 150))   # Y is up after the turn.
     # Concrete damage beside doors, where trolleys and boots hit the wall.
     for i, (x, y, z, yaw) in enumerate(((1290, 10, 40, -90), (10, 830, 50, 180), (2410, 330, 60, 0))):
         stain("Dent_%d" % i, "MI_Dent_01", (x, y, z), (0, 0, yaw), (12, 30, 30))
@@ -267,7 +304,7 @@ def gameplay():
     back = place(unreal.TargetPoint, "BackFromLostPlace", (700, 600, 92), 180)
     middle = (2000, 800, 0)
     variants = [place("BP_NightVariant_" + name, "Variant_" + name, middle) for name in ("Normal", "Wrong", "Forest", "Plant",
-                "Archive", "Break", "Servers", "Flooded", "Snowed", "Meeting", "Storage", "Shaken", "Blackout", "Overgrown")]
+                "Archive", "Break", "Servers", "Flooded", "Snowed", "Meeting", "Storage", "Shaken", "Blackout", "Overgrown", "Parlour")]
     room = place("BP_NightShiftRoom", "ShiftRoom", middle, variants=variants, lost_places=lost_places.build(back))
 
     place("BP_NightPanel", "Panel_Hub", (800, 10, 140), 90, panel_name="OFFICE (CAM 01)")
