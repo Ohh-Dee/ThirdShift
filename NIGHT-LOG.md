@@ -1267,3 +1267,26 @@ Without the packs (a fresh clone from GitHub) these surfaces keep our own textur
 - Your job list keeps the left hand: it reaches the handguard but is not pinned to it. That needs hand IK in `ABP_NightGuard`
   on the `LeftHandGrip` socket, which is your part (Animation Blueprint graphs).
 **Tested:** builds, 29 of 29 tests pass, pictures aiming from the side.
+
+
+## Character: footsteps (2026-12-18)
+Jimbo had no footsteps you could hear: only an invisible "noise" for the zombies when he sprints. Now his boots sound.
+- **Sounds:** `footsteps()` in `Tools/Audio/make_sounds.py` makes `SFX_Step_Hard_1..4` (heel and toe knocking on tiles, in a
+  small room) and `SFX_Step_Soft_1..4` (a dull press and a crunch, for snow and soil). Four of each, so they never repeat
+  exactly. The new code runs last, so every old sound stays exactly the same (the random numbers come in the same order).
+- **When:** `AGuardCharacter::UpdateFootsteps` adds up how far he walks on the ground. After one stride (`StepLength`: 70 cm
+  slow, 130 cm sprinting) a step plays at his feet, a bit louder when faster (`StepVolume` 0.18 to 0.55), with a tiny random
+  pitch change. Standing still or in the air plays nothing.
+- **Which:** `IsOnSoftGround()` (Blueprint can Get it too) looks straight down. If the floor's material name holds a word
+  from `SoftGroundWords` (Snow, Ground, Soil, Forest, Mud, Grass, Terrain, Moss), steps crunch; otherwise they knock.
+  Checked in all places: hub floor hard; forest, arctic and pines soft; the forest version of the shift room soft (its floor
+  is forest ground). Ice counts as hard.
+- **Also fixed:** `make_sounds.py` stopped at its own loudness check on your `SFX_BassBoom.wav` (made from your recording by
+  `prepare_oscar_sounds.py`). That check now skips the four files of that script.
+- Tests: the level test checks hard/soft in every lost place. The screenshot command `ground` logs what is under his feet.
+**Oscar, in the editor:**
+1. Play and walk around the hub, then sprint. If the steps are too loud or soft: open `BP_NightGuard`, Class Defaults,
+   ThirdShift|Sound, change `Step Volume` (X = walking, Y = sprinting). Tell me, so I put it into `build_blueprints.py`
+   too (that script would otherwise set it back).
+2. If you later want steps to follow the animation exactly (each foot touching down), that needs Anim Notifies in the walk
+   animations: a job for both of us, not needed now.

@@ -156,6 +156,8 @@ def guard(weapon_classes):
         vault_animation=ts.load(JUMPS + "MM_Jump"),
         jump_sound=sound("Jump"),
         land_sound=sound("Land"),
+        hard_steps=[sound("Step_Hard_%d" % i) for i in range(1, 5)],
+        soft_steps=[sound("Step_Soft_%d" % i) for i in range(1, 5)],
         jump_scare_sound=sound("JumpScare"),
         flatline_sound=sound("Flatline"),
     )

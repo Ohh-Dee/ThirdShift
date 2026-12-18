@@ -8,6 +8,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "BodyPartsComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -346,6 +347,7 @@ void AGuardCharacter::Tick(float DeltaTime)
 	UpdateJumpScare(DeltaTime);
 	UpdateAmmoWidget();
 	UpdateSprintNoise(DeltaTime);
+	UpdateFootsteps(DeltaTime);
 
 	const AWeapon* Weapon = GetEquippedWeapon();
 	SecondsSinceAiming = bIsAiming || (Weapon && Weapon->IsReloading()) ? 0.f : SecondsSinceAiming + DeltaTime;
@@ -807,6 +809,57 @@ void AGuardCharacter::UpdateSprintNoise(float DeltaTime)
 		// Enemies with the Hearing sense get this location. The tag tells them what they heard.
 		NextNoiseIn = SprintNoiseInterval;
 		UAISense_Hearing::ReportNoiseEvent(GetWorld(), GetActorLocation(), 1.f, this, SprintNoiseRange, TEXT("Sprint"));
+	}
+}
+
+bool AGuardCharacter::IsOnSoftGround() const
+{
+	// What is under his feet? The floor's material name tells soft from hard.
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(Footstep), false, this);
+	const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Feet + FVector(0, 0, 20), Feet - FVector(0, 0, 60), ECC_Visibility, Params) || !Hit.GetComponent())
+	{
+		return false;
+	}
+	const UMaterialInterface* Material = Hit.GetComponent()->GetMaterial(0);
+	const FString Name = Material ? Material->GetName() : FString();
+	for (const FString& Word : SoftGroundWords)
+	{
+		if (Name.Contains(Word))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void AGuardCharacter::UpdateFootsteps(float DeltaTime)
+{
+	const UCharacterMovementComponent* Move = GetCharacterMovement();
+	const float Speed = GetVelocity().Size2D();
+	if (!Move->IsMovingOnGround() || Speed < 20.f)
+	{
+		// In the air or standing: the next step comes after half a stride, so the first one after stopping is quick.
+		StepDistance = FMath::Min(StepDistance, StepLength.X * 0.5f);
+		return;
+	}
+	// 0 at a slow walk, 1 at a full sprint. A longer stride when faster, so steps do not rattle like a drum.
+	const float Fast = FMath::GetMappedRangeValueClamped(FVector2D(150.f, 600.f), FVector2D(0.f, 1.f), Speed);
+	StepDistance += Speed * DeltaTime;
+	if (StepDistance < FMath::Lerp(StepLength.X, StepLength.Y, Fast))
+	{
+		return;
+	}
+	StepDistance = 0.f;
+
+	const bool bSoft = IsOnSoftGround();
+	const FVector Feet = GetActorLocation() - FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	const TArray<TObjectPtr<USoundBase>>& Steps = bSoft && SoftSteps.Num() ? SoftSteps : HardSteps;
+	if (Steps.Num())
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, Steps[FMath::RandRange(0, Steps.Num() - 1)], Feet,
+			FMath::Lerp(StepVolume.X, StepVolume.Y, Fast), FMath::FRandRange(0.92f, 1.08f));
 	}
 }
 

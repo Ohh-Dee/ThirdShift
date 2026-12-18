@@ -158,6 +158,30 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
 	TObjectPtr<USoundBase> LandSound;
 
+	/** Boots on tiles, concrete or metal. One is picked at random for each step. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<TObjectPtr<USoundBase>> HardSteps;
+
+	/** Boots on snow, soil, grass or forest floor. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<TObjectPtr<USoundBase>> SoftSteps;
+
+	/** If the floor's material name holds one of these words, he walks on soft ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	TArray<FString> SoftGroundWords = { TEXT("Snow"), TEXT("Ground"), TEXT("Soil"), TEXT("Forest"), TEXT("Mud"), TEXT("Grass"), TEXT("Terrain"), TEXT("Moss") };
+
+	/** Centimetres walked between two steps: at a slow walk and at a full sprint. Speeds between get a stride in between. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	FVector2D StepLength = FVector2D(70.f, 130.f);
+
+	/** Loudness of a step: at a slow walk and at a full sprint. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Sound")
+	FVector2D StepVolume = FVector2D(0.18f, 0.55f);
+
+	/** True when he stands on snow, soil or the like (see SoftGroundWords): his steps then crunch instead of knock. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Sound")
+	bool IsOnSoftGround() const;
+
 	/** Panting. It gets louder the longer he sprints, and calms down when he stops. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Sound")
 	TObjectPtr<UAudioComponent> Breathing;
@@ -505,6 +529,9 @@ private:
 	void StopSprint() { SetSprinting(false); }
 	void UpdateMoveSpeed();
 	void UpdateSprintNoise(float DeltaTime);
+
+	/** Plays a footstep each time he has walked one stride on the ground. */
+	void UpdateFootsteps(float DeltaTime);
 	void UpdateCamera(float DeltaTime);
 	void UpdateAmmoWidget();
 	void UpdateVault(float DeltaTime);
@@ -553,6 +580,9 @@ private:
 	bool bHolstered = true;
 	float SecondsSinceAiming = 0.f;
 	float NextNoiseIn = 0.f;
+
+	/** Centimetres walked since the last footstep. */
+	float StepDistance = 0.f;
 	float AimAlpha = 0.f;       // 0 = normal camera, 1 = fully zoomed in.
 	bool bLeftShoulder = false;
 	FText Message;

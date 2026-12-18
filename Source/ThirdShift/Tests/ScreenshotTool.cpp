@@ -171,6 +171,13 @@ bool FScreenshotTool::RunTest(const FString&)
 				}
 				return true;
 			}
+			// "ground" = the log says whether his steps sound soft (snow, soil) or hard here.
+			if (View == TEXT("ground"))
+			{
+				const AGuardCharacter* Guard = Cast<AGuardCharacter>(Controller->GetPawn());
+				UE_LOG(LogTemp, Display, TEXT("GROUND at %s: %s"), *Guard->GetActorLocation().ToCompactString(), Guard->IsOnSoftGround() ? TEXT("soft") : TEXT("hard"));
+				return true;
+			}
 			if (View == TEXT("aim") || View == TEXT("noaim"))
 			{
 				Cast<AGuardCharacter>(Controller->GetPawn())->SetAiming(View == TEXT("aim"));

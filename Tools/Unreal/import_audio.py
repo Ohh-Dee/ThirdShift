@@ -49,6 +49,8 @@ SOUNDS = {
     "Breathing_Loop": (0.5, "SA_TS_Near"),
     "Jump": (0.45, "SA_TS_Near"),
     "Land": (0.55, "SA_TS_Near"),
+    # Footsteps: full volume here, because AGuardCharacter::StepVolume sets how loud each step is.
+    **{"Step_%s_%d" % (kind, i): (1.0, "SA_TS_Near") for kind in ("Hard", "Soft") for i in range(1, 5)},
     "JumpScare": (1.0, None),
     "Flatline": (0.5, None),
     "Zombie_Moan_1": (0.7, "SA_TS_Room"),

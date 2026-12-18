@@ -483,6 +483,28 @@ def clipboard_sounds():
     paper = band(rng.normal(size=len(t)), 2000, 9000) * np.exp(-np.maximum(t - 0.03, 0) / 0.12) * (t > 0.03) * 0.35
     save("ClipboardDown", room(slap + paper, 0.4, 4000, 0.2))
 
+def footsteps():
+    """Jimbo's boots. Hard: heel then toe on tiles or concrete, a short knock and a scuff, in a small room.
+    Soft: snow, soil or forest floor, a dull press and a crunch. Four of each, so steps never sound the same."""
+    for i in range(4):
+        t = time(0.32)
+        heel_at, toe_at = 0.0, 0.035 + 0.01 * i
+        sound = np.zeros_like(t)
+        for at, size in ((heel_at, 1.0), (toe_at, 0.55)):
+            local = np.clip(t - at, 0, None)
+            knock = tone(t, (95 + 12 * i) * (1 + 0.8 * np.exp(-local / 0.004))) * np.exp(-local / 0.018)
+            click = band(rng.normal(size=len(t)), 1200, 7000 - 500 * i) * np.exp(-local / 0.004)
+            sound += size * (knock + 0.7 * click) * (t >= at)
+        scuff = band(rng.normal(size=len(t)), 2500, 9000) * np.exp(-np.abs(t - 0.07) / 0.02) * 0.12
+        save("Step_Hard_%d" % (i + 1), room(np.tanh(1.5 * sound) + scuff, 0.35, 5000, 0.18))
+    for i in range(4):
+        t = time(0.4)
+        press = tone(t, 60 + 8 * i) * np.exp(-t / 0.04) * 0.5
+        grains = band(rng.normal(size=len(t)), 700, 5000 + 600 * i)
+        crunch = grains * (rng.uniform(size=len(t)) < 0.25) * np.exp(-np.maximum(t - 0.01, 0) / (0.07 + 0.015 * i)) * (t > 0.01)
+        save("Step_Soft_%d" % (i + 1), press + 0.9 * crunch)
+
+
 fluorescent_hum()
 camera_switch()
 power_down()
@@ -493,12 +515,12 @@ morning_chime()
 room_shift()
 door_thud()
 for make in (safe_door, heavy_door, breaking, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder,
-             zombie_voices, guns, guard_sounds, clipboard_sounds):
+             zombie_voices, guns, guard_sounds, clipboard_sounds, footsteps):
     make()
 
 for file in sorted(os.listdir(OUT)):
-    if not file.endswith(".wav"):
-        continue
+    if not file.endswith(".wav") or file[4:-4] in ("BassBoom", "Heartbeat_Loop", "HeavyBreath_Loop", "PenClickReal"):
+        continue  # Made by prepare_oscar_sounds.py from Oscar's recordings, with their own loudness.
     with wave.open(os.path.join(OUT, file)) as w:
         data = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768
         info = (w.getframerate(), w.getsampwidth() * 8, w.getnchannels())

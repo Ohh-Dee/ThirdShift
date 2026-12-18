@@ -167,6 +167,8 @@ bool FSystemsLevelTest::RunTest(const FString&)
 			const FString Name = Place->GetName();
 			TestTrue(Name + TEXT(": the guard stands in front of the panel"), Place->Visitor == Guard && FVector::Dist(Guard->GetActorLocation(), Place->GetActorLocation()) < 200.f);
 			TestNotNull(Name + TEXT(": the room came along"), Place->RoomCopy.Get());
+			// Version 2 is the forest room: there the floor is forest ground, and steps crunch. Elsewhere they knock.
+			TestEqual(Name + TEXT(": soft steps only on the forest room's floor"), Guard->IsOnSoftGround(), Number == 2);
 			for (const AActor* Spot : Place->ExitSpots)
 			{
 				const FVector InFront = Spot->GetActorLocation() + Spot->GetActorForwardVector() * 110.f;
