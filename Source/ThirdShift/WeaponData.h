@@ -85,6 +85,11 @@ struct THIRDSHIFT_API FWeaponData
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
 	FTransform HolsterOffset = FTransform::Identity;
 
+	/** Not drawn while it is not in hand. Oscar (2026-12-18): the SMG on the back went through the floor, so it is just
+	 *  carried out of sight. The gun is still there: its bullets, its slot and the keys work the same. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	bool bHiddenWhenHolstered = false;
+
 	/** How the arms hold it: 0 = like the pistol, 1 = with both hands, like the shotgun. Read by UGuardAnimInstance. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
 	int32 PoseIndex = 0;

@@ -38,6 +38,12 @@ bool FArmoryTest::RunTest(const FString&)
 	TestTrue(TEXT("Picks up the SMG"), Guard->GiveWeapon(Smg));
 	TestTrue(TEXT("In slot 3, in his hand"), Guard->GetEquippedIndex() == 2 && Guard->GetEquippedWeapon()->GetClass() == Smg);
 	TestFalse(TEXT("No room for a fourth"), Guard->HasFreeSlot());
+	AWeapon* SmgGun = Guard->GetEquippedWeapon();
+	TestFalse(TEXT("The SMG shows in his hand"), SmgGun->IsHidden());
+	Guard->EquipWeapon(0);
+	TestTrue(TEXT("Holstered, the SMG is not drawn (Oscar: it went through the floor)"), SmgGun->IsHidden());
+	TestFalse(TEXT("The pistol in his hand is drawn"), Guard->GetEquippedWeapon()->IsHidden());
+	Guard->EquipWeapon(2);
 
 	ISecurityInteractable::Execute_Interact(Wall, Guard);
 	TestEqual(TEXT("The SMG hangs on the wall"), Wall->Stored.Num(), 1);

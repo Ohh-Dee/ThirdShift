@@ -1179,3 +1179,13 @@ Location (try Z -8, X -5) until the grip sits in the right hand. That moves only
 1. Play `L_Night_Room_Parlour` and `L_Night_Room_Snowed` to see the two rooms on their own.
 2. In `L_Night_Systems` the new props are in folder Props, named `Pack_...`. Move or delete any you do not like (the script puts
    them back when it runs again, so also tell me).
+
+
+## 10.4 and 10.13: the SMG crate, and the SMG off his back (2026-12-18)
+- **10.4:** the plain red and brown cubes on the SMG crate are gone. `SM_AmmoBox` is now made in `make_office.py` (it was in
+  `make_places.py`), with the same printed cartons as the ammo locker, stacked on the floor beside the crate (the lid is for the
+  gun). The crate also got board ribs and better edges.
+- **10.13, your answer:** a holstered SMG is no longer drawn on Jimbo. New setting `bHiddenWhenHolstered` on a weapon
+  (`WeaponData.h`), switched on for `BP_NightSMG` only. It comes back as soon as he takes it in hand; bullets and slots work as
+  before. The Armory test checks it. If you ever want it on his back again: open `BP_NightSMG`, Data, untick
+  **Hidden When Holstered**.

@@ -128,7 +128,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 10.2 Snow looks cheap (big round blobs). Smaller flakes of different sizes that drift. In the moving room's snow version the
       snow also falls outside the room and through the hub office: keep it inside the room's walls.
 - [ ] 10.3 The arctic ice looks cartoony (bright white crack lines). Make it look like real ice.
-- [ ] 10.4 The ammo boxes on the SMG crate in the server room look cartoony (plain red and brown cubes). Make them realistic,
+- [x] 10.4 The ammo boxes on the SMG crate in the server room look cartoony (plain red and brown cubes). Make them realistic,
       like the boxes in the office ammo locker.
 - [x] 10.5 The SMG model needs more detail.
 - [x] 10.6 SMG max reserve ammo from 120 to 240 (`smg()` in `build_blueprints.py`).
@@ -145,7 +145,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       so only the sound files change. (Done in 11.4.)
 - [x] 10.12 Oscar's play test (2026-12-18): leak stains with hard edges, flat cardboard, snow in the hallways, the aurora in the
       forest sky, more pack props in the rooms, a parlour room from UnrealBucket.
-- [ ] 10.13 The holstered SMG lay on the floor once (Oscar's picture). Not reproduced yet: wait for Oscar to say when it happens.
+- [x] 10.13 The holstered SMG went through the floor. Oscar: rather not show it on the guard when holstered.
 
 ## Phase 11 — Oscar's sounds and wishes (2026-12-17)
 Oscar's files are in ~/Downloads. Freesound ones: 431492 pen click (CC0), 160688 bass boom (CC-BY 3.0, CosmicEmbers),

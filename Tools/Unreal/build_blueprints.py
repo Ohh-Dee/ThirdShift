@@ -98,6 +98,7 @@ def smg():
                   pellet_count=1, spread_degrees=1.6, damage_per_pellet=1.0, fire_delay=0.075, noise_range=3500.0,
                   hand_socket="ShotgunSocket", holster_socket="ShotgunBackSocket",
                   holster_offset=unreal.Transform(location=unreal.Vector(0, 0, -14), rotation=unreal.Rotator(roll=0, pitch=0, yaw=0)),
+                  hidden_when_holstered=True,     # Oscar: rather not see it on him than see it go through the floor.
                   fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
                   reload_montage=ts.load(anims + "AM_Pistol_Reload"),
                   fire_sound=sound("SMGShot", "OscarPistolShot"),   # 11.4: Oscar wants the pistol shot for the SMG too.

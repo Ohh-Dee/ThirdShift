@@ -67,19 +67,7 @@ def safe_door():
     m.export()
 
 
-def ammo_box():
-    m = Model("SM_AmmoBox")
-    m.box((0, 0, 17), (38, 70, 34), "AmmoGreen", bevel=1.2)
-    m.box((0, 0, 36.5), (40, 72, 5), "AmmoGreen", bevel=1.2)
-    for y in (-24, 24):
-        m.box((20, y, 32), (2, 6, 10), "Metal", bevel=0.4)
-    for side in (-1, 1):
-        m.box((0, side * 36.5, 22), (14, 3, 3), "Metal")
-    m.text("AMMO", (19.4, 0, 16), 13, "Paper", depth=0.5)
-    for i in range(4):                                        # A few boxes of rounds on the lid.
-        m.box((-6 + (i % 2) * 11, -16 + i * 9, 42), (8, 7, 6), "Cardboard" if i % 2 else "RedPaint", turn=(0, 0, i * 23), bevel=0.3)
-    m.collide((0, 0, 20), (40, 74, 40))
-    m.export()
+# 10.4: SM_AmmoBox (the SMG crate) is made in make_office.py now, with real cartons like the ammo locker's.
 
 
 def shelf():
@@ -246,7 +234,7 @@ def garage_things():
 
 
 start()
-for make in (safe_door, ammo_box, shelf, table, note, forest_things, exit_door, garage_things):
+for make in (safe_door, shelf, table, note, forest_things, exit_door, garage_things):
     make()
 tall_tree("SM_ForestTree_A", 21, 1300, 26)
 tall_tree("SM_ForestTree_B", 34, 1500, 34)

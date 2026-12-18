@@ -644,6 +644,28 @@ def ammo_locker():
     m.export()
 
 
+def ammo_box():
+    """SM_AmmoBox: the army crate in the server room that the SMG lies on. 10.4: the boxes of rounds on its lid are real
+    cartons with printed labels now (they were plain red and brown cubes)."""
+    rng = random.Random(9)
+    m = Model("SM_AmmoBox", nice=True)
+    m.box((0, 0, 17), (38, 70, 34), "AmmoGreen", bevel=1.2, steps=3)
+    m.box((0, 0, 36.5), (40, 72, 5), "AmmoGreen", bevel=1.2, steps=2)
+    for y in (-24, 24):                                        # Latches
+        m.box((20, y, 32), (2, 6, 10), "Metal", bevel=0.4)
+    for side in (-1, 1):                                       # Rope handles in steel brackets
+        m.box((0, side * 36.5, 22), (14, 3, 3), "Metal", bevel=0.3)
+    for y in (-34, 34):                                        # Ribs that hold the boards together
+        m.box((0, y, 17), (39, 2.5, 33), "AmmoGreen", bevel=0.4)
+    m.text("AMMO", (19.4, 0, 16), 13, "Paper", depth=0.5)
+    # The lid is for the gun, so the cartons stand stacked on the floor beside the crate.
+    for k, (x, y, z, kind, turn) in enumerate(((26, -24, 0, "pistol", 0), (26, -12, 0, "pistol", 0), (26, -18, 8, "pistol", 0),
+                                               (27, 2, 0, "shells", 0), (34, 18, 0, "pistol", rng.uniform(20, 40)))):
+        ammo_carton(m, (x, y, z), kind, turn)
+    m.collide((0, 0, 20), (40, 74, 40))
+    m.export()
+
+
 def ammo_can():
     """SM_AmmoCan: an army ammo can, lid open, full of cartons, with a strap. Stands on the ground in the lost places."""
     rng = random.Random(7)
@@ -797,6 +819,7 @@ clipboard()
 pen()
 light_beam()
 ammo_locker()
+ammo_box()
 ammo_can()
 vending("SM_VendingMachine", False, 4)
 vending("SM_VendingMachine_B", True, 6)

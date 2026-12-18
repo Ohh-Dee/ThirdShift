@@ -209,6 +209,7 @@ void AWeapon::AttachTo(USkeletalMeshComponent* Guard, bool bInHand)
 	{
 		AddActorLocalTransform(Data.HolsterOffset);
 	}
+	SetActorHiddenInGame(!bInHand && Data.bHiddenWhenHolstered);
 }
 
 USceneComponent* AWeapon::GetModel() const

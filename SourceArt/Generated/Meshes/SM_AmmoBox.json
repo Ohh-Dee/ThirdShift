@@ -5,16 +5,16 @@
   0.0
  ],
  "max": [
-  21.0,
+  39.450279235839844,
   38.0,
-  45.0
+  39.0
  ],
  "slots": [
   "AmmoGreen",
   "Metal",
   "Paper",
-  "RedPaint",
-  "Cardboard"
+  "Cardboard",
+  "AmmoLabels"
  ],
  "colliders": 1,
  "sockets": {}
