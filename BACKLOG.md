@@ -130,7 +130,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [ ] 10.3 The arctic ice looks cartoony (bright white crack lines). Make it look like real ice.
 - [ ] 10.4 The ammo boxes on the SMG crate in the server room look cartoony (plain red and brown cubes). Make them realistic,
       like the boxes in the office ammo locker.
-- [ ] 10.5 The SMG model needs more detail.
+- [x] 10.5 The SMG model needs more detail.
 - [x] 10.6 SMG max reserve ammo from 120 to 240 (`smg()` in `build_blueprints.py`).
 - [ ] 10.7 More POM, so the place looks more detailed: floors, walls, ceilings.
 - [ ] 10.8 Use the allowed Fab packs as well as possible (`OvergrownFactoryENV`, `BUILDINGS`, `AdvancedGlassPack`,
@@ -155,7 +155,7 @@ office_Sound: source unknown, so git-ignored until Oscar says where they come fr
 - [x] 11.5 The new pen click for the supervisor's pen.
 - [x] 11.6 office_Sound as the background sound of the main office, so it is not dead silent.
 - [x] 11.7 Pills and medkits that spawn during a run and heal.
-- [ ] 11.8 Firearms_kit_1.0.blend (CC0, Britdawgmasterfunk) as the base for weapon models: first a better SMG (see 10.5).
+- [x] 11.8 Firearms_kit_1.0.blend (CC0, Britdawgmasterfunk) as the base for weapon models: first a better SMG (see 10.5).
 
 ## Oscar's jobs (Claude cannot do these; when Oscar asks about them, help them do them in the editor)
 - [ ] Feet on uneven ground: the foot IK nodes in `ABP_NightGuard` (steps in 9.7 of NIGHT-LOG.md).

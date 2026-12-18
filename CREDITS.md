@@ -22,4 +22,5 @@ Material, Advanced Glass Pack, UnrealBucket free pack (only the fire extinguishe
 - People: MakeHuman and its community (https://static.makehumancommunity.org/), CC0. Details: SourceArt/ThirdParty/MakeHuman/.
 - "Muzzle Flashes" by flokkievids, from BlendSwap (blend 19074), CC0.
 - "3D EYE" by wildartworks, from BlendSwap (blend 23142), CC0.
+- "Firearms_kit_1.0" by Britdawgmasterfunk, from BlendSwap, CC0. The SMG is built from its parts (Tools/Blender/make_kit_guns.py).
 - "Human skull male" by JesusEri, from BlendSwap (blend 31515), CC0.

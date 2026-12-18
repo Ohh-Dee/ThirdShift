@@ -1092,3 +1092,27 @@ if it sounds muddy, tell me and I'll make a short version for the SMG.
 2. Get hurt below 40 health to hear the heart beat, then walk to the break room table and press E on the painkillers.
 3. To change how much they heal: open `BP_NightPills` or `BP_NightMedkit`, Class Defaults, Heal Amount (and Spawn Chance, Respawn Time).
 4. Where do Pistol_Shot, Shotgun_Fire and office_Sound come from? If they are CC0 or CC-BY, tell me and I'll put them on GitHub too.
+
+
+## 10.5 and 11.8: the SMG rebuilt from your Firearms kit (2026-12-18)
+**What I did:** `SM_SMG` is now put together from parts of `Firearms_kit_1.0.blend` (CC0, kept in
+`SourceArt/ThirdParty/FirearmsKit/` with a LICENSE.txt and in CREDITS.md) by the new script `Tools/Blender/make_kit_guns.py`.
+MP5A3 parts: the H&K trigger group and grip (`grip.007`), the slotted receiver (`body`), a curved 30-round magazine
+(`magazine.007`), the A3 sliding stock (`stock.002`), the ribbed handguard (`hand_guard.006`), the barrel with flash hider
+(`barrel`), the drum rear sight (`irons.001`), the hooded front sight (`irons.009`) and the cocking lever (`charge_handle`).
+The old hand-made SMG is gone from `make_weapons.py`.
+
+**Choices**
+- The kit is not one scale (one magazine is 1.4 units thick, another 4), so each part is sized to the real gun in cm and placed
+  against the parts it touches. The script prints where every part ended up.
+- Only the shapes come from the kit. The surfaces get our materials: black steel (`GunMetal`) and black polymer (`Plastic`),
+  so it matches the rest of the game in the dark.
+- The pivot (middle of the grip) and the sockets Muzzle, LeftHandGrip and ShellEject keep their meaning, so the Blueprint did not change.
+- For new guns: add a function to `make_kit_guns.py`, pick parts by name, and use `scale()` and `put()` the same way.
+
+**Tested:** builds, 29 of 29 tests pass, pictures from four sides in Blender and in Jimbo's hands (aim and fire).
+**Not tested:** how it sits in his hands up close. That is still on your list (see Oscar's jobs in BACKLOG.md).
+
+**Oscar, in the editor:**
+1. Open `SM_SMG` (Content/ThirdShift/Generated/Meshes) to look at it.
+2. Then open `BP_NightSMG`, select the Body component, and move or rotate it until it sits right in his hands.

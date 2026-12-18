@@ -1,0 +1,3 @@
+Firearms_kit_1.0.blend: "Firearms_kit_1.0" by Britdawgmasterfunk, from BlendSwap, CC0 1.0 (public domain).
+https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded by Oscar (2026-12-17). Parts of it are put together into our guns by Tools/Blender/make_kit_guns.py.
