@@ -115,7 +115,9 @@ def forest(back):
     trunks = [kit.MESHES + "SM_ForestTree_" + c for c in "ABC"]
     shrubs = [SHRUBS % (c, c, end) for c, end in (("C", ""), ("D", ""), ("E", "_A"), ("F", "_B"), ("G", "_C"), ("H", "_D"), ("I", ""))]
     rocks = [NATURE + "Rocks/SM_rock_moss_set_02_rock" + n for n in ("07", "08", "09", "13")]
-    plant([PLANTS + "SM_OakTrees_01"], 46, 620, (0.75, 1.15), True, deeper=10)
+    plant([PLANTS + "SM_OakTrees_01"], 46, 620, (0.75, 1.15), True, shadow=False, deeper=10)
+    # 10.10: the pack's oaks are not Nanite and filled the shadow map's job queue. Our Nanite stand-ins cast their shadows.
+    groups.append((kit.MESHES + "SM_OakShadow", groups[-1][1], False, True, 0, None, True))
     plant(trunks, 190, 260, (0.85, 1.2), True)
     plant(shrubs, 90, 250, (0.45, 0.9), False)
     plant(rocks, 60, 130, (0.8, 2.2), True)

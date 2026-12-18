@@ -11,7 +11,7 @@ AScatter::AScatter()
 	RootComponent->SetMobility(EComponentMobility::Static);
 }
 
-void AScatter::AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, bool bSolid, bool bShadow, float CullDistance, UMaterialInterface* Material)
+void AScatter::AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, bool bSolid, bool bShadow, float CullDistance, UMaterialInterface* Material, bool bShadowOnly)
 {
 	if (!Model || Places.Num() == 0)
 	{
@@ -28,7 +28,15 @@ void AScatter::AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, b
 	}
 	Copies->SetCollisionProfileName(bSolid ? TEXT("BlockAll") : TEXT("NoCollision"));
 	Copies->SetCanEverAffectNavigation(bSolid);
-	Copies->SetCastShadow(bShadow);
+	Copies->SetCastShadow(bShadow || bShadowOnly);
+	if (bShadowOnly)
+	{
+		// Hidden, but its shadow still falls (Cast Hidden Shadow).
+		Copies->SetHiddenInGame(true);
+		Copies->bCastHiddenShadow = true;
+		Copies->SetCollisionProfileName(TEXT("NoCollision"));
+		Copies->SetCanEverAffectNavigation(false);
+	}
 	if (CullDistance > 0.f)
 	{
 		Copies->SetCullDistances(CullDistance * 0.8f, CullDistance);

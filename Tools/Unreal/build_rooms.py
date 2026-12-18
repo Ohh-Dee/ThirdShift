@@ -71,6 +71,8 @@ class Room:
     def add(self, mesh, spot, yaw=0, roll=0, swap=None, **properties):
         self.count += 1
         path = mesh if mesh.startswith("/") else kit.MESHES + mesh
+        if "Drop_Ceiling" in path:
+            properties.setdefault("cast_shadow", False)   # 10.10: see piece() in ts_level.py.
         asset = ts.load(path)
         if swap:
             slots = [str(m.get_editor_property("material_slot_name")) for m in asset.get_editor_property("static_materials")]

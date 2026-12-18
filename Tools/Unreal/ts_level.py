@@ -47,6 +47,10 @@ def piece(label, mesh, location, yaw=0, folder="Walls"):
         mesh = "SM_WallWindowFrame_200"
     actor = place(unreal.StaticMeshActor, label, location, yaw, folder)
     actor.static_mesh_component.set_static_mesh(ts.load(mesh if mesh.startswith("/") else kit.MESHES + mesh))
+    if "Drop_Ceiling" in mesh:
+        # 10.10: the pack's ceiling tiles are not Nanite, and every lamp hangs under them, so their shadow falls on nothing.
+        # Casting it anyway filled the shadow map's job queue.
+        actor.static_mesh_component.set_editor_property("cast_shadow", False)
     glass = actor.static_mesh_component.get_material_index("WindowGlass")
     if glass >= 0:
         actor.static_mesh_component.set_material(glass, ts.load("/Game/AdvancedGlassPack/Materials/" + ("01_Clean/_Examples/M_Glass_Scratched_01" if "Vending" in mesh else "02_Dirty/_Examples/M_Glass_Dirty_03")))
@@ -62,7 +66,8 @@ def scatter(label, location, groups, folder):
     for mesh, spots, solid, shadow, cull, *other in groups:
         places = [unreal.Transform(location=unreal.Vector(x, y, z), rotation=unreal.Rotator(roll=0, pitch=0, yaw=yaw), scale=unreal.Vector(size, size, size))
                   for x, y, z, yaw, size in spots]
-        actor.add_copies(ts.load(mesh), places, solid, shadow, float(cull), other[0] if other else None)
+        # other: a material to use instead of the model's own, then True for "only its shadow" (see Scatter.h).
+        actor.add_copies(ts.load(mesh), places, solid, shadow, float(cull), other[0] if other else None, len(other) > 1 and other[1])
     return actor
 
 

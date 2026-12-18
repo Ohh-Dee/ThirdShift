@@ -25,7 +25,9 @@ public:
 	 * Add copies of a model. Places are relative to this actor.
 	 * Material: use this one everywhere on the model, or leave it empty for its own.
 	 * CullDistance: not drawn beyond this, in cm. 0 = always drawn. bSolid: blocks walking and bullets.
+	 * bShadowOnly: never seen, only its shadow. A cheap Nanite stand-in casts the shadow of a model that is not Nanite (10.10).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Scatter")
-	void AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, bool bSolid, bool bShadow, float CullDistance, UMaterialInterface* Material = nullptr);
+	void AddCopies(UStaticMesh* Model, const TArray<FTransform>& Places, bool bSolid, bool bShadow, float CullDistance, UMaterialInterface* Material = nullptr,
+		bool bShadowOnly = false);
 };

@@ -1201,3 +1201,23 @@ Location (try Z -8, X -5) until the grip sits in the right hand. That moves only
 - Looked for more things like these: the SMG crate's cubes (10.4, done) and the flat cardboard (done earlier today).
 
 **Oscar, in the editor:** nothing to do. The words on the memos are made up; tell me if you want other text.
+
+
+## 10.10: the "[VSM] Non-Nanite Marking Job Queue overflow" message (2026-12-18)
+**The cause:** Unreal's shadows (virtual shadow maps) handle Nanite models cheaply. Models that are not Nanite go through a small
+queue, and big ones that throw shadows over a large area overflow it. I listed every non-Nanite shadow caster in
+`L_Night_Systems`, biggest first. The top two were Fab pack models, which we may not change (so I can't switch them to Nanite):
+- the factory pack's oak trees in the forest (46 trees, 16 m high, under the moon);
+- the BUILDINGS drop-ceiling tiles (well over 400 of them, in the hub, the endless office and every room).
+
+**The fix (not hiding the message):**
+- The oaks no longer cast shadows. Our own invisible Nanite stand-in, `SM_OakShadow` (`oak_shadow()` in `make_nature.py`:
+  trunk, branches and a crown of 70 balls, so moonlight still falls through in spots), casts them instead, at the same places
+  and sizes. `AScatter::AddCopies` has a new `bShadowOnly` setting for this (hidden in game, Cast Hidden Shadow on).
+- Ceiling tiles no longer cast shadows. Every lamp hangs below them, so their shadow fell on nothing anyway (`piece()` in
+  `ts_level.py`, `Room.add()` in `build_rooms.py`).
+- The aurora no longer casts shadows (earlier today).
+What is left are walls and beams, whose shadows we need.
+
+**Tested:** builds, 29 of 29 tests pass, forest pictures (shadows still there, no stand-in visible). I can't see the on-screen
+message from the screenshot tool, so tell me if it still shows up, and where.

@@ -164,6 +164,29 @@ def weather_room(name, slot, shells, tall=300):
     m.export()
 
 
+def oak_shadow():
+    """SM_OakShadow: never seen, only its shadow. 10.10: the factory pack's oak (SM_OakTrees_01) is not Nanite, and 46 of them
+    in the moonlight filled the shadow map's job queue ("[VSM] Non-Nanite Marking Job Queue overflow"). The oaks stop casting
+    shadows and this Nanite stand-in, with the same size (13 m wide, 15.6 m high), casts them instead: a trunk, a few big
+    branches, and a crown of many small balls, so the moonlight still comes through in spots."""
+    rng = random.Random(31)
+    m = Model("SM_OakShadow")
+    m.cylinder((0, 0, 330), 45, 700, "Bark", sides=10, top_radius=28)
+    for k in range(5):
+        a = k * 72 + rng.uniform(-20, 20)
+        x, y = math.cos(math.radians(a)) * 220, math.sin(math.radians(a)) * 220
+        m.cylinder((x, y, 800), 16, 520, "Bark", sides=6, top_radius=8, turn=(0, -50, a))
+    for _ in range(70):
+        u, v, w = rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)
+        if u * u + v * v + w * w > 1:
+            continue
+        piece = bmesh.new()
+        bmesh.ops.create_icosphere(piece, subdivisions=1, radius=rng.uniform(110, 190))
+        bmesh.ops.translate(piece, verts=piece.verts, vec=Vector((u * 560, v * 560, 1050 + w * 420)))
+        m.mesh(piece, ["Bark"])
+    m.export()
+
+
 def aurora():
     """Long curtains of northern light. Their pivot is below their middle, on the ground."""
     m = Model("SM_Aurora")
@@ -190,6 +213,7 @@ drift("SM_SnowDrift_B", 2, 240, 190, 48)
 tent()
 lantern()
 aurora()
+oak_shadow()
 weather_room("SM_SnowfallRoom", "Snowfall", ((110, 5), (230, 8), (370, 12)))   # Many repeats = small flakes, not blobs.
 weather("SM_Snowfall", "Snowfall", ((150, 3), (330, 5), (700, 7), (1400, 9)))
 weather("SM_Rainfall", "Rainfall", ((170, 2), (380, 4), (800, 6)))

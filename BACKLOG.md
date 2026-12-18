@@ -139,7 +139,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       `Advanced_Auto_Material/Material_Water/MI_Adv_MM_Water_Single_Layer_Island` for the flooded room. Point to them only, as always.
 - [x] 10.9 Other things that do not match the style: the phone on the meeting table (a black wedge), the notice on the wall
       (a grey sheet with black lines). Look for more like these.
-- [ ] 10.10 On screen: "[VSM] Non-Nanite Marking Job Queue overflow. Performance may be affected." Fix the cause (big meshes
+- [x] 10.10 On screen: "[VSM] Non-Nanite Marking Job Queue overflow. Performance may be affected." Fix the cause (big meshes
       without Nanite in the shadow map), don't just hide the message.
 - [x] 10.11 New sounds from Oscar (waiting for their files): pistol, shotgun and breathing sound silly. When they play is good,
       so only the sound files change. (Done in 11.4.)
