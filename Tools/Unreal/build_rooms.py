@@ -213,7 +213,12 @@ def server_closet():
 
 def flooded():
     """Black water over the whole floor. Chairs lie in it, the desk leans."""
-    room = Room("Flooded", WEST, swap={"Floor": "Water"}, lamp=BROKEN_LAMP)
+    room = Room("Flooded", WEST, swap={"Floor": "Concrete"}, lamp=BROKEN_LAMP)
+    # 10.8: real water from the landscape pack, 12 cm deep over the concrete. Our own dark water when the pack is missing.
+    water = "/Game/Advanced_Auto_Material/Material_Water/MI_Adv_MM_Water_Single_Layer_Island"
+    ts.add_component(room.bp, unreal.StaticMeshComponent, "WaterSurface", (0, 0, 12), scale=(8.1, 8.1, 1), collision="NoCollision",
+                     static_mesh=ts.load("/Engine/BasicShapes/Plane"),
+                     override_materials=[ts.load(water if ts.assets.does_asset_exist(water) else ts.GENERATED + "/Materials/MI_TS_Water")])
     room.add("SM_OfficeDesk", (220, 220, -10), -90, roll=6)
     room.add("SM_CRTMonitor", (235, 225, 62), -100, roll=8)
     room.add("SM_OfficeChair", (60, 120, -20), 30, roll=80)

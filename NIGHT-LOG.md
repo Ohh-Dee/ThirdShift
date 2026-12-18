@@ -1116,3 +1116,29 @@ The old hand-made SMG is gone from `make_weapons.py`.
 **Oscar, in the editor:**
 1. Open `SM_SMG` (Content/ThirdShift/Generated/Meshes) to look at it.
 2. Then open `BP_NightSMG`, select the Body component, and move or rotate it until it sits right in his hands.
+
+
+## 10.8 (first part): more from the Fab packs (2026-12-18)
+**What I did**
+- **Water damage** (`stains()` in `build_systems_level.py`): water leaks hanging from the ceiling along whole stretches of wall
+  (main office, corridor, archive, back hall), dents beside doors, and oil stains on the floors, from the factory pack's decals
+  (`MI_DecalLeak_01/02`, `MI_Dent_01`, `MI_OilLeak_Decal`).
+- **The flooded room** now has real water: the landscape pack's `MI_Adv_MM_Water_Single_Layer_Island` on a surface 12 cm above
+  a concrete floor. It reflects the monitor and the lamp, and Jimbo wades through it.
+
+**What the packs already gave the game** (so you know where things come from): concrete walls, tile floors, metal, rust,
+factory roof, cardboard, bark (`T_ConcreteGrunge`, `T_TileGround`, `T_PlainMetal`, `T_OldRust`, `T_FactoryRoof`,
+`T_cardboard`, `T_OakBark`, see `PHOTO` in `build_materials.py`); mud, granite and snow from Advanced_Auto_Material; office
+walls, desks and dividers from BUILDINGS; dirty glass from AdvancedGlassPack; shrubs from GV_FreeShrubsPack; and many props
+from the factory pack (crates, barrels, AC units, containers, the generator, the exit doors).
+
+**Choices**
+- `MI_GroundPuddle_01` is not a decal but a whole ground material, so it cannot lie on our floors as a puddle. Not used.
+- The leak picture is a wide strip with hard ends, made to hang from the top of a wall. Each one runs from a corner or door frame
+  to the next, so the ends do not show. Close up in the bright corridor it looks a bit even; in the darker rooms it looks right.
+
+**Tested:** builds, 29 of 29 tests pass, pictures of the leaks and the water.
+**Still open in 10.8:** the ceiling photo (`T_BuildingCeiling`), more decals (moss in the overgrown room).
+
+**Oscar, in the editor:** open `L_Night_Systems`, folder Props, the actors named `Stain_...`. Move one, or change its Decal
+Material, to try other decals from `OvergrownFactoryENV/Material`.

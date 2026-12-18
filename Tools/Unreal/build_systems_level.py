@@ -204,6 +204,32 @@ NOTES = [
 ]
 
 
+PACK = "/Game/OvergrownFactoryENV/Material/"     # Fab pack, not on GitHub. We only point to it.
+
+
+def stains():
+    """10.8: water leaks running down the walls, puddles and oil on the floors, from the factory pack's decals.
+    A decal paints itself onto whatever is inside its box, so each box is thinner than a wall (20 cm): it never shows
+    through on the other side."""
+    def stain(label, material, spot, rotation, half):
+        decal = place(unreal.DecalActor, "Stain_" + label, spot, 0, "Props")
+        decal.set_actor_rotation(unreal.Rotator(roll=rotation[0], pitch=rotation[1], yaw=rotation[2]), False)
+        component = decal.get_component_by_class(unreal.DecalComponent)
+        component.set_decal_material(ts.load(PACK + material))
+        component.set_editor_property("decal_size", unreal.Vector(*half))
+    # The leak picture is a wide strip of drips, hanging from its top edge, with hard ends. So each one hangs from the ceiling
+    # and runs the whole way from a corner or door frame to the next, where its ends do not show. (x, y, yaw, half length)
+    for i, (x, y, yaw, length) in enumerate(((1425, 10, -90, 175), (1275, 1490, 90, 475), (2225, 1490, 90, 475),
+                                             (-790, 1050, 180, 450), (2690, 850, 0, 650))):
+        stain("Leak_%d" % i, "MI_DecalLeak_0%d" % (1 + i % 2), (x, y, 225), (-90, 0, yaw), (12, 75, length))   # Turned on its side: Y is up now.
+    # Concrete damage beside doors, where trolleys and boots hit the wall.
+    for i, (x, y, z, yaw) in enumerate(((1290, 10, 40, -90), (10, 830, 50, 180), (2410, 330, 60, 0))):
+        stain("Dent_%d" % i, "MI_Dent_01", (x, y, z), (0, 0, yaw), (12, 30, 30))
+    # Dark stains on the floors: under the leaks, and oil where machines and trolleys stood.
+    for i, (x, y, size) in enumerate(((1300, 150, 90), (1300, 1420, 80), (2550, 800, 90), (-700, 1050, 70), (2200, -150, 70), (2600, 1300, 90))):
+        stain("Floor_%d" % i, "MI_OilLeak_Decal", (x, y, 0), (0, -90, i * 47), (16, size, size * 1.3))
+
+
 def gameplay():
     place(unreal.PlayerStart, "PlayerStart", (-250, 300, 92), 180)
     place("BP_NightShiftManager", "ShiftManager", (100, 100, 100))
@@ -265,5 +291,6 @@ shell()
 furniture()
 darkness()
 lights()
+stains()
 gameplay()
 finish(NAME)
