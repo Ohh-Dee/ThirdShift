@@ -223,6 +223,60 @@ return lerp(P, P - Move, saturate(After / max(After + Before, 0.0001)) * (Layer 
 """
 
 
+# 10.14: rain rings on wet ground. The ground is cut into cells of RippleSize cm; in each cell (and in a second, shifted grid)
+# a drop lands at a random spot and time, and a ring runs outward and fades. The rings tilt the surface's normal, so they
+# catch the light like real ripples. Only on surfaces that look up, and only where UseRain is switched on (RAIN below).
+RIPPLES = """
+float2 Sum = 0;
+for (int Grid = 0; Grid < 2; Grid++)
+{
+    float2 Q = Pos.xy / Size * (1.0 + Grid * 0.73) + Grid * 17.3;
+    float2 Cell = floor(Q);
+    for (int Y = -1; Y <= 1; Y++)
+    for (int X = -1; X <= 1; X++)
+    {
+        float2 C = Cell + float2(X, Y);
+        float2 R = frac(sin(float2(dot(C, float2(127.1, 311.7)), dot(C, float2(269.5, 183.3)))) * 43758.5453);
+        float Age = frac(Time * Speed * (0.8 + 0.4 * R.y) + R.x * 7.13);
+        float2 D = Q - (C + 0.2 + 0.6 * R);
+        float Far = length(D);
+        float Ring = Far - Age * 0.9;
+        float Wave = sin(Ring * 45.0) * exp(-Ring * Ring * 150.0) * (1.0 - Age) * (1.0 - Age);
+        Sum += D / max(Far, 0.001) * Wave;
+    }
+}
+return float3(Sum * Strength * saturate((N.z - 0.6) * 3.0), 0);
+"""
+
+RAIN = {"WetGround": 3.0}
+
+
+def rain_rings(node, link, number, bumps):
+    """The normal with rain rings added, for surfaces that switch on UseRain. See RIPPLES above."""
+    pins = []
+    for name in ("Pos", "Time", "N", "Size", "Speed", "Strength"):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    rings = node(unreal.MaterialExpressionCustom, 150, 800, code=RIPPLES, inputs=pins, description="Rain rings",
+                 output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    link(node(unreal.MaterialExpressionWorldPosition, -100, 750), rings, "Pos")
+    link(node(unreal.MaterialExpressionTime, -100, 800), rings, "Time")
+    link(node(unreal.MaterialExpressionVertexNormalWS, -100, 850), rings, "N")
+    link(number("RippleSize", 25.0, -100, 900), rings, "Size")
+    link(number("RippleSpeed", 1.1, -100, 950), rings, "Speed")
+    link(number("RippleStrength", 0.6, -100, 1000), rings, "Strength")
+    added = node(unreal.MaterialExpressionAdd, 350, 700)
+    link(bumps, added, "A")
+    link(rings, added, "B")
+    tidy = node(unreal.MaterialExpressionNormalize, 500, 700)
+    link(added, tidy, "VectorInput")
+    switch = node(unreal.MaterialExpressionStaticSwitchParameter, 650, 650, parameter_name="UseRain", default_value=False)
+    link(tidy, switch, "True")
+    link(bumps, switch, "False")
+    return switch
+
+
 def depth_uv(material, node, link, number):
     """Texture coordinates, moved by the height map for surfaces that switch on UseDepth. See DEPTH above."""
     flat = node(unreal.MaterialExpressionTextureCoordinate, -2200, -500)
@@ -364,7 +418,7 @@ def build_master():
         (rough, outputs.MP_ROUGHNESS),
         (number("Metallic", 0.0, -350, 0), outputs.MP_METALLIC),
         (glow, outputs.MP_EMISSIVE_COLOR),
-        (bumps, outputs.MP_NORMAL),
+        (rain_rings(node, link, number, bumps), outputs.MP_NORMAL),
         (from_photo("R", 1.0, -600, 900), outputs.MP_AMBIENT_OCCLUSION),
     ):
         if not edit.connect_material_property(source, "", target):
@@ -453,6 +507,9 @@ def build_instance(master, name, settings):
         edit.set_material_instance_texture_parameter_value(instance, "HeightMap", ts.load(TEXTURES + "/T_TS_" + texture + "_H"))
         edit.set_material_instance_scalar_parameter_value(instance, "Depth", DEPTH[name] / 200.0)  # One repeat is 200 cm.
     edit.set_material_instance_static_switch_parameter_value(instance, "UseDepth", name in DEPTH)
+    edit.set_material_instance_static_switch_parameter_value(instance, "UseRain", name in RAIN)
+    if name in RAIN:
+        edit.set_material_instance_scalar_parameter_value(instance, "RippleStrength", RAIN[name])
     photo = PHOTO.get(name) or PHOTO.get(name.replace("Snow", "") if name in SNOW else name)
     found = bool(photo) and all(ts.assets.does_asset_exist(path) for path in photo[:3] if path)
     if found:

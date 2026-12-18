@@ -145,7 +145,8 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       so only the sound files change. (Done in 11.4.)
 - [x] 10.12 Oscar's play test (2026-12-18): leak stains with hard edges, flat cardboard, snow in the hallways, the aurora in the
       forest sky, more pack props in the rooms, a parlour room from UnrealBucket.
-- [ ] 10.14 Rain ripples and splashes on the ground. A following decal did not work (painted everything pale, see 10.1 in
+- [x] 10.14 Rain ripples (in the WetGround material, `UseRain`). Splashes (Niagara) are left for later.
+      Was: rain ripples and splashes on the ground. A following decal did not work (painted everything pale, see 10.1 in
       NIGHT-LOG.md). Try instead: ripples inside the WetGround surface material, or a Niagara splash system made in the editor.
 - [x] 10.13 The holstered SMG went through the floor. Oscar: rather not show it on the guard when holstered.
 

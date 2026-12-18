@@ -1305,3 +1305,19 @@ Before, a zombie's hit only moved the heart monitor. Now, when Jimbo is hit and 
 1. Play, let a zombie hit you once. If the red is too much or too little, or the jolt annoys you: `BP_NightGuard`, Class
    Defaults, ThirdShift|Health: `Hurt Flash Time`, `Hit Jolt` (0 = no jolt). Tell me the values you like.
 2. If the groans sound robotic, drop real recordings into `SourceArt/Private/` as you did for the guns, and I will use them.
+
+
+## 10.14: rain rings on the ground (2026-12-18)
+The decal from 10.1 painted everything pale, so this time the rings are inside the ground's own material.
+- `M_TS_Surface` has a new switch `UseRain` (off everywhere, so no other surface changes or costs anything). When on, a small
+  shader (`RIPPLES` in `build_materials.py`) cuts the ground into 25 cm cells; in each a drop lands at a random place and
+  moment, and a ring runs outward and fades, again and again. A second, shifted grid makes it look less regular.
+  The rings tilt the surface (its "normal"), so they only show where light shines off the ground: in the lantern light at the
+  camp, in your flashlight. In the dark you hardly see them, like real puddles.
+- Only on surfaces that face up (not on walls), and only on `WetGround`, which is the ground of the pines (the rain place).
+- Tuning in `MI_TS_WetGround` (or `RAIN` in `build_materials.py`): `RippleStrength` 3, `RippleSize` 25 cm, `RippleSpeed` 1.1.
+- Splashes (little drops jumping up) are not in: that is a Niagara system, made in the editor. Left in the backlog for later.
+**Tested:** pictures at the pines camp in the lantern light, at strength 1.8, 3 and 4 (4 was too strong).
+**Oscar, in the editor:**
+1. Open lost place 4 (pines) in play, stand near the lantern at the camp and look at the ground: the rings move.
+2. Too much or too little: open `Content/ThirdShift/Generated/Materials/MI_TS_WetGround`, change `RippleStrength`. Tell me the value.
