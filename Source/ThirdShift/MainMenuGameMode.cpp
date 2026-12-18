@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "MainMenuGameMode.h"
+#include "NightProgress.h"
 #include "Camera/CameraActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -43,5 +44,6 @@ void AMainMenuGameMode::StartNight(int32 Seed)
 		Controller->SetInputMode(FInputModeGameOnly());
 		Controller->SetShowMouseCursor(false);
 	}
-	UGameplayStatics::OpenLevelBySoftObjectPtr(this, NightLevel, true, Seed > 0 ? FString::Printf(TEXT("Seed=%d"), Seed) : FString());
+	const FString Options = FString::Printf(TEXT("%sNight=%d"), Seed > 0 ? *FString::Printf(TEXT("Seed=%d?"), Seed) : TEXT(""), UNightProgress::Load());
+	UGameplayStatics::OpenLevelBySoftObjectPtr(this, NightLevel, true, Options);
 }

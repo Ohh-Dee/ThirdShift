@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "ThirdShiftGameMode.h"
+#include "NightProgress.h"
 #include "GuardCharacter.h"
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
@@ -66,6 +67,11 @@ void AThirdShiftGameMode::EndNight(ENightResult NewResult)
 		Manager->EndShift(); // Stops the clock, so a dead guard cannot win.
 	}
 	UE_LOG(LogThirdShift, Display, TEXT("Night ended: %s"), Result == ENightResult::Won ? TEXT("WON") : TEXT("LOST"));
+	if (Result == ENightResult::Won && GetNight() > 0)
+	{
+		// On to the next night. After the last one, the week starts again.
+		UNightProgress::Store(GetNight() >= UNightProgress::LastNight ? 1 : GetNight() + 1);
+	}
 	OnNightEnded.Broadcast(Result);
 
 	float Delay = EndScreenDelay;
@@ -121,8 +127,16 @@ void AThirdShiftGameMode::RestartNight(bool bSameSeed)
 	GiveControlsBack();
 	const AShiftManager* Manager = AShiftManager::GetShiftManager(this);
 	// "Options" travel along to the next level. The shift manager reads the seed from there.
-	const FString Options = bSameSeed && Manager ? FString::Printf(TEXT("Seed=%d"), Manager->ActiveSeed) : FString();
+	FString Options = bSameSeed && Manager ? FString::Printf(TEXT("Seed=%d?"), Manager->ActiveSeed) : FString();
+	// Same seed = the same night again. Otherwise the night the save says: the next one after a win, this one after dying.
+	Options += FString::Printf(TEXT("Night=%d"), bSameSeed && Manager ? Manager->Night : UNightProgress::Load());
 	UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)), true, Options);
+}
+
+int32 AThirdShiftGameMode::GetNight() const
+{
+	const AShiftManager* Manager = AShiftManager::GetShiftManager(this);
+	return Manager ? Manager->Night : 0;
 }
 
 void AThirdShiftGameMode::OpenMainMenu()

@@ -1014,3 +1014,32 @@ and checks you keep one gun). Pictures: Jimbo aiming the SMG, the rack with pist
 2. Walk back to the security office and press E at the rack on the west wall. Quit and play again: it is still there.
 3. If the SMG sits wrong in his hands: open `BP_NightSMG`, select the Body component, and move or turn it (Details > Transform).
 4. To empty the rack: delete `Saved/SaveGames/Armory.sav`.
+
+
+## 9.12 Nights 1 to 7 (2026-12-17)
+**What I did**
+- The game now has **7 nights**. The main menu says START NIGHT 1 (2, 3 ...). Survive until 6 AM and the next start is the
+  next night; die and you try the same night again. After night 7 the end screen says YOU SURVIVED THE WEEK and the next start
+  is night 1 again. From night 2 on the menu also has BACK TO NIGHT 1. Where you are is saved in `Saved/SaveGames/Progress.sav`.
+- Each night is harder than the one before. Night 1 plays exactly as before. By night 7, breakers break and monsters come
+  about twice as often, power drains 36 % faster, and one more monster at a time can be out (from nights 3, 5 and 7).
+- At the start of a shift Jimbo's screen says NIGHT 3 OF 7. The end screen says NIGHT 3 OF 7 SURVIVED and its button says
+  NIGHT 4 (or TRY NIGHT 3 AGAIN after dying). SAME NIGHT AGAIN replays the same night with the same seed.
+- The weapon wall (9.11) belongs to the whole week: its guns stay when you go back to night 1.
+
+**Files:** new `NightProgress.h/.cpp`; `ShiftManager.h/.cpp` (`Night`, `ApplyNight`, `HarderPerNight`, `DrainPerNight`),
+`ThirdShiftGameMode.h/.cpp`, `MainMenuGameMode.cpp`, `MenuWidget.h/.cpp`, a new test `ThirdShift.ShiftManager.Nights`.
+
+**Choices**
+- The night number travels to the level as an option ("Night=3"), like the seed. Without it, a level is night 1, so playing
+  `L_Night_Systems` straight from the editor is always night 1, and the tests never read your save.
+- How much harder each night gets is set on the shift manager (`HarderPerNight` 0.08, `DrainPerNight` 0.06).
+
+**Tested:** builds, 28 of 28 tests pass, and a picture of the win screen fading in. **Not tested:** playing through two nights
+from the menu (the screenshot tool starts the level directly, so it is always night 1).
+
+**Oscar, in the editor:**
+1. Play from `L_Night_MainMenu`: the button says START NIGHT 1. Win (or set Shift Length Seconds very short on
+   `BP_NightShiftManager` to test), go back to the menu: START NIGHT 2.
+2. Too hard or too easy later in the week: `BP_NightShiftManager`, Class Defaults, ThirdShift|Night.
+3. To start the week again by hand: delete `Saved/SaveGames/Progress.sav`, or use BACK TO NIGHT 1 in the menu.

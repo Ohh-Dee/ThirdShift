@@ -119,7 +119,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
 - [x] 9.9 New bullet holes for pistol and shotgun. Shooting things: computers break, glass shatters.
 - [x] 9.10 An SMG (like an MP5).
 - [x] 9.11 A third weapon slot, a weapon wall/locker in the main room that keeps weapons for later nights.
-- [ ] 9.12 Nights 1 to 7.
+- [x] 9.12 Nights 1 to 7.
 - [ ] 9.13 Ten new switch rooms.
 
 ## Later (do not start overnight unless everything above is done)

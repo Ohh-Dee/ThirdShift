@@ -61,6 +61,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Game")
 	void RestartNight(bool bSameSeed = false);
 
+	/** The number of the night being played (1 to 7), or 0 without a shift manager. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Night")
+	int32 GetNight() const;
+
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Game")
 	void OpenMainMenu();
 

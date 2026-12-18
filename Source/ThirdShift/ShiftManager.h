@@ -102,6 +102,24 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Shift")
 	bool bShiftOver = false;
 
+	// --- Nights (9.12) ---
+
+	/** Which night this is, 1 to 7. The menu passes it along as "Night=3"; without it, night 1. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Night")
+	int32 Night = 1;
+
+	/** Each night after the first: breakers break this much sooner, and monsters come this much sooner (0.08 = 8 %). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Night")
+	float HarderPerNight = 0.08f;
+
+	/** Each night after the first, power drains this much faster. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Night")
+	float DrainPerNight = 0.06f;
+
+	/** Make this night as hard as its number says. Called by BeginPlay; the numbers in the level are night 1's. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Night")
+	void ApplyNight(int32 NewNight);
+
 	// --- Seed ---
 
 	/** 0 = a new random night each time. Any other number replays that exact night. */

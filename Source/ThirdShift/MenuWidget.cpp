@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "MenuWidget.h"
+#include "NightProgress.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
@@ -204,6 +205,17 @@ UButton* UMenuWidget::MakeButton(FName Name, const FText& Label, float Size, UTe
 	return Button;
 }
 
+void UMenuWidget::SetButtonText(const UButton* Button, const FText& Text)
+{
+	for (const FLitButton& Lit : LitButtons)
+	{
+		if (Lit.Button.Get() == Button && Lit.Text.IsValid())
+		{
+			Lit.Text->SetText(Text);
+		}
+	}
+}
+
 UButton* UMenuWidget::AddButton(UVerticalBox* Column, FName Name, const FText& Label, float Size)
 {
 	UTextBlock* Text = nullptr;
@@ -235,7 +247,13 @@ void UMainMenuWidget::BuildMenu(UVerticalBox* Column)
 {
 	TitleText = AddLine(Column, TEXT("TitleText"), LOCTEXT("Title", "THIRD SHIFT"), 96);
 	InfoText = AddLine(Column, TEXT("InfoText"), LOCTEXT("Intro", "Keep the power on. Survive until 6 AM. Follow the red light."), 22);
-	StartButton = AddButton(Column, TEXT("StartButton"), LOCTEXT("Start", "START SHIFT"), 38);
+	const int32 Night = UNightProgress::Load();
+	StartButton = AddButton(Column, TEXT("StartButton"), FText::Format(LOCTEXT("Start", "START NIGHT {0}"), Night), 38);
+	if (Night > 1)
+	{
+		// Begin the week again. The guns on the weapon wall stay.
+		FirstNightButton = AddButton(Column, TEXT("FirstNightButton"), LOCTEXT("FirstNight", "BACK TO NIGHT 1"), 24);
+	}
 
 	SeedBox = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass(), TEXT("SeedBox"));
 	SeedBox->SetHintText(LOCTEXT("SeedHint", "Seed (empty = random)"));
@@ -262,6 +280,10 @@ void UMainMenuWidget::NativeConstruct()
 	{
 		StartButton->OnClicked.AddUniqueDynamic(this, &UMainMenuWidget::HandleStart);
 	}
+	if (FirstNightButton)
+	{
+		FirstNightButton->OnClicked.AddUniqueDynamic(this, &UMainMenuWidget::HandleFirstNight);
+	}
 	if (QuitButton)
 	{
 		QuitButton->OnClicked.AddUniqueDynamic(this, &UMainMenuWidget::HandleQuit);
@@ -279,6 +301,14 @@ void UMainMenuWidget::HandleStart()
 		// Anything that is not a number becomes 0, and 0 means a random night.
 		GameMode->StartNight(SeedBox ? FCString::Atoi(*SeedBox->GetText().ToString()) : 0);
 	}
+}
+
+void UMainMenuWidget::HandleFirstNight()
+{
+	UNightProgress::Store(1);
+	SetButtonText(StartButton, FText::Format(LOCTEXT("Start", "START NIGHT {0}"), 1));
+	FirstNightButton->SetVisibility(ESlateVisibility::Collapsed);
+	TakeFocus();
 }
 
 void UMainMenuWidget::HandleQuit()
@@ -405,11 +435,21 @@ void UEndScreenWidget::NativeConstruct()
 	if (TitleText)
 	{
 		TitleText->SetText(bWon ? LOCTEXT("Won", "6 AM") : LOCTEXT("Lost", "YOU DIED"));
+		const int32 Night = GameMode ? GameMode->GetNight() : 0;
+		if (PlayAgainButton && Night > 0)
+		{
+			// After a win the save already points at the next night.
+			const bool bWeekDone = bWon && Night >= UNightProgress::LastNight;
+			SetButtonText(PlayAgainButton, bWeekDone ? LOCTEXT("NewWeek", "A NEW WEEK") : bWon ? FText::Format(LOCTEXT("NextNight", "NIGHT {0}"), Night + 1)
+				: FText::Format(LOCTEXT("TryAgain", "TRY NIGHT {0} AGAIN"), Night));
+		}
 		TitleText->SetColorAndOpacity(FSlateColor(bWon ? FLinearColor(0.80f, 0.95f, 0.84f) : FLinearColor(0.75f, 0.04f, 0.02f)));
 	}
 	if (ResultText)
 	{
-		ResultText->SetText(bWon ? LOCTEXT("YouWon", "YOU WON") : FText::GetEmpty());
+		const int32 Night = GameMode ? GameMode->GetNight() : 0;
+		ResultText->SetText(!bWon ? FText::GetEmpty() : Night >= UNightProgress::LastNight ? LOCTEXT("WeekWon", "YOU SURVIVED THE WEEK")
+			: Night > 0 ? FText::Format(LOCTEXT("NightWon", "NIGHT {0} OF {1} SURVIVED"), Night, UNightProgress::LastNight) : LOCTEXT("YouWon", "YOU WON"));
 		ResultText->SetColorAndOpacity(FSlateColor(FLinearColor(0.95f, 0.85f, 0.55f)));
 	}
 	if (InfoText && Manager)

@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "ShiftManager.h"
+#include "GuardCharacter.h"
 #include "Components/CapsuleComponent.h"
 #include "EnemySpawner.h"
 #include "Engine/Engine.h"
@@ -42,6 +43,23 @@ AShiftManager* AShiftManager::GetShiftManager(const UObject* WorldContextObject)
 	return First ? *First : nullptr;
 }
 
+void AShiftManager::ApplyNight(int32 NewNight)
+{
+	Night = FMath::Clamp(NewNight, 1, 7);
+	const float Later = Night - 1.f;
+	// Night 7 with the defaults: breakers break and monsters come about twice as often, power drains 36 % faster.
+	const float Sooner = 1.f / (1.f + HarderPerNight * Later * 2.f);
+	BreakIntervalMin *= Sooner;
+	BreakIntervalMax *= Sooner;
+	BaseDrain *= 1.f + DrainPerNight * Later;
+	for (TActorIterator<AEnemySpawner> It(GetWorld()); It; ++It)
+	{
+		It->SpawnInterval *= Sooner;
+		It->MaxAlive += FMath::FloorToInt32(Later / 2.f); // One more monster at a time on nights 3, 5 and 7.
+	}
+	UE_LOG(LogThirdShift, Display, TEXT("Night %d: breakers every %.0f to %.0f s"), Night, BreakIntervalMin, BreakIntervalMax);
+}
+
 void AShiftManager::BeginPlay()
 {
 	Super::BeginPlay();
@@ -54,6 +72,16 @@ void AShiftManager::BeginPlay()
 	const int32 WantedSeed = MenuSeed != 0 ? MenuSeed : Seed;
 	ActiveSeed = WantedSeed != 0 ? WantedSeed : FMath::RandRange(1, 999999);
 	UE_LOG(LogThirdShift, Display, TEXT("Shift started with seed %d"), ActiveSeed);
+	ApplyNight(GameMode ? UGameplayStatics::GetIntOption(GameMode->OptionsString, TEXT("Night"), 1) : 1);
+	// Tell the player which night it is, once he stands in the office.
+	FTimerHandle NightMessage;
+	GetWorldTimerManager().SetTimer(NightMessage, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		if (AGuardCharacter* Guard = Cast<AGuardCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
+		{
+			Guard->ShowMessage(FText::Format(NSLOCTEXT("ShiftManager", "Night", "NIGHT {0} OF 7"), Night), 4.f);
+		}
+	}), 1.5f, false);
 
 	BreakStream.Initialize(ActiveSeed);
 	for (TActorIterator<AShiftRoom> It(GetWorld()); It; ++It)

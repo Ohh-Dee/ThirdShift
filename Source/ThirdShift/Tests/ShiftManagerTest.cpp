@@ -126,4 +126,19 @@ bool FShiftSeedTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FNightsTest, "ThirdShift.ShiftManager.Nights", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FNightsTest::RunTest(const FString&)
+{
+	FTestWorld World;
+	AShiftManager* First = World.Spawn<AShiftManager>();
+	AShiftManager* Last = World.Spawn<AShiftManager>();
+	First->ApplyNight(1);
+	Last->ApplyNight(9);
+	TestEqual(TEXT("Night 1 keeps the level's numbers"), First->BreakIntervalMin, 40.f);
+	TestEqual(TEXT("There are 7 nights"), Last->Night, 7);
+	TestTrue(TEXT("Night 7: breakers break about twice as often"), Last->BreakIntervalMin < 22.f && Last->BreakIntervalMax < 40.f);
+	TestTrue(TEXT("Night 7: power drains faster"), Last->BaseDrain > First->BaseDrain * 1.3f);
+	return true;
+}
+
 #endif

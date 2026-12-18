@@ -77,6 +77,9 @@ protected:
 	};
 	TArray<FLitButton> LitButtons;
 
+	/** Change the words on a button made by MakeButton. */
+	void SetButtonText(const UButton* Button, const FText& Text);
+
 	UPROPERTY(Transient)
 	TObjectPtr<USettingsMenuWidget> Settings;
 };
@@ -90,6 +93,10 @@ class THIRDSHIFT_API UMainMenuWidget : public UMenuWidget
 public:
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UButton> StartButton;
+
+	/** Only from night 2 on: start the week again at night 1. */
+	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Menu", meta = (BindWidgetOptional))
+	TObjectPtr<UButton> FirstNightButton;
 
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Menu", meta = (BindWidgetOptional))
 	TObjectPtr<UEditableTextBox> SeedBox;
@@ -109,6 +116,9 @@ protected:
 private:
 	UFUNCTION()
 	void HandleStart();
+
+	UFUNCTION()
+	void HandleFirstNight();
 
 	UFUNCTION()
 	void HandleQuit();
