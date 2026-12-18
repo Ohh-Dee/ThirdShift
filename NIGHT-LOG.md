@@ -946,3 +946,36 @@ the game (I only looked at their spectrograms).
 **Oscar, in the editor:**
 1. Play `L_Night_Systems`, walk to the office door and press E on the red button. Listen to the slam.
 2. Too fast or too slow? Open `BP_NightSafeDoor`, Class Defaults, ThirdShift|Door: Close Time, Move Time (opening), Slam Bounce.
+
+
+## 9.9 Bullet holes, computers that break, windows that shatter (2026-12-17)
+**What I did**
+- **Bullet holes.** Every shot leaves a hole on walls, floors, doors and furniture (not on people). The pistol makes a
+  7 cm hole with a torn rim, cracks and soot; each shotgun pellet makes a small 3.5 cm chip. Two looks of each, turned at
+  random. They are decals (a picture projected onto the surface, with a normal map so they look dented). A hole in a door goes
+  up with the door. They fade away after 90 seconds, so there are never too many.
+- **Computers break.** The two monitors on the hub desks are now `BP_NightComputer`. One shot: the screen bursts with a pop,
+  blue sparks light up the desk for a second, and a black hole with sharp bits of glass is left.
+- **Windows shatter.** The glass of every window in the office walls is now its own actor, `BP_NightWindowPane`. One shot:
+  it shatters with a loud crash, 18 shards fall to the floor (and are cleaned up after 10 s), and jagged teeth of glass stay in
+  the frame. Monsters hear it from 22 m away. You see and shoot through the broken window, but nobody climbs through it.
+
+**Files:** new `ShootableProp.h/.cpp` (the C++ for anything that breaks) and test `ThirdShift.Props.Shootable`; `Weapon.h/.cpp`,
+`WeaponData.h` (`HoleDecals`, `HoleSize`, `HoleLifeSpan`); `make_products.py` (T_TS_BulletHoles and its normal map),
+`build_nature_materials.py` (M_TS_BulletHole and four instances), `make_room_kit.py` (SM_WallWindowFrame_200, SM_WindowPane,
+SM_WindowPane_Broken, three shards), `make_office.py` (SM_CRTMonitor_Broken), `make_sounds.py` (GlassShatter, ScreenBurst),
+`ts_level.py` (window walls get a pane), `build_systems_level.py`, `build_blueprints.py`, and a `shootat:x,y,z` view in the screenshot tool.
+
+**Choices**
+- Only the monitors on the hub desks break. The ones inside the shift room's variants stay whole: those rooms swap in and out,
+  and a broken screen would come back whole when the room returns.
+- A window breaks as one piece (both halves), because one actor holds both.
+- Holes do not show on glass (Unreal cannot paint decals on see-through surfaces).
+
+**Tested:** builds, 26 of 26 tests pass. In the game level I shot a window, a monitor and a wall (with both guns) and
+looked at the pictures: the glass shatters, the screen goes black, the holes show. **Not tested:** the sounds in the game.
+
+**Oscar, in the editor:**
+1. Any other thing can break too: make a Blueprint with parent class `ShootableProp`, set its Mesh, Broken Mesh, Break Sound,
+   and Health in Class Defaults. For glass, also fill Shard Meshes with `SM_GlassShard_A/B/C`.
+2. Holes too big or small: open `BP_NightPistol` or `BP_NightShotgun`, Class Defaults, Data, Hole Size.

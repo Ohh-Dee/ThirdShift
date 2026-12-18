@@ -435,7 +435,8 @@ def security_desk():
 
 # --- On the desks ---
 
-def crt_monitor(name, part):
+def crt_monitor(name, part, broken=False):
+    """broken: 9.9, shot. The glass is gone apart from a few sharp pieces in the corners, and you look into the dark tube."""
     m = Model(name, nice=True)
     turned(m, "Beige", (0, 0, 0), [(13.6, 0), (14, 0.5), (13.6, 1.8), (11, 2.8), (7.5, 4.2), (6.5, 6), (0.01, 6)], 36)
     m.loft([((13.2, 0, 22.5), 20.6, 16.6), ((8, 0, 22.5), 20.6, 16.6), ((6, 0, 22.5), 19.4, 15.4), ((-4, 0, 22.2), 18, 14), ((-14, 0, 21.4), 13.5, 10.8), ((-21, 0, 21), 12.2, 9.8), ((-22, 0, 21), 11.4, 9)], "Beige", sides=40, square=9)
@@ -456,7 +457,15 @@ def crt_monitor(name, part):
     def glass(u, v):
         y, z = (u - 0.5) * 2, (v - 0.5) * 2
         return (15.9 - 1.5 * (y * y + z * z) / 2 - 0.2, y * wide * 1.015, cz + z * tall * 1.015)
-    sheet(m, "MonitorScreen", glass, 14, 12, lambda u, v: (1 - u, (0.5 if part == 0 else 0.0) + v * 0.5))
+    if not broken:
+        sheet(m, "MonitorScreen", glass, 14, 12, lambda u, v: (1 - u, (0.5 if part == 0 else 0.0) + v * 0.5))
+    else:
+        rng = random.Random(13)
+        m.box((13.7, 0, cz), (0.4, wide * 2, tall * 2), "Void")                 # The inside of the tube, black and burnt.
+        for (y, z, sy, sz) in ((-1, -1, 1, 1), (1, -1, -1, 1), (-1, 1, 1, -1), (1, 1, -1, -1), (0, -1, 1, 1), (0, 1, -1, -1)):
+            for k in range(3):
+                spot = (14.4, y * wide * 0.82 + sy * rng.uniform(0, 4), z * tall * 0.78 + sz * rng.uniform(0, 4))
+                m.cylinder(spot, rng.uniform(2.5, 5.5), 0.3, "Glass", axis="x", sides=3, turn=(0, -90 + rng.uniform(-8, 8), rng.uniform(-10, 10)))
     for i in range(4):
         m.box((16.9, 6 + i * 3, 8.3), (0.8, 2, 1), "Beige", bevel=0.25, steps=2)
     m.cylinder((16.9, -13.5, 8.3), 0.45, 0.6, "LightGreen", axis="x", sides=12)
@@ -713,6 +722,7 @@ office_desk()
 security_desk()
 crt_monitor("SM_CRTMonitor", 0)
 crt_monitor("SM_CRTMonitor_B", 1)
+crt_monitor("SM_CRTMonitor_Broken", 1, broken=True)
 keyboard()
 phone()
 mug()

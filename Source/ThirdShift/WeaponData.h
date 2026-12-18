@@ -9,6 +9,7 @@
 class UAnimMontage;
 class UAnimationAsset;
 class UNiagaraSystem;
+class UMaterialInterface;
 class USoundBase;
 
 /** All the numbers that make one gun different from another. */
@@ -97,6 +98,14 @@ struct THIRDSHIFT_API FWeaponData
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
 	TObjectPtr<UNiagaraSystem> ImpactEffect;
+
+	/** Bullet holes left on walls and things (decal materials). One is picked at random for each hit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	TArray<TObjectPtr<UMaterialInterface>> HoleDecals;
+
+	/** How wide a hole is, in cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	float HoleSize = 6.f;
 
 	/** The gun's own movement when it fires, such as the slide or the pump. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")

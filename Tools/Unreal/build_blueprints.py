@@ -55,13 +55,17 @@ def weapon(name, mesh, **data):
     return bp.generated_class()
 
 
+def holes(kind):
+    return [ts.load(ts.GENERATED + "/Materials/MI_TS_BulletHole_%s_%s" % (kind, v)) for v in "AB"]
+
+
 def weapons():
     """Everything here comes from Oscar's BP_Guard: models, numbers, sockets and animations."""
     anims = "/Game/ThirdShift/Animation/"
     return [
         # The pistol model is in Content/M1911, which is not on GitHub.
         weapon("BP_NightPistol", "/Game/M1911/Meshes/SkeletalMesh/Custom/SK_M1911_Fire",
-               weapon_name="M1911", flash_size=0.7, magazine_size=7, start_reserve=28, max_reserve=42,
+               weapon_name="M1911", flash_size=0.7, hole_size=7.0, hole_decals=holes("Pistol"), magazine_size=7, start_reserve=28, max_reserve=42,
                reload_time=2.0, loads_one_at_a_time=False, pellet_count=1, spread_degrees=0.0,
                damage_per_pellet=2.0, fire_delay=0.15, hand_socket="PistolSocket", holster_socket="HolsterSocket",
                fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
@@ -70,7 +74,7 @@ def weapons():
                fire_sound=sound("PistolShot"),      # Oscar's SW_PistolShot stays in the project; he found it too much like a BB gun.
                shell_class=ts.load("/Game/ThirdShift/Blueprints/BP_ShellCasing").generated_class()),
         weapon("BP_NightShotgun", "/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun",
-               weapon_name="Shotgun", flash_size=1.4, magazine_size=6, start_reserve=12, max_reserve=24,
+               weapon_name="Shotgun", flash_size=1.4, hole_size=3.5, hole_decals=holes("Shotgun"), magazine_size=6, start_reserve=12, max_reserve=24,
                reload_time=0.85, loads_one_at_a_time=True, pellet_count=8, spread_degrees=4.0,
                damage_per_pellet=1.0, fire_delay=0.9, hand_socket="ShotgunSocket", holster_socket="ShotgunBackSocket",
                fire_montage=ts.load(anims + "AM_ShotgunFire"),
@@ -234,6 +238,26 @@ def safe_door():
     ts.finish(bp)
 
 
+def shootables():
+    """9.9: things that break when shot. A computer screen bursts with sparks; a window pane shatters."""
+    bp, cdo = ts.blueprint("BP_NightComputer", unreal.ShootableProp)
+    cdo.get_editor_property("mesh").set_editor_property("static_mesh", ts.load(MESHES + "SM_CRTMonitor_B"))
+    ts.set_all(cdo, health=1.0, broken_mesh=ts.load(MESHES + "SM_CRTMonitor_Broken"), spark_time=1.2, break_sound=sound("ScreenBurst"),
+               shard_meshes=[], noise_range=1200.0)
+    cdo.get_editor_property("spark").set_editor_property("relative_location", unreal.Vector(22, 0, 24))
+    ts.finish(bp)
+
+    bp, cdo = ts.blueprint("BP_NightWindowPane", unreal.ShootableProp)
+    pane = cdo.get_editor_property("mesh")
+    pane.set_editor_property("static_mesh", ts.load(MESHES + "SM_WindowPane"))
+    glass = ts.load("/Game/AdvancedGlassPack/Materials/02_Dirty/_Examples/M_Glass_Dirty_03")   # Fab pack, as on the old windows.
+    if glass:
+        pane.set_editor_property("override_materials", [glass])
+    ts.set_all(cdo, health=1.0, broken_mesh=ts.load(MESHES + "SM_WindowPane_Broken"), still_blocks_pawns=True, shard_count=18, shard_life=10.0,
+               shard_meshes=[ts.load(MESHES + "SM_GlassShard_" + k) for k in "ABC"], break_sound=sound("GlassShatter"), noise_range=2200.0)
+    ts.finish(bp)
+
+
 def small_things():
     bp, cdo = ts.blueprint("BP_NightAmmoBox", unreal.AmmoBox)
     ts.clear_components(bp)
@@ -389,6 +413,7 @@ enemy()
 eye_carrier()
 mannequin()
 safe_door()
+shootables()
 small_things()
 shift_manager()      # Also makes the bosses, which the lost places need.
 lost_places()

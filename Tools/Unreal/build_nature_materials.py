@@ -176,9 +176,27 @@ def bottles():
         ts.save(made)
 
 
+def bullet_holes():
+    """9.9: decals for bullet holes. One picture holds four holes (2 x 2); each instance shows one of them (TileU, TileV)."""
+    m = Recipe("M_TS_BulletHole", material_domain=unreal.MaterialDomain.MD_DEFERRED_DECAL, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT)
+    tile = m.formula("return UV * 0.5 + float2(U, V) * 0.5;", unreal.CustomMaterialOutputType.CMOT_FLOAT2,
+                     UV=m.node(unreal.MaterialExpressionTextureCoordinate), U=m.number("TileU", 0.0), V=m.number("TileV", 0.0))
+    color = m.link(tile, m.node(unreal.MaterialExpressionTextureSample, texture=ts.load(TEXTURES + "BulletHoles")), "UVs")
+    dent = m.link(tile, m.node(unreal.MaterialExpressionTextureSample, texture=ts.load(TEXTURES + "BulletHoles_N"),
+                              sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL), "UVs")
+    m.out(OUT.MP_BASE_COLOR, color, "RGB")
+    m.out(OUT.MP_OPACITY, color, "A")
+    m.out(OUT.MP_NORMAL, dent, "RGB")
+    m.out(OUT.MP_ROUGHNESS, m.node(unreal.MaterialExpressionConstant, r=0.8))
+    parent = m.finish()
+    for name, u, v in (("Pistol_A", 0, 0), ("Pistol_B", 1, 0), ("Shotgun_A", 0, 1), ("Shotgun_B", 1, 1)):
+        instance("BulletHole_" + name, parent, (), [("TileU", u), ("TileV", v)])
+
+
 needles()
 light_beam()
 bottles()
 weather()
 aurora()
+bullet_holes()
 unreal.log("NATURE MATERIALS OK")

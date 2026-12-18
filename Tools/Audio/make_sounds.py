@@ -163,6 +163,31 @@ def heavy_door():
     save("SafeDoorSlam", np.tanh(1.4 * room(boom + body + crack + ring + bounce, 1.2, 2500, 0.45)))
 
 
+def breaking():
+    """9.9: a window shatters (a crack, a burst of bright tinkles, pieces landing), and a monitor bursts (the tube pops
+    inward with a thud, then sparks crackle)."""
+    t = time(1.6)
+    crack = noise(1.6, 1500, 12000) * np.exp(-t * 70)
+    tinkles = np.zeros_like(t)
+    for _ in range(70):
+        start = rng.uniform(0.0, 0.25) + rng.exponential(0.12)
+        at = np.maximum(t - start, 0)
+        tinkles += (t > start) * rng.uniform(0.2, 1) * tone(t, rng.uniform(2500, 9000)) * np.exp(-at * rng.uniform(25, 60))
+    for _ in range(25):                                              # Pieces landing on the floor.
+        start = rng.uniform(0.35, 1.0)
+        at = np.maximum(t - start, 0)
+        tinkles += (t > start) * rng.uniform(0.1, 0.4) * (noise(1.6, 2000, 9000) * np.exp(-at * 90) + tone(t, rng.uniform(3000, 7000)) * np.exp(-at * 50))
+    save("GlassShatter", room(crack * 1.3 + tinkles * 0.5, 0.6, 6000, 0.3))
+
+    t = time(1.4)
+    pop = (tone(t, 60 + 120 * np.exp(-t * 40)) * 1.2 + noise(1.4, 200, 4000)) * np.exp(-t * 30)
+    glass = noise(1.4, 3000, 11000) * np.exp(-t * 18) * 0.5
+    sparks = noise(1.4, 2000, 12000) * (rng.random(len(t)) < 0.004 + 0.02 * np.exp(-t * 3)) * 3
+    sparks = band(sparks, 1500, 12000) * np.clip(1 - t / 1.3, 0, 1)
+    hum = tone(t, 120) * 0.15 * np.exp(-t * 6)
+    save("ScreenBurst", room(pop + glass + sparks + hum, 0.5, 4000, 0.25))
+
+
 def it_knows():
     """The demi-boss arrives: a low breath that turns into a scream far away."""
     t = time(3.4)
@@ -462,7 +487,7 @@ beep("RepairDone", (880, 0.1), (1109, 0.1), (1319, 0.22))
 morning_chime()
 room_shift()
 door_thud()
-for make in (safe_door, heavy_door, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder,
+for make in (safe_door, heavy_door, breaking, it_knows, flashlight, ammo_pickup, leave_place, wind, drone, electric_buzz, snow_wind, rain, thunder,
              zombie_voices, guns, guard_sounds, clipboard_sounds):
     make()
 

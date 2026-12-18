@@ -40,6 +40,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ShowOnlyInnerProperties))
 	FWeaponData Data;
 
+	/** Seconds a bullet hole stays before it fades away. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon", meta = (ClampMin = "6"))
+	float HoleLifeSpan = 90.f;
+
 	UPROPERTY(BlueprintReadOnly, Category = "ThirdShift|Weapon")
 	int32 AmmoInMagazine = 0;
 
@@ -83,6 +87,7 @@ protected:
 
 private:
 	void FirePellet(const FVector& Start, const FVector& Direction);
+	void LeaveHole(const FHitResult& Hit) const;
 	void EjectShell() const;
 	void ShowFlash(const FVector& Direction);
 	void HideFlash();

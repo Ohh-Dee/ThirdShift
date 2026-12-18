@@ -93,7 +93,8 @@ def furniture():
     def put(label, mesh, x, y, yaw=0, z=0):
         return piece(label, mesh, (x, y, z), yaw, "Props")
     def screen(label, x, y, yaw):
-        put(label, "SM_CRTMonitor_B", x, y, yaw, 75).set_editor_property("tags", ["ShiftLight"])  # Goes dark in a blackout.
+        # 9.9: a computer you can shoot. Goes dark in a blackout (the tag).
+        place("BP_NightComputer", label, (x, y, 75), yaw, "Props").set_editor_property("tags", ["ShiftLight"])
 
     # Hub
     put("Desk_A", "SM_OfficeDesk", 900, 250, 180)

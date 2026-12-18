@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "Weapon.h"
+#include "Components/DecalComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -125,6 +126,28 @@ void AWeapon::FirePellet(const FVector& Start, const FVector& Direction)
 	if (Data.ImpactEffect)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Data.ImpactEffect, Hit.ImpactPoint, Hit.ImpactNormal.Rotation());
+	}
+	LeaveHole(Hit);
+}
+
+void AWeapon::LeaveHole(const FHitResult& Hit) const
+{
+	// No holes in people or monsters, and none in things that are already gone.
+	UPrimitiveComponent* Surface = Hit.GetComponent();
+	if (Data.HoleDecals.IsEmpty() || !Surface || Cast<APawn>(Hit.GetActor()) || !Surface->bReceivesDecals || !IsValid(Hit.GetActor()) || Hit.GetActor()->IsHidden())
+	{
+		return;
+	}
+	UMaterialInterface* Hole = Data.HoleDecals[FMath::RandRange(0, Data.HoleDecals.Num() - 1)];
+	// A decal is a box that paints on whatever is inside it, along its X axis. So: X into the wall, turned at random.
+	FRotator Facing = (-Hit.ImpactNormal).Rotation();
+	Facing.Roll = FMath::FRandRange(0.f, 360.f);
+	const float Size = Data.HoleSize * FMath::FRandRange(0.85f, 1.15f);
+	// Attached, so a hole in a door goes up with the door. It fades out after a while, so there are never too many.
+	if (UDecalComponent* Decal = UGameplayStatics::SpawnDecalAttached(Hole, FVector(4.f, Size / 2.f, Size / 2.f), Surface, NAME_None, Hit.ImpactPoint, Facing, EAttachLocation::KeepWorldPosition, HoleLifeSpan))
+	{
+		Decal->SetFadeScreenSize(0.0015f);
+		Decal->SetFadeOut(HoleLifeSpan - 5.f, 5.f, false);
 	}
 }
 

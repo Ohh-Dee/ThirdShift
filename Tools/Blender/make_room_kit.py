@@ -6,9 +6,13 @@ Walls run along Y, are 20 thick and 300 tall, and look the same from both sides.
 Exceptions, because they are easier to place: a floor's pivot is on top, and ceiling pieces have theirs where they touch the ceiling.
 """
 import os
+import math
+import bmesh
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mathutils import Matrix
 from ts_blender import Model, start
 
 HEIGHT, THICK = 300, 20
@@ -49,9 +53,11 @@ def wall_door():
     m.export()
 
 
-def wall_window():
-    """200 wide, with a window of 160 x 120. The glass stops bullets and zombies, but not the view."""
-    m = Model("SM_WallWindow_200")
+def wall_window(glass=True):
+    """200 wide, with a window of 160 x 120. The glass stops bullets and zombies, but not the view.
+    glass=False: SM_WallWindowFrame_200, the same wall without glass and with a hole in its collision. BP_NightWindowPane
+    fills the hole with glass you can shoot (9.9)."""
+    m = Model("SM_WallWindow_200" if glass else "SM_WallWindowFrame_200")
     half, low, high = 80, 100, 220
     for side in (-1, 1):
         wall_part(m, min(side * half, side * 100), max(side * half, side * 100), 0, HEIGHT)
@@ -61,9 +67,61 @@ def wall_window():
     for z in (low + 1, high - 1):
         m.box((0, 0, z), (THICK + (9 if z < 150 else 5), half * 2 + 10, 5), "Metal", bevel=0.6)
     m.box((0, 0, (low + high) / 2), (5, 4, high - low), "Metal")
-    m.box((0, 0, (low + high) / 2), (1, half * 2 - 6, high - low - 6), "WindowGlass")
-    m.collide((0, 0, HEIGHT / 2), (THICK, 200, HEIGHT))
+    if glass:
+        m.box((0, 0, (low + high) / 2), (1, half * 2 - 6, high - low - 6), "WindowGlass")
+        m.collide((0, 0, HEIGHT / 2), (THICK, 200, HEIGHT))
+    else:
+        for side in (-1, 1):
+            m.collide((0, side * (half + 100) / 2, HEIGHT / 2), (THICK, 100 - half, HEIGHT))
+        m.collide((0, 0, low / 2), (THICK, half * 2, low))
+        m.collide((0, 0, (high + HEIGHT) / 2), (THICK, half * 2, HEIGHT - high))
+        m.collide((0, 0, (low + high) / 2), (THICK, 4, high - low))   # The bar in the middle.
     m.export()
+
+
+def shard(m, center, size, spin, slot="WindowGlass", thick=1.0):
+    """A flat triangle of glass, facing along X, turned by spin degrees within its own plane."""
+    piece = bmesh.new()
+    bmesh.ops.create_cone(piece, cap_ends=True, segments=3, radius1=size, radius2=size, depth=thick)
+    piece.transform(Matrix.Rotation(math.radians(spin), 4, "Z"))
+    m._add(piece, center, (0, -90, 0), slot)
+
+
+def window_panes():
+    """9.9: the glass of SM_WallWindowFrame_200, whole and broken, and the shards that fall out. Pivot as the wall piece's."""
+    rng = random.Random(9)
+    low, high = 103, 217
+    panes = ((-77, -2), (2, 77))
+    m = Model("SM_WindowPane")
+    for y1, y2 in panes:
+        m.box((0, (y1 + y2) / 2, (low + high) / 2), (1, y2 - y1, high - low), "WindowGlass")
+    m.collide((0, 0, (low + high) / 2), (3, 154, high - low))
+    m.export()
+
+    # Broken: jagged teeth of glass still stuck in the frame, pointing in from every edge.
+    m = Model("SM_WindowPane_Broken")
+    for y1, y2 in panes:
+        for along in range(4):
+            for edge in ("bottom", "top", "left", "right"):
+                long = rng.uniform(6, 24)
+                wide = rng.uniform(6, 14)
+                if edge in ("bottom", "top"):
+                    y = y1 + (along + rng.uniform(0.2, 0.8)) * (y2 - y1) / 4
+                    z = low + long / 3 if edge == "bottom" else high - long / 3
+                    spin = rng.uniform(-30, 30) + (180 if edge == "bottom" else 0)     # A tip points into the opening.
+                else:
+                    y = y1 + long / 3 if edge == "left" else y2 - long / 3
+                    z = low + (along + rng.uniform(0.2, 0.8)) * (high - low) / 4
+                    spin = rng.uniform(-30, 30) + (90 if edge == "left" else -90)
+                shard(m, (0, y, z), wide, spin)
+    m.collide((0, 0, (low + high) / 2), (3, 154, high - low))
+    m.export()
+
+    for name, size in (("A", 9), ("B", 6), ("C", 4)):
+        m = Model("SM_GlassShard_" + name)
+        shard(m, (0, 0, 0), size, 0, thick=0.8)
+        m.collide((0, 0, 0), (1, size * 1.4, size * 1.4))
+        m.export()
 
 
 def door():
@@ -137,6 +195,8 @@ for size in (100, 200, 400):
     wall(size)
 wall_door()
 wall_window()
+wall_window(glass=False)
+window_panes()
 door()
 door_blocker()
 floor()

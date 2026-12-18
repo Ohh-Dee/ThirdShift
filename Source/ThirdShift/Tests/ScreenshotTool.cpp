@@ -15,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LostPlace.h"
 #include "SafeDoor.h"
+#include "Weapon.h"
 #include "SecurityDesk.h"
 #include "GameFramework/Character.h"
 #include "ShiftEnemy.h"
@@ -144,6 +145,20 @@ bool FScreenshotTool::RunTest(const FString&)
 			{
 				Cast<AGuardCharacter>(Controller->GetPawn())->Fire();
 				UGameplayStatics::SetGlobalTimeDilation(World, 0.001f); // Nearly stop time, or the flash is gone before the picture.
+				return true;
+			}
+			// "shootat:x,y,z" = the gun in his hand fires once straight at that spot, from 70 cm away (holes, things that break).
+			if (View.StartsWith(TEXT("shootat:")))
+			{
+				TArray<FString> Part;
+				View.RightChop(8).ParseIntoArray(Part, TEXT(","));
+				const FVector Target(FCString::Atof(*Part[0]), FCString::Atof(*Part[1]), FCString::Atof(*Part[2]));
+				AGuardCharacter* Guard = Cast<AGuardCharacter>(Controller->GetPawn());
+				const FVector Start = Target + (Guard->GetActorLocation() + FVector(0, 0, 60) - Target).GetSafeNormal() * 70.f;
+				if (AWeapon* Gun = Guard->GetEquippedWeapon())
+				{
+					Gun->Fire(Start, (Target - Start).GetSafeNormal());
+				}
 				return true;
 			}
 			if (View == TEXT("doors"))

@@ -41,6 +41,10 @@ def place(what, label, location=(0, 0, 0), yaw=0, folder=None, **properties):
 
 
 def piece(label, mesh, location, yaw=0, folder="Walls"):
+    if mesh == "SM_WallWindow_200":
+        # 9.9: the glass is its own actor now, so it can be shot to pieces. The wall keeps a hole for it.
+        place("BP_NightWindowPane", label + "_Glass", location, yaw, folder)
+        mesh = "SM_WallWindowFrame_200"
     actor = place(unreal.StaticMeshActor, label, location, yaw, folder)
     actor.static_mesh_component.set_static_mesh(ts.load(mesh if mesh.startswith("/") else kit.MESHES + mesh))
     glass = actor.static_mesh_component.get_material_index("WindowGlass")

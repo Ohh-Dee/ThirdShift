@@ -295,8 +295,56 @@ def ammo_labels():
     sheet.save(os.path.join(OUT, "T_TS_AmmoLabels.png"))
 
 
+def bullet_holes():
+    """9.9: T_TS_BulletHoles (color, alpha = where the decal shows) and T_TS_BulletHoles_N (dents), 1024 square, 2 x 2:
+    top left and right = pistol holes (a deep round hole, a torn rim pushed out, cracks and soot around it), bottom left and
+    right = shotgun pellet marks (smaller, shallower, more chipped). Each picture is 512 across = 1 decal."""
+    size = 512
+    color = np.zeros((1024, 1024, 4), np.float32)
+    height = np.zeros((1024, 1024), np.float32)
+    rng = np.random.default_rng(45)
+    y, x = (np.mgrid[0:size, 0:size] - size / 2 + 0.5) / (size / 2)   # -1 to 1 across one picture.
+    r = np.hypot(x, y) * 0.5                                          # The hole and its cracks fill the picture.
+    a = np.arctan2(y, x)
+    for i, (big, seed) in enumerate(((True, 1), (True, 2), (False, 3), (False, 4))):
+        rng = np.random.default_rng(seed)
+        # A ragged edge: the radius wobbles with the angle.
+        wobble = sum(rng.uniform(0.02, 0.06) * np.sin(k * a + rng.uniform(0, 6.3)) for k in (3, 5, 9, 17))
+        hole = (0.16 if big else 0.10) * (1 + wobble)
+        rim = hole * (1.9 if big else 1.7)
+        # Cracks: thin lines out from the hole, at random angles, fading out.
+        cracks = np.zeros_like(r)
+        for _ in range(9 if big else 5):
+            angle = rng.uniform(-np.pi, np.pi)
+            length = rng.uniform(0.35, 0.8) if big else rng.uniform(0.2, 0.45)
+            bend = rng.uniform(-0.6, 0.6)
+            off = np.angle(np.exp(1j * (a - angle - bend * r)))
+            line = np.exp(-(off * r / 0.006) ** 2) * (r < length) * (r > hole) * (1 - r / length)
+            cracks = np.maximum(cracks, line)
+        grain = rng.normal(0, 1, (size, size)).astype(np.float32)
+        soot = np.clip(1 - (r - hole) / (rim * 1.9 - hole), 0, 1) ** 1.6 * (0.75 + 0.25 * np.tanh(grain))
+        inside = r < hole
+        torn = (r >= hole) & (r < rim)
+        alpha = np.clip(np.maximum.reduce([inside * 1.0, torn * 0.95, soot * 0.8, cracks * 0.9]), 0, 1)
+        alpha *= np.clip((1 - np.maximum(abs(x), abs(y))) / 0.12, 0, 1)      # Nothing at the border, or a decal shows a hard edge.
+        shade = np.where(inside, 0.02 + 0.03 * np.clip(r / hole, 0, 1), np.where(torn, 0.18 + 0.1 * np.tanh(grain), 0.12 + 0.2 * (1 - soot)))
+        shade = np.where(cracks > 0.3, np.minimum(shade, 0.08), shade)
+        dent = np.where(inside, -1.0 + 0.4 * (r / hole) ** 2, 0) + torn * 0.35 * np.sin(np.pi * (r - hole) / (rim - hole)) - cracks * 0.15
+        top, left = (i // 2) * size, (i % 2) * size
+        color[top:top + size, left:left + size, :3] = shade[..., None] * np.array([1.0, 0.97, 0.93])
+        color[top:top + size, left:left + size, 3] = alpha
+        height[top:top + size, left:left + size] = dent * (1.0 if big else 0.6)
+    Image.fromarray(np.uint8(np.clip(color, 0, 1) * 255), "RGBA").save(os.path.join(OUT, "T_TS_BulletHoles.png"))
+    # The normal map: which way each pixel of the dent faces. Steep slopes = strong colors.
+    dy, dx = np.gradient(height * 40)
+    normal = np.dstack([-dx, -dy, np.ones_like(height)])
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    Image.fromarray(np.uint8((normal * 0.5 + 0.5) * 255), "RGB").save(os.path.join(OUT, "T_TS_BulletHoles_N.png"))
+
+
 products()
 ammo_labels()
 vending_art()
 monitor()
+bullet_holes()
 print("PRODUCTS OK")
