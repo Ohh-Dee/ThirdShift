@@ -1241,3 +1241,17 @@ message from the screenshot tool, so tell me if it still shows up, and where.
   because the project converts materials to Substrate). I removed all of it rather than leave half a feature. The pines' ground
   is already wet and shiny (`WetGround` material). The ripples are now backlog item 10.14.
 - **Tested:** builds, 29 of 29 tests pass, pictures in the rain place.
+
+
+## 10.7: more POM (2026-12-18)
+POM (parallax occlusion mapping) makes a flat surface look deep: for every pixel the material follows your line of sight into
+a height map. Until now only our own bricks, blocks and asphalt had it. Now:
+- **Tile floors** (the pack photo `T_TileGround`): the grout between the tiles lies 1.2 cm deeper.
+- **Concrete walls and concrete:** a slight relief (0.6 and 1 cm), from the dark pits in the photo.
+- **Forest floor, soil, wet ground, snow, rock:** with the packs' own height maps (mud, snow, granite), 2.5 to 4 cm.
+How: `PHOTO_DEPTH` in `build_materials.py`. The packs' height pictures are colour textures and ours are plain numbers, and one
+texture input in a material takes only one kind, so the master material `M_TS_Surface` has two height inputs (`HeightMap`,
+`HeightPhoto`) and a switch `HeightFromPhoto`. I also fixed a hidden bug: the height was read without the surface's tiling,
+so on a tiled photo it would not have lined up with the picture.
+Without the packs (a fresh clone from GitHub) these surfaces keep our own textures without POM.
+**Tested:** pictures of floors, walls and the forest floor at a low angle.

@@ -22,6 +22,17 @@ edit = unreal.MaterialEditingLibrary
 # the wall stays one flat polygon. It costs more than a normal map, so only these surfaces use it.
 DEPTH = {"WallLower": 2.5, "Block": 2.5, "Brick": 2.5, "Asphalt": 2.0}
 
+# 10.7: POM on surfaces that show a photo from a pack: (depth in cm, height picture). None = the photo itself, whose dark
+# parts (grout between tiles, pits in concrete) then lie deeper. Only used when the packs are on this PC.
+PHOTO_DEPTH = {
+    "Floor": (1.2, None), "Wall": (0.6, None), "Concrete": (1.0, None),
+    "ForestFloor": (3.0, "/Game/Advanced_Auto_Material/Textures/Ground/Brown_Mud/T_brown_mud_rocks_01_disp_4k"),
+    "Soil": (3.0, "/Game/Advanced_Auto_Material/Textures/Ground/Brown_Mud/T_brown_mud_rocks_01_disp_4k"),
+    "WetGround": (2.5, "/Game/Advanced_Auto_Material/Textures/Ground/Brown_Mud/T_brown_mud_rocks_01_disp_4k"),
+    "Snow": (2.5, "/Game/Advanced_Auto_Material/Textures/Snow/Adv_Snow/T_Adv_Snow_Height"),
+    "Rock": (4.0, "/Game/Advanced_Auto_Material/Textures/Rocks/Jagged_Granite_Cliff_Face/T_Jagged_Granite_Cliff_Face_Height"),
+}
+
 # How strong the small bumps are, 0 to 1. Clothes and skin would look like knitted rope with the full strength.
 BUMPS = {"Uniform": 0.3, "Trousers": 0.3, "Vest": 0.35, "VestTrim": 0.35, "Glove": 0.3, "Hair": 0.6, "Skin": 0.12, "Lips": 0.1,
          # Smooth paint, plastic and glass. With the full strength they look like plaster.
@@ -198,13 +209,13 @@ int Steps = (int)lerp(40, 10, saturate(V.z));
 float2 Dx = ddx(UV), Dy = ddy(UV);
 float2 Move = -V.xy / max(V.z, 0.2) * Depth / Steps;
 float2 P = UV;
-float Layer = 1, Before = 1, H = HeightMap.SampleGrad(HeightMapSampler, P, Dx, Dy).r;
+float Layer = 1, Before = 1, H = HeightMap.SampleGrad(HeightMapSampler, P * Tile, Dx * Tile, Dy * Tile).r;
 for (int i = 0; i < Steps && H < Layer; i++)
 {
     Before = Layer - H;
     P += Move;
     Layer -= 1.0 / Steps;
-    H = HeightMap.SampleGrad(HeightMapSampler, P, Dx, Dy).r;
+    H = HeightMap.SampleGrad(HeightMapSampler, P * Tile, Dx * Tile, Dy * Tile).r;
 }
 // The hit lies between the last two layers.
 float After = H - Layer;
@@ -219,19 +230,29 @@ def depth_uv(material, node, link, number):
                 transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
                 transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
     link(node(unreal.MaterialExpressionCameraVectorWS, -2400, -350), view, "")
-    height = node(unreal.MaterialExpressionTextureObjectParameter, -2200, -200, parameter_name="HeightMap",
-                  texture=ts.load(TEXTURES + "/T_TS_Block_H"), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
-    inputs = []
-    for name in ("UV", "ViewDir", "HeightMap", "Depth"):
-        pin = unreal.CustomInput()
-        pin.set_editor_property("input_name", name)
-        inputs.append(pin)
-    walk = node(unreal.MaterialExpressionCustom, -1900, -350, code=WALK, inputs=inputs, description="POM",
-                output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT2)
-    link(flat, walk, "UV")
-    link(view, walk, "ViewDir")
-    link(height, walk, "HeightMap")
-    link(number("Depth", 0.0125, -2200, 0), walk, "Depth")
+    # Our height maps are plain numbers ("masks"); the packs' are colour pictures (sRGB). A texture input takes only one kind,
+    # so there are two walkers, and HeightFromPhoto picks one (10.7).
+    walkers = []
+    for y, parameter, default, sampler in ((-200, "HeightMap", "/T_TS_Block_H", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),
+                                           (-50, "HeightPhoto", "/T_TS_Paint", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)):
+        height = node(unreal.MaterialExpressionTextureObjectParameter, -2200, y, parameter_name=parameter,
+                      texture=ts.load(TEXTURES + default), sampler_type=sampler)
+        inputs = []
+        for name in ("UV", "ViewDir", "HeightMap", "Depth", "Tile"):
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", name)
+            inputs.append(pin)
+        walk = node(unreal.MaterialExpressionCustom, -1900, y - 150, code=WALK, inputs=inputs, description="POM",
+                    output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+        link(flat, walk, "UV")
+        link(view, walk, "ViewDir")
+        link(height, walk, "HeightMap")
+        link(number("Depth", 0.0125, -2200, 0), walk, "Depth")
+        link(number("Tiling", 1.0, -2200, 100), walk, "Tile")
+        walkers.append(walk)
+    walk = node(unreal.MaterialExpressionStaticSwitchParameter, -1750, -300, parameter_name="HeightFromPhoto", default_value=False)
+    link(walkers[1], walk, "True")
+    link(walkers[0], walk, "False")
     switch = node(unreal.MaterialExpressionStaticSwitchParameter, -1600, -400, parameter_name="UseDepth", default_value=False)
     link(walk, switch, "True")
     link(flat, switch, "False")
@@ -442,6 +463,12 @@ def build_instance(master, name, settings):
         edit.set_material_instance_vector_parameter_value(instance, "Tint", unreal.LinearColor(*photo_tint, 1))
         edit.set_material_instance_scalar_parameter_value(instance, "Roughness", photo_rough)
     edit.set_material_instance_scalar_parameter_value(instance, "Tiling", photo[5] if found else TILES.get(name, 1.0))
+    deep = PHOTO_DEPTH.get(name) if found else None
+    if deep and (deep[1] is None or ts.assets.does_asset_exist(deep[1])):
+        edit.set_material_instance_texture_parameter_value(instance, "HeightPhoto", ts.load(deep[1] or photo[0]))
+        edit.set_material_instance_scalar_parameter_value(instance, "Depth", deep[0] / 200.0)
+        edit.set_material_instance_static_switch_parameter_value(instance, "UseDepth", True)
+        edit.set_material_instance_static_switch_parameter_value(instance, "HeightFromPhoto", True)
     edit.set_material_instance_static_switch_parameter_value(instance, "UseOrm", bool(found and photo[2]))
     edit.update_material_instance(instance)
     ts.save(instance)

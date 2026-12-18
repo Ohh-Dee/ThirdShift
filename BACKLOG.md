@@ -132,7 +132,7 @@ Baseline: Oscar's own Blueprints, Animation Blueprints and input files. Copy the
       like the boxes in the office ammo locker.
 - [x] 10.5 The SMG model needs more detail.
 - [x] 10.6 SMG max reserve ammo from 120 to 240 (`smg()` in `build_blueprints.py`).
-- [ ] 10.7 More POM, so the place looks more detailed: floors, walls, ceilings.
+- [x] 10.7 More POM, so the place looks more detailed: floors, walls, ceilings.
 - [x] 10.8 Use the allowed Fab packs as well as possible (`OvergrownFactoryENV`, `BUILDINGS`, `AdvancedGlassPack`,
       `GV_FreeShrubsPack`, `Advanced_Auto_Material`). Go through everything in them and write down what is used and where.
       For example: the OvergrownFactoryENV materials (concrete, bricks, cardboard, asphalt, leak decals), and the water material
