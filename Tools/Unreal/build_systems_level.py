@@ -213,6 +213,10 @@ def gameplay():
     room = place(unreal.SafeRoom, "SafeRoom", (-400, 300, 150), doors=doors)
     room.get_editor_property("area").set_editor_property("box_extent", unreal.Vector(385, 285, 160))
     place("BP_NightAmmoBox", "AmmoBox", (-660, 34, 0), 90)       # Hangs on the wall: its back is 19 cm behind its middle.
+    place("BP_NightWeaponWall", "WeaponWall", (-790, 480, 0), 0)  # 9.11: on the west wall, guns kept from night to night.
+    # 9.10: the SMG lies on a crate in the server room.
+    piece("SMG_Crate", "SM_AmmoBox", (2450, -130, 0), 15, "Props")
+    place("BP_NightSMGPickup", "SMG_Pickup", (2450, -130, 42), 70, "Props")
 
     cameras = [place("BP_NightCamera", "Camera_" + label, spot, yaw, camera_name="CAM %02d - %s" % (i + 1, title)) for i, (label, title, spot, yaw) in enumerate((
         ("Hub", "OFFICE", (14, 1120, 270), -35),

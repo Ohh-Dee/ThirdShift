@@ -979,3 +979,38 @@ looked at the pictures: the glass shatters, the screen goes black, the holes sho
 1. Any other thing can break too: make a Blueprint with parent class `ShootableProp`, set its Mesh, Broken Mesh, Break Sound,
    and Health in Class Defaults. For glass, also fill Shard Meshes with `SM_GlassShard_A/B/C`.
 2. Holes too big or small: open `BP_NightPistol` or `BP_NightShotgun`, Class Defaults, Data, Hole Size.
+
+
+## 9.10 and 9.11 An SMG, a third weapon slot, and a weapon wall that keeps guns (2026-12-17)
+**What I did**
+- **9.10 The SMG.** Our own model of a 9 mm submachine gun like an MP5 (`SM_SMG`: steel tube receiver, curved 30-round
+  magazine, handguard, drum sight, pushed-in stock). Hold the fire button and it keeps shooting, 13 shots a second. 30 in a
+  magazine, 60 spare (up to 120 from the ammo locker), 1 damage a bullet (the pistol does 2), a little spread. Held with both
+  hands like the shotgun. Its own sharp, rattling shot sound. It lies on a crate in the **server room**.
+- **9.11 Three guns.** Key **3** (controller: d-pad down) takes out the third gun. Picking up the SMG puts it in slot 3.
+- **9.11 The weapon wall.** A steel rack with hooks on the west wall of the security office (`BP_NightWeaponWall`). Press E:
+  if the rack holds a gun you do not have and you have room, you take it; otherwise you hang up the gun in your hand. You
+  always keep at least one gun. **Guns on the wall stay there for the next nights**, also after you die or quit
+  (saved in `Saved/SaveGames/Armory.sav`). Guns you only carry are gone when the night ends, so bring the SMG home.
+
+**Files:** new `WeaponWall.h/.cpp` (the rack, its save, and `AWeaponPickup`), new test `ThirdShift.Guard.ThirdWeaponAndWall`;
+`Weapon.h/.cpp` (a gun can now be a plain model, `Body`, with its own sockets), `WeaponData.h` (`bAutomatic`, `PoseIndex`,
+`HolsterOffset`), `GuardCharacter.h/.cpp` (`GiveWeapon`, `TakeEquippedWeapon`, 3 slots, holding fire), `GuardAnimInstance.cpp`
+(the arm pose comes from the gun, not from its slot), `make_weapons.py`, `make_office.py` (`SM_WeaponRack`), `make_sounds.py`,
+`create_input.py` (new `IA_Weapon3` on key 3, in our `IMC_GuardMove`), `build_blueprints.py`, `build_systems_level.py`.
+
+**Choices**
+- Your `IA_Weapon1` and `IA_Weapon2` and `IMC_Guard` are unchanged. The third key is a new action of ours.
+- The SMG uses the pistol's fire and reload animations (there is no rifle animation in the project).
+- On its holster it hangs on the shotgun's back socket, 14 cm lower.
+- The settings menu lists the new key as "Third weapon", so it can be changed there.
+
+**Tested:** builds, 27 of 27 tests pass (the new one picks up the SMG, hangs it on the wall, checks the save, takes it back,
+and checks you keep one gun). Pictures: Jimbo aiming the SMG, the rack with pistol, shotgun and SMG on it, the SMG on its crate.
+**Not tested:** holding the fire button by hand, and how the SMG sits in his hands up close.
+
+**Oscar, in the editor:**
+1. Play `L_Night_Systems`, go to the server room, press E on the SMG. Aim and hold the left mouse button.
+2. Walk back to the security office and press E at the rack on the west wall. Quit and play again: it is still there.
+3. If the SMG sits wrong in his hands: open `BP_NightSMG`, select the Body component, and move or turn it (Details > Transform).
+4. To empty the rack: delete `Saved/SaveGames/Armory.sav`.

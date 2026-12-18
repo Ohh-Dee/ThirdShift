@@ -31,6 +31,7 @@ SOUNDS = {
     "SafeDoorClose": (0.7, "SA_TS_Room"),
     "SafeDoorSlam": (1.0, "SA_TS_Far"),
     "GlassShatter": (0.9, "SA_TS_Far"),
+    "SMGShot": (0.9, "SA_TS_Gun"),
     "ScreenBurst": (0.8, "SA_TS_Room"),       # Heard through the building.
     "ItKnows": (0.9, None),
     "Flashlight": (0.35, "SA_TS_Near"),

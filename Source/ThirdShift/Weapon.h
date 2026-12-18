@@ -29,6 +29,14 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapon")
 	TObjectPtr<USkeletalMeshComponent> Mesh;
 
+	/** Or a plain model without bones (our own SMG). When it has a mesh, its sockets are used instead of Mesh's. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapon")
+	TObjectPtr<UStaticMeshComponent> Body;
+
+	/** The model with the sockets (Muzzle, LeftHandGrip, ShellEject): Body if it has a mesh, else Mesh. */
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Weapon")
+	USceneComponent* GetModel() const;
+
 	/** The flame at the barrel. Hidden except right after a shot. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapon")
 	TObjectPtr<UStaticMeshComponent> Flash;
@@ -80,7 +88,7 @@ public:
 
 	/** Hold the gun in the hand, or put it in its holster. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapon")
-	void AttachTo(USkeletalMeshComponent* Body, bool bInHand);
+	void AttachTo(USkeletalMeshComponent* Guard, bool bInHand);
 
 protected:
 	virtual void BeginPlay() override;

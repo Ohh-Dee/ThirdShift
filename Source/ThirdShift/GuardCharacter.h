@@ -269,6 +269,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "ThirdShift|Weapons")
 	TArray<TSubclassOf<AWeapon>> WeaponClasses;
 
+	/** How many guns he can carry: keys 1, 2 and 3. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapons")
+	int32 MaxWeapons = 3;
+
 	/** Seconds without aiming before the guard puts the gun away. Aiming takes it out again. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapons")
 	float HolsterDelay = 30.f;
@@ -372,6 +376,23 @@ public:
 	/** Take out weapon 0, 1, ... from WeaponClasses. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
 	void EquipWeapon(int32 Index);
+
+	/** Pick up a gun into a free slot and take it in hand. A gun he already has gives its ammo instead. False when full. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapons")
+	bool GiveWeapon(TSubclassOf<AWeapon> WeaponClass);
+
+	/** Hand over the gun in his hand (to the weapon wall). Returns its class, or nothing if it is his last gun or reloading. */
+	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Weapons")
+	TSubclassOf<AWeapon> TakeEquippedWeapon();
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Weapons")
+	bool HasWeapon(TSubclassOf<AWeapon> WeaponClass) const;
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Weapons")
+	int32 CountWeapons() const;
+
+	UFUNCTION(BlueprintPure, Category = "ThirdShift|Weapons")
+	bool HasFreeSlot() const;
 
 	/** Look over the other shoulder. */
 	UFUNCTION(BlueprintCallable, Category = "ThirdShift|Actions")
@@ -516,6 +537,7 @@ private:
 	UPROPERTY()
 	TArray<TObjectPtr<AWeapon>> Weapons;
 	int32 EquippedIndex = INDEX_NONE;
+	bool bFireHeld = false;
 
 	UPROPERTY()
 	TObjectPtr<UGuardHUDWidget> GuardHUD;

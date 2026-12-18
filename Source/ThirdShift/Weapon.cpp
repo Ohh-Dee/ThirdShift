@@ -1,6 +1,7 @@
 // Third Shift
 
 #include "Weapon.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/DecalComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -24,6 +25,10 @@ AWeapon::AWeapon()
 	// The gun is only for show. With collision on, it would push its own guard around.
 	Mesh->SetCollisionProfileName(TEXT("NoCollision"));
 
+	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
+	Body->SetupAttachment(Mesh);
+	Body->SetCollisionProfileName(TEXT("NoCollision"));
+
 	Flash = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Flash"));
 	Flash->SetupAttachment(Mesh, MuzzleSocket);
 	Flash->SetCollisionProfileName(TEXT("NoCollision"));
@@ -40,6 +45,12 @@ AWeapon::AWeapon()
 void AWeapon::BeginPlay()
 {
 	Super::BeginPlay();
+	if (GetModel() == Body)
+	{
+		// The flame comes out of the plain model's barrel.
+		Flash->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, MuzzleSocket);
+		FlashLight->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, MuzzleSocket);
+	}
 	AmmoInMagazine = Data.MagazineSize;
 	ReserveAmmo = FMath::Min(Data.StartReserve, Data.MaxReserve);
 }
@@ -76,14 +87,14 @@ bool AWeapon::Fire(const FVector& Start, const FVector& Direction)
 		FirePellet(Start, HalfAngle > 0.f ? FMath::VRandCone(Direction, HalfAngle) : Direction.GetSafeNormal());
 	}
 
-	const FVector Muzzle = Mesh->GetSocketLocation(MuzzleSocket); // Without the socket this is the gun's origin.
+	const FVector Muzzle = GetModel()->GetSocketLocation(MuzzleSocket); // Without the socket this is the gun's origin.
 	if (Data.FireSound)
 	{
 		UGameplayStatics::PlaySoundAtLocation(this, Data.FireSound, Muzzle);
 	}
 	if (Data.MuzzleFlash)
 	{
-		UNiagaraFunctionLibrary::SpawnSystemAttached(Data.MuzzleFlash, Mesh, MuzzleSocket, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
+		UNiagaraFunctionLibrary::SpawnSystemAttached(Data.MuzzleFlash, GetModel(), MuzzleSocket, FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTarget, true);
 	}
 	ShowFlash(Direction);
 	if (Data.GunFireAnimation)
@@ -113,7 +124,7 @@ void AWeapon::FirePellet(const FVector& Start, const FVector& Direction)
 	}
 
 	// A near miss of the head counts as a headshot. Measure from the head to the path of the bullet.
-	const USkeletalMeshComponent* Body = Hit.GetActor() ? Hit.GetActor()->FindComponentByClass<USkeletalMeshComponent>() : nullptr;
+	const USkeletalMeshComponent* Victim = Hit.GetActor() ? Hit.GetActor()->FindComponentByClass<USkeletalMeshComponent>() : nullptr;
 	if (Body && Body->DoesSocketExist(HeadBone) && FMath::PointDistToSegment(Body->GetSocketLocation(HeadBone), Start, End) <= Data.HeadshotRadius)
 	{
 		Hit.BoneName = HeadBone;
@@ -182,7 +193,7 @@ void AWeapon::EjectShell() const
 	}
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	const FTransform Socket = Mesh->GetSocketTransform(EjectSocket);
+	const FTransform Socket = GetModel()->GetSocketTransform(EjectSocket);
 	const AActor* Shell = GetWorld()->SpawnActor<AActor>(Data.ShellClass, FTransform(Socket.GetRotation(), Socket.GetLocation()), Params);
 	if (UStaticMeshComponent* Case = Shell ? Shell->FindComponentByClass<UStaticMeshComponent>() : nullptr)
 	{
@@ -191,9 +202,18 @@ void AWeapon::EjectShell() const
 	}
 }
 
-void AWeapon::AttachTo(USkeletalMeshComponent* Body, bool bInHand)
+void AWeapon::AttachTo(USkeletalMeshComponent* Guard, bool bInHand)
 {
-	AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, bInHand ? Data.HandSocket : Data.HolsterSocket);
+	AttachToComponent(Guard, FAttachmentTransformRules::SnapToTargetNotIncludingScale, bInHand ? Data.HandSocket : Data.HolsterSocket);
+	if (!bInHand)
+	{
+		AddActorLocalTransform(Data.HolsterOffset);
+	}
+}
+
+USceneComponent* AWeapon::GetModel() const
+{
+	return Body && Body->GetStaticMesh() ? static_cast<USceneComponent*>(Body) : static_cast<USceneComponent*>(Mesh);
 }
 
 void AWeapon::StartReload()

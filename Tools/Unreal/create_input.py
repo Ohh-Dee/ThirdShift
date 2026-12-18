@@ -29,6 +29,7 @@ def main():
     flashlight = action("IA_Flashlight", unreal.InputActionValueType.BOOLEAN)
     shoulder = action("IA_SwitchShoulder", unreal.InputActionValueType.BOOLEAN)
     jump = action("IA_GuardJump", unreal.InputActionValueType.BOOLEAN)
+    third = action("IA_Weapon3", unreal.InputActionValueType.BOOLEAN)        # 9.11: Oscar's IA_Weapon1 and 2 are in IMC_Guard.
     context = ts.create(ts.INPUT + "/IMC_GuardMove", unreal.InputMappingContext, unreal.InputMappingContext_Factory())
     context.unmap_all()
 
@@ -50,6 +51,7 @@ def main():
         (shoulder, "Q", []),
         (flashlight, "F", []),
         (jump, "SpaceBar", []),
+        (third, "Three", []),
     ):
         mapping = unreal.EnhancedActionKeyMapping()
         ts.set_all(mapping, action=input_action, key=key(key_name), modifiers=modifiers)
@@ -62,8 +64,8 @@ def main():
 
     saved = context.get_editor_property("default_key_mappings").get_editor_property("mappings")
     unreal.log("INPUT %s" % [(m.action.get_name(), m.key.export_text(), len(m.modifiers)) for m in saved])
-    if len(saved) != 8:
-        ts.fail("expected 8 key mappings")
+    if len(saved) != 9:
+        ts.fail("expected 9 key mappings")
 
 
 def pad():
@@ -87,7 +89,8 @@ def pad():
              ("IA_GuardJump", "Gamepad_FaceButton_Bottom", []), ("IA_Interact", "Gamepad_FaceButton_Left", []),
              ("IA_Reload", "Gamepad_FaceButton_Right", []), ("IA_Aim", "Gamepad_LeftTriggerAxis", []), ("IA_Fire", "Gamepad_RightTriggerAxis", []),
              ("IA_Sprint", "Gamepad_LeftThumbstick", []), ("IA_SwitchShoulder", "Gamepad_RightThumbstick", []),
-             ("IA_Flashlight", "Gamepad_DPad_Up", []), ("IA_Weapon1", "Gamepad_DPad_Left", []), ("IA_Weapon2", "Gamepad_DPad_Right", [])]
+             ("IA_Flashlight", "Gamepad_DPad_Up", []), ("IA_Weapon1", "Gamepad_DPad_Left", []), ("IA_Weapon2", "Gamepad_DPad_Right", []),
+             ("IA_Weapon3", "Gamepad_DPad_Down", [])]
     mappings = []
     for action_name, key_name, modifiers in lines:
         mapping = unreal.EnhancedActionKeyMapping()

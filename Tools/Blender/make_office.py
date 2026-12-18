@@ -683,6 +683,27 @@ def light_beam():
     m.export()
 
 
+def weapon_rack():
+    """9.11: SM_WeaponRack, a steel rack on the wall with four pairs of hooks and a sign. Pivot at the bottom middle of its
+    back, which touches the wall; it faces +X. 180 wide, hangs from 90 to 210 cm."""
+    m = Model("SM_WeaponRack", nice=True)
+    m.box((1.5, 0, 150), (3, 180, 120), "LockerGrey", bevel=0.6)                     # The back plate
+    for z in (92, 208):
+        m.box((3.5, 0, z), (4, 184, 4), "Trim", bevel=0.5)
+    for i in range(48):                                                                 # Peg holes
+        m.cylinder((3.05, -82 + (i % 12) * 15, 100 + (i // 12) * 30 + 15), 0.6, 0.2, "Void", axis="x", sides=8)
+    for row in range(4):
+        z = 106 + row * 27
+        for y in (-45, 45):
+            m.box((7, y, z), (8, 1.4, 1.4), "Metal")                                    # A hook
+            m.box((10.6, y, z + 2), (1.2, 1.4, 4), "Metal")
+            m.box((7, y, z), (1.6, 2.4, 2.4), "Rubber")
+    m.box((3.4, 0, 214), (0.6, 70, 10), "Paper")
+    m.text("ARMORY - SIGN OUT", (3.8, 0, 214), 5, "Void", depth=0.3)
+    m.collide((4, 0, 150), (14, 180, 120))
+    m.export()
+
+
 def clipboard():
     """SM_Clipboard: the Supervisor's. The paper faces +X, the pivot is where his hand holds it (middle of the left edge)."""
     m = Model("SM_Clipboard", nice=True)
@@ -708,6 +729,7 @@ def pen():
 
 
 start()
+weapon_rack()
 clipboard()
 pen()
 light_beam()

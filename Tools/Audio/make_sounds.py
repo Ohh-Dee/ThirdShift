@@ -428,6 +428,11 @@ def guns():
     shotgun = gunshot(2.0, 78, 0.09, 0.006, 1.5, 2800, (1700, 2600))
     t = time(len(shotgun) / RATE)
     save("ShotgunShot", pump(0.5, t, shotgun / np.abs(shotgun).max()))
+    # 9.10: the SMG. One shot is short and sharp, with the clack of the bolt; at 13 shots a second they run into a rattle.
+    smg = gunshot(0.9, 190, 0.022, 0.0018, 0.6, 4800, (2900, 4400, 6100))
+    t = time(len(smg) / RATE)
+    bolt = band(rng.normal(size=len(t)), 2000, 8000) * np.exp(-np.maximum(t - 0.012, 0) / 0.004) * (t > 0.012) * 0.4
+    save("SMGShot", smg / np.abs(smg).max() + bolt)
 
 
 def guard_sounds():

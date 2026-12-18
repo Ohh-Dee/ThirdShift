@@ -194,6 +194,10 @@ void AGuardCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	if (FireAction)
 	{
 		Input->BindAction(FireAction, ETriggerEvent::Started, this, &AGuardCharacter::Fire);
+		// Remember whether the button is held, for guns that keep firing (see Tick).
+		Input->BindActionValueLambda(FireAction, ETriggerEvent::Started, [this](const FInputActionValue&) { bFireHeld = true; });
+		Input->BindActionValueLambda(FireAction, ETriggerEvent::Completed, [this](const FInputActionValue&) { bFireHeld = false; });
+		Input->BindActionValueLambda(FireAction, ETriggerEvent::Canceled, [this](const FInputActionValue&) { bFireHeld = false; });
 	}
 	if (ReloadAction)
 	{
@@ -325,6 +329,13 @@ void AGuardCharacter::Tick(float DeltaTime)
 	UpdateVault(DeltaTime);
 	UpdateBreathing(DeltaTime);
 	UpdateLean(DeltaTime);
+	if (bFireHeld)
+	{
+		if (const AWeapon* Weapon = GetEquippedWeapon(); Weapon && Weapon->Data.bAutomatic && Weapon->AmmoInMagazine > 0)
+		{
+			Fire(); // Fire waits for the gun's FireDelay by itself.
+		}
+	}
 	UpdateCamera(DeltaTime);
 	UpdateJumpScare(DeltaTime);
 	UpdateAmmoWidget();
@@ -859,7 +870,7 @@ void AGuardCharacter::AttachWeapons()
 	}
 	if (const AWeapon* Weapon = GetEquippedWeapon())
 	{
-		AmmoWidget->AttachToComponent(Weapon->Mesh, FAttachmentTransformRules(EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget, EAttachmentRule::KeepWorld, false), TEXT("Muzzle"));
+		AmmoWidget->AttachToComponent(Weapon->GetModel(), FAttachmentTransformRules(EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget, EAttachmentRule::KeepWorld, false), TEXT("Muzzle"));
 	}
 }
 
@@ -879,6 +890,80 @@ bool AGuardCharacter::RefillReserveAmmo()
 		}
 	}
 	return bNeeded;
+}
+
+bool AGuardCharacter::HasWeapon(TSubclassOf<AWeapon> WeaponClass) const
+{
+	return Weapons.ContainsByPredicate([WeaponClass](const AWeapon* Weapon) { return Weapon && Weapon->GetClass() == WeaponClass; });
+}
+
+int32 AGuardCharacter::CountWeapons() const
+{
+	return Weapons.FilterByPredicate([](const AWeapon* Weapon) { return Weapon != nullptr; }).Num();
+}
+
+bool AGuardCharacter::HasFreeSlot() const
+{
+	return CountWeapons() < MaxWeapons;
+}
+
+bool AGuardCharacter::GiveWeapon(TSubclassOf<AWeapon> WeaponClass)
+{
+	if (!WeaponClass || bIsDead)
+	{
+		return false;
+	}
+	if (HasWeapon(WeaponClass))
+	{
+		// Already carried: take its bullets.
+		for (AWeapon* Weapon : Weapons)
+		{
+			if (Weapon && Weapon->GetClass() == WeaponClass)
+			{
+				Weapon->AddReserveAmmo(Weapon->Data.MaxReserve);
+			}
+		}
+		return true;
+	}
+	int32 Slot = Weapons.IndexOfByKey(nullptr);
+	if (Slot == INDEX_NONE)
+	{
+		if (Weapons.Num() >= MaxWeapons)
+		{
+			return false;
+		}
+		Slot = Weapons.Add(nullptr);
+	}
+	FActorSpawnParameters Params;
+	Params.Owner = this;
+	Params.Instigator = this;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Weapons[Slot] = GetWorld()->SpawnActor<AWeapon>(WeaponClass, GetActorTransform(), Params);
+	if (const AWeapon* Old = GetEquippedWeapon(); Old && Old->IsReloading())
+	{
+		AttachWeapons();
+	}
+	else
+	{
+		EquippedIndex = Slot;
+		SetHolstered(false);
+	}
+	return Weapons[Slot] != nullptr;
+}
+
+TSubclassOf<AWeapon> AGuardCharacter::TakeEquippedWeapon()
+{
+	AWeapon* Weapon = GetEquippedWeapon();
+	if (!Weapon || Weapon->IsReloading() || CountWeapons() <= 1)
+	{
+		return nullptr; // Never leave him without a gun.
+	}
+	const TSubclassOf<AWeapon> Taken = Weapon->GetClass();
+	Weapons[EquippedIndex] = nullptr;
+	Weapon->Destroy();
+	EquippedIndex = Weapons.IndexOfByPredicate([](const AWeapon* Other) { return Other != nullptr; });
+	AttachWeapons();
+	return Taken;
 }
 
 AWeapon* AGuardCharacter::GetEquippedWeapon() const

@@ -39,9 +39,11 @@ def manny(character, animation=UNARMED, body=None):
     )
 
 
-def weapon(name, mesh, **data):
+def weapon(name, mesh, body=None, **data):
+    """mesh: a model with bones (Oscar's guns). body: a plain model of ours instead (the SMG), with its own sockets."""
     bp, cdo = ts.blueprint(name, unreal.Weapon)
-    cdo.get_editor_property("mesh").set_editor_property("skeletal_mesh_asset", ts.load(mesh))
+    cdo.get_editor_property("mesh").set_editor_property("skeletal_mesh_asset", ts.load(mesh) if mesh else None)
+    cdo.get_editor_property("body").set_editor_property("static_mesh", ts.load(MESHES + body) if body else None)
     values = cdo.get_editor_property("data")
     ts.set_all(
         values,
@@ -65,7 +67,7 @@ def weapons():
     return [
         # The pistol model is in Content/M1911, which is not on GitHub.
         weapon("BP_NightPistol", "/Game/M1911/Meshes/SkeletalMesh/Custom/SK_M1911_Fire",
-               weapon_name="M1911", flash_size=0.7, hole_size=7.0, hole_decals=holes("Pistol"), magazine_size=7, start_reserve=28, max_reserve=42,
+               weapon_name="M1911", pose_index=0, flash_size=0.7, hole_size=7.0, hole_decals=holes("Pistol"), magazine_size=7, start_reserve=28, max_reserve=42,
                reload_time=2.0, loads_one_at_a_time=False, pellet_count=1, spread_degrees=0.0,
                damage_per_pellet=2.0, fire_delay=0.15, hand_socket="PistolSocket", holster_socket="HolsterSocket",
                fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
@@ -74,7 +76,7 @@ def weapons():
                fire_sound=sound("PistolShot"),      # Oscar's SW_PistolShot stays in the project; he found it too much like a BB gun.
                shell_class=ts.load("/Game/ThirdShift/Blueprints/BP_ShellCasing").generated_class()),
         weapon("BP_NightShotgun", "/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun",
-               weapon_name="Shotgun", flash_size=1.4, hole_size=3.5, hole_decals=holes("Shotgun"), magazine_size=6, start_reserve=12, max_reserve=24,
+               weapon_name="Shotgun", pose_index=1, flash_size=1.4, hole_size=3.5, hole_decals=holes("Shotgun"), magazine_size=6, start_reserve=12, max_reserve=24,
                reload_time=0.85, loads_one_at_a_time=True, pellet_count=8, spread_degrees=4.0,
                damage_per_pellet=1.0, fire_delay=0.9, hand_socket="ShotgunSocket", holster_socket="ShotgunBackSocket",
                fire_montage=ts.load(anims + "AM_ShotgunFire"),
@@ -82,6 +84,33 @@ def weapons():
                gun_fire_animation=ts.load("/Game/ThirdShift/Weapons/Shotgun/SK_Shotgun_Package/SK_Shotgun_Anim"),
                fire_sound=sound("ShotgunShot")),    # With the pump at the end.
     ]
+
+
+def smg():
+    """9.10: our own SMG. Held with both hands like the shotgun, hangs on the back beside it. Found in the server room."""
+    anims = "/Game/ThirdShift/Animation/"
+    made = weapon("BP_NightSMG", None, body="SM_SMG",
+                  weapon_name="SMG", pose_index=1, automatic=True, flash_size=0.8, hole_size=5.5, hole_decals=holes("Pistol"),
+                  magazine_size=30, start_reserve=60, max_reserve=120, reload_time=2.2, loads_one_at_a_time=False,
+                  pellet_count=1, spread_degrees=1.6, damage_per_pellet=1.0, fire_delay=0.075, noise_range=3500.0,
+                  hand_socket="ShotgunSocket", holster_socket="ShotgunBackSocket",
+                  holster_offset=unreal.Transform(location=unreal.Vector(0, 0, -14), rotation=unreal.Rotator(roll=0, pitch=0, yaw=0)),
+                  fire_montage=ts.load("/Game/Characters/Mannequins/Anims/Pistol/MM_Pistol_Fire_Montage"),
+                  reload_montage=ts.load(anims + "AM_Pistol_Reload"),
+                  fire_sound=sound("SMGShot"),
+                  shell_class=ts.load("/Game/ThirdShift/Blueprints/BP_ShellCasing").generated_class())
+    bp, cdo = ts.blueprint("BP_NightSMGPickup", unreal.WeaponPickup)
+    cdo.get_editor_property("model").set_editor_property("static_mesh", ts.load(MESHES + "SM_SMG"))
+    ts.set_all(cdo, weapon_class=made, pickup_sound=sound("AmmoPickup"))
+    ts.finish(bp)
+
+    # The rack: four hooks, one gun on each pair, barrel to the right.
+    bp, cdo = ts.blueprint("BP_NightWeaponWall", unreal.WeaponWall)
+    cdo.get_editor_property("rack").set_editor_property("static_mesh", ts.load(MESHES + "SM_WeaponRack"))
+    hooks = [unreal.Transform(location=unreal.Vector(10, -10, 110 + row * 27), rotation=unreal.Rotator(roll=0, pitch=0, yaw=-90)) for row in range(4)]
+    ts.set_all(cdo, hooks=hooks, hang_sound=sound("AmmoPickup"))
+    ts.finish(bp)
+    return made
 
 
 def dress(character, parts, hidden=("head",), hide_body=False):
@@ -113,7 +142,7 @@ def guard(weapon_classes):
         switch_shoulder_action=ts.load(ts.INPUT + "/IA_SwitchShoulder"),
         flashlight_action=ts.load(ts.INPUT + "/IA_Flashlight"),
         flashlight_sound=sound("Flashlight"),
-        weapon_actions=[ts.load(ts.INPUT + "/IA_Weapon1"), ts.load(ts.INPUT + "/IA_Weapon2")],
+        weapon_actions=[ts.load(ts.INPUT + "/IA_Weapon1"), ts.load(ts.INPUT + "/IA_Weapon2"), ts.load(ts.INPUT + "/IA_Weapon3")],
         weapon_classes=weapon_classes,
         reticle_class=ts.load("/Game/ThirdShift/UI/WBP_Reticle").generated_class(),
         jump_action=ts.load(ts.INPUT + "/IA_GuardJump"),
@@ -408,6 +437,7 @@ def menu_game_mode():
 
 
 menu_game_mode()
+smg()
 game_mode(guard(weapons()))
 enemy()
 eye_carrier()

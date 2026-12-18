@@ -16,6 +16,7 @@
 #include "LostPlace.h"
 #include "SafeDoor.h"
 #include "Weapon.h"
+#include "WeaponWall.h"
 #include "SecurityDesk.h"
 #include "GameFramework/Character.h"
 #include "ShiftEnemy.h"
@@ -124,6 +125,38 @@ bool FScreenshotTool::RunTest(const FString&)
 			if (View == TEXT("weapon1"))
 			{
 				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(0);
+				return true;
+			}
+			if (View == TEXT("weapon3"))
+			{
+				Cast<AGuardCharacter>(Controller->GetPawn())->EquipWeapon(2);
+				return true;
+			}
+			// "givesmg" = he picks up the SMG. "armory" = every gun he has, and the SMG, hang on the weapon wall.
+			if (View == TEXT("givesmg") || View == TEXT("armory"))
+			{
+				UClass* Smg = LoadClass<AWeapon>(nullptr, TEXT("/Game/ThirdShift/Generated/Blueprints/BP_NightSMG.BP_NightSMG_C"));
+				AGuardCharacter* Guard = Cast<AGuardCharacter>(Controller->GetPawn());
+				if (View == TEXT("givesmg"))
+				{
+					Guard->GiveWeapon(Smg);
+				}
+				for (TActorIterator<AWeaponWall> It(World); It && View == TEXT("armory"); ++It)
+				{
+					It->Stored = { Guard->GetEquippedWeapon()->GetClass(), Smg };
+					for (int32 i = 0; i < 3; ++i)
+					{
+						if (Guard->GetEquippedIndex() != i)
+						{
+							Guard->EquipWeapon(i);
+							if (AWeapon* Other = Guard->GetEquippedWeapon())
+							{
+								It->Stored.Insert(Other->GetClass(), 0);
+							}
+						}
+					}
+					It->RefreshGuns();
+				}
 				return true;
 			}
 			if (View == TEXT("weapon2"))

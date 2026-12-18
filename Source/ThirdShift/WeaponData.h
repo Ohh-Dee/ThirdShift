@@ -81,6 +81,18 @@ struct THIRDSHIFT_API FWeaponData
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
 	FName HolsterSocket = TEXT("HolsterSocket");
 
+	/** Moves the gun from its holster socket, so two guns can share one (the SMG hangs next to the shotgun). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	FTransform HolsterOffset = FTransform::Identity;
+
+	/** How the arms hold it: 0 = like the pistol, 1 = with both hands, like the shotgun. Read by UGuardAnimInstance. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	int32 PoseIndex = 0;
+
+	/** True: keeps firing while the button is held (the SMG). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
+	bool bAutomatic = false;
+
 	// --- Looks and sounds. All of these may stay empty. ---
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ThirdShift|Weapon")
